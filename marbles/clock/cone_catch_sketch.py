@@ -26,7 +26,8 @@ FLOOR_MARGIN = 4.0
 # the cone's bottom (measured): OD 61 at the edge, NO straight neck (it flares from the edge), 2 opposite tabs 18.25
 # wide, out to 69 across, 1.5 thick, 1 up from the edge. The outside widens FLARE in radius per mm up.
 NECK_OD, TAB_W, TAB_OUT, TAB_T, TAB_UP = 61.0, 18.25, 69.0, 1.5, 1.0
-FIT = 0.4                          # clearance on the neck hole / notches / pocket (each side)
+FIT = 0.15                         # clearance on the cone holes / notches (each side); 0.4 fit loose
+M3_R = 1.55                        # M3 clearance hole radius (3.1 as cut; 3.3 fit loose)
 COLLAR_R = 45.0                    # collar layers' outside radius (the posts go through them)
 POST_R = 41.0
 COLLAR_Z = BALL + 2.0              # collar's bottom layer this far above the floor's top (the ball runs under it)
@@ -54,7 +55,7 @@ def collar():
     cone in, turn it, the tabs go under the top layer's lip: it can't lift or turn loose). Returns (top, bottom, lip)."""
     disc = Point(0, 0).buffer(COLLAR_R, 128)
     P = posts()
-    holes_ = unary_union([Point(q).buffer(1.65, 24) for q in P["own"] + [P["link"]]])
+    holes_ = unary_union([Point(q).buffer(M3_R, 24) for q in P["own"] + [P["link"]]])
     r_bot = NECK_OD / 2 + FLARE * TAB_UP + FIT                          # the cone's outside just under the tabs
     z_top = TAB_UP + TAB_GAP + PLY                                     # the top layer's top face, above the cone's edge
     r_top = NECK_OD / 2 + FLARE * z_top + FIT
@@ -106,32 +107,23 @@ def posts():
     own = [(POST_R * math.cos(math.radians(t)), POST_R * math.sin(math.radians(t))) for t in (30, 270)]
     out = dict(own=own, link=link, end=(end.x, end.y), mid=(half.x, half.y))
     for k, q in [("own", q) for q in own] + [(k, out[k]) for k in ("link", "end", "mid")]:
-        assert Point(q).distance(path) > face + 1.65 + 1.0, (k, q)
+        assert Point(q).distance(path) > face + M3_R + 1.0, (k, q)
     return out
 
 
 def top_ring():
-    """the ring the NEXT cone hangs in by its rim (2 identical layers: support under the rim, clamp over it, nuts between),
-    centred on the next axis; the upper catch's floor rests on the clamp and 3 shared bolts (LINK, CHUTE END, CHUTE MID)
-    go through the catch's floor + O-ring and both ring layers. Returns (ring, shared (ring frame), clamp bolts, O2)."""
+    """the ring the NEXT cone hangs in by its rim: ONE layer under the rim (the upper catch's chute floor sits on the rim
+    and holds the cone down), centred on the next axis; 3 shared bolts (LINK, CHUTE END, CHUTE MID) go through the catch's
+    floor + O-ring and this ring (nuts under the floor set the rim's 1.5 gap). Outline hulled (no concave bits).
+    Returns (ring, shared (ring frame), [], O2)."""
     O2 = next_axis()
     P = posts()
     shared = [(q[0] - O2[0], q[1] - O2[1]) for q in (P["link"], P["end"], P["mid"])]
-    floor, _, _ = parts()
-    fl = affinity.translate(floor, -O2[0], -O2[1])
     outer = unary_union([Point(0, 0).buffer(RING_OUT, 128)] + [Point(q).buffer(7.0, 48) for q in shared]).convex_hull
-    ring = outer.difference(Point(0, 0).buffer(R_WALL + FIT, 128))   # hulled: no concave bits on the outside
-    for q in shared:                                          # each shared hole in the ring's wood
-        assert ring.buffer(-2.5).contains(Point(q)) or math.hypot(*q) > R_WALL + FIT + 4, q
-    cands = [a for a in range(0, 360, 5)
-             if Point(CLAMP_R * math.cos(math.radians(a)), CLAMP_R * math.sin(math.radians(a))).distance(fl) > 6
-             and all(math.dist((CLAMP_R * math.cos(math.radians(a)), CLAMP_R * math.sin(math.radians(a))), q) > 12 for q in shared)]
-    best = max(((a, b, c) for a in cands for b in cands for c in cands if a < b < c),
-               key=lambda t3: min((t3[1] - t3[0]), (t3[2] - t3[1]), (360 - t3[2] + t3[0])))
-    bolts = [(CLAMP_R * math.cos(math.radians(a)), CLAMP_R * math.sin(math.radians(a))) for a in best]
-    ring = ring.difference(unary_union([Point(q).buffer(1.65, 24) for q in bolts + shared]))
+    ring = outer.difference(Point(0, 0).buffer(R_WALL + FIT, 128))
+    ring = ring.difference(unary_union([Point(q).buffer(M3_R, 24) for q in shared]))
     assert R_END + BALL / 2 + 1.0 < R_WALL + FIT, "the ball would clip the ring as it leaves the chute"
-    return ring, shared, bolts, O2
+    return ring, shared, [], O2
 
 
 def parts():
@@ -153,7 +145,7 @@ def parts():
     P = posts()
     spacers = P["own"] + [P["link"], P["end"], P["mid"]]
     for sx, sy in spacers:                                   # every post clear of the ball's lane
-        assert Point(sx, sy).distance(path) > clr + 1.65, (sx, sy)
+        assert Point(sx, sy).distance(path) > clr + M3_R, (sx, sy)
     return floor, ring, spacers
 
 
@@ -232,9 +224,8 @@ if __name__ == "__main__":
     for q in bolts:
         ax3.add_patch(plt.Circle((q[0] + O2[0], q[1] + O2[1]), 2.0, fc="w", ec="navy", zorder=5))
     ax3.plot([], [], "o", color="r", label="shared bolts: catch floor + O-ring + both ring layers")
-    ax3.plot([], [], "o", mfc="w", mec="navy", label="ring clamp bolts")
     ax3.set_aspect("equal"); ax3.grid(alpha=.3); ax3.legend(fontsize=8, loc="lower left")
-    ax3.set_title(f"upper catch (brown) + the next cone's top ring (blue): the chute floor rests on the ring's clamp layer,\n"
+    ax3.set_title(f"upper catch (brown) + the next cone's top ring (blue): the chute floor sits on the next cone's rim,\n"
                   f"its end post bolts through both ring layers; the ball leaves {R_END:g} from the next axis "
                   f"(line {R_E:g} from it) and circles CCW. Next axis {math.hypot(*O2):.1f} from this one", fontsize=9)
     fig3.tight_layout(); fig3.savefig(Path(__file__).resolve().parent.parent / "views" / "cone_top_ring_sketch.png", dpi=75)
