@@ -19,27 +19,37 @@ RING_W = 8.0                       # ring band
 RING_Z = BALL / 2 - PLY / 2        # ring layer centred on the ball's equator (above the floor's top)
 ORBIT = R_RING - BALL / 2          # ball centre radius in the catch
 GAP = BALL + 3.0                   # exit opening along the tangent
-CHUTE_L = 70.0
+CHUTE_L = 70.0                     # along the exit curve
+R_EXIT = 90.0                      # exit curve radius: keeps turning the orbit's way, so the ball is held on the wall
 FLOOR_MARGIN = 4.0
 CONE_LIFT = 8.0                    # cone's bottom edge this far above the ring (it rests on the 3 posts; nuts set it)
 
 
+def exit_path(n=60):
+    """from the orbit's exit point (0, -ORBIT) heading +x, curving LEFT (the orbit's own turn, CCW) on R_EXIT"""
+    th = CHUTE_L / R_EXIT
+    return LineString([(-GAP / 2, -ORBIT)] + [(R_EXIT * math.sin(th * i / n), -ORBIT + R_EXIT * (1 - math.cos(th * i / n)))
+                                              for i in range(n + 1)])
+
+
 def parts():
-    # the ball leaves along the tangent at angle 0 (orbit counter-clockwise seen from above): exit line y = -ORBIT
-    floor_disc = Point(0, 0).buffer(R_RING + RING_W, 128)
-    tongue = Polygon([(0, -R_RING - RING_W), (CHUTE_L, -R_RING - RING_W), (CHUTE_L, -ORBIT + BALL / 2 + FLOOR_MARGIN),
-                      (0, -ORBIT + BALL / 2 + FLOOR_MARGIN)])
-    floor = unary_union([floor_disc, tongue])
+    path = exit_path()
+    clr = BALL / 2 + 1.0                                     # ball centre to the wall's inside face
+    floor = unary_union([Point(0, 0).buffer(R_RING + RING_W, 128), path.buffer(clr + RING_W, cap_style=2)])
     ring = Point(0, 0).buffer(R_RING + RING_W, 128).difference(Point(0, 0).buffer(R_RING, 128))
-    # cut the gap: everything of the ring the ball's path out sweeps (the tangent strip from the orbit's exit point)
-    path = LineString([(-GAP / 2, -ORBIT), (CHUTE_L + 5, -ORBIT)]).buffer(BALL / 2 + 1.0, cap_style=2)
-    ring = ring.difference(path).difference(Polygon([(0, 0), (R_RING + RING_W + 5, 0), (R_RING + RING_W + 5, -ORBIT),
-                                                     (0, -ORBIT)]))
-    wall = Polygon([(0, -ORBIT - BALL / 2 - 1.0), (CHUTE_L, -ORBIT - BALL / 2 - 1.0), (CHUTE_L, -ORBIT - BALL / 2 - 1.0 - RING_W),
-                    (0, -ORBIT - BALL / 2 - 1.0 - RING_W)])
+    ring = ring.difference(path.buffer(clr, cap_style=2))
+    # the wall: the band between the path's right-side offsets clr and clr + RING_W (the outside of the curve)
+    a = path.offset_curve(-clr); b = path.offset_curve(-(clr + RING_W))
+    wall = Polygon(list(a.coords) + list(b.coords)[::-1]).buffer(0)
     ring = unary_union([ring, wall])
-    spacers = [(r * math.cos(math.radians(a)), r * math.sin(math.radians(a))) for a, r in ((90, R_RING + RING_W / 2),
-               (210, R_RING + RING_W / 2), (30, R_RING + RING_W / 2))] + [(CHUTE_L - 8, -ORBIT - BALL / 2 - 1 - RING_W / 2)]
+    ring = max(getattr(ring, "geoms", [ring]), key=lambda q: q.area)    # drop slivers left of the path
+    end = b.interpolate(b.length - 8)
+    mid = path.offset_curve(-(clr + RING_W / 2))
+    spacers = [(r * math.cos(math.radians(a_)), r * math.sin(math.radians(a_))) for a_, r in ((90, R_RING + RING_W / 2),
+               (210, R_RING + RING_W / 2), (150, R_RING + RING_W / 2))]
+    q = mid.interpolate(mid.length - 8); spacers.append((q.x, q.y))
+    for sx, sy in spacers:                                   # every post clear of the ball's lane
+        assert Point(sx, sy).distance(path) > clr + 1.65, (sx, sy)
     return floor, ring, spacers
 
 
@@ -56,12 +66,14 @@ if __name__ == "__main__":
     a1.add_patch(plt.Circle((0, 0), R_HOLE, fill=False, ls="--", ec="0.3"))
     t = [i / 60 * 1.75 * math.pi for i in range(61)]
     a1.plot([ORBIT * math.cos(a + math.pi / 2) for a in t], [ORBIT * math.sin(a + math.pi / 2) for a in t], ":", color="steelblue")
-    a1.plot([0, CHUTE_L], [-ORBIT, -ORBIT], "-", color="steelblue", lw=2)
-    a1.add_patch(plt.Circle((CHUTE_L * 0.6, -ORBIT), BALL / 2, fc="steelblue", alpha=.35))
+    ep = exit_path()
+    a1.plot(*ep.xy, "-", color="steelblue", lw=2)
+    bp = ep.interpolate(ep.length * 0.6)
+    a1.add_patch(plt.Circle((bp.x, bp.y), BALL / 2, fc="steelblue", alpha=.35))
     a1.text(-R_HOLE + 2, R_HOLE + 2, "cone's hole (dashed)", fontsize=8)
     a1.set_aspect("equal"); a1.grid(alpha=.3)
     a1.set_title(f"plan: floor (light) + O-ring (dark) on 3 M3 spacers; ball circles at r {ORBIT:.1f} (dotted),\n"
-                 f"leaves on the tangent through a {GAP:.0f} gap; the ring carries on as the chute's outer wall", fontsize=9)
+                 f"leaves through the gap onto a chute curving the same way (r {R_EXIT:g}): it rides the outer wall", fontsize=9)
     # side section
     zc = PLY + RING_Z + PLY + CONE_LIFT
     a2.plot([-R_TOP, -R_HOLE], [zc + H, zc], "k-", lw=2)
@@ -84,4 +96,4 @@ if __name__ == "__main__":
     reach = ORBIT + math.sqrt(max(0.0, (BALL / 2) ** 2 - (ze - zb) ** 2)) if ze - zb < BALL / 2 else ORBIT
     print(f"ring inside r {R_RING}, ball orbit r {ORBIT:.2f}, gap {GAP:.2f}, ring layer {RING_Z:.2f} above the floor top; "
           f"cone edge at {ze:.2f}: the circling ball reaches r {reach:.2f} there (hole r {R_HOLE}) -> clearance {R_HOLE - reach:.2f}; "
-          f"catch height {ze:.2f}; {out.name}")
+          f"catch height {ze:.2f}; exit curve r {R_EXIT:g} over {CHUTE_L:g} ({math.degrees(CHUTE_L / R_EXIT):.1f} deg); {out.name}")
