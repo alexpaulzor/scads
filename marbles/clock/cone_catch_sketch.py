@@ -119,8 +119,8 @@ def top_ring():
     shared = [(q[0] - O2[0], q[1] - O2[1]) for q in (P["link"], P["end"], P["mid"])]
     floor, _, _ = parts()
     fl = affinity.translate(floor, -O2[0], -O2[1])
-    ring = unary_union([Point(0, 0).buffer(RING_OUT, 128)] + [Point(q).buffer(7.0, 48) for q in shared]).difference(
-        Point(0, 0).buffer(R_WALL + FIT, 128))
+    outer = unary_union([Point(0, 0).buffer(RING_OUT, 128)] + [Point(q).buffer(7.0, 48) for q in shared]).convex_hull
+    ring = outer.difference(Point(0, 0).buffer(R_WALL + FIT, 128))   # hulled: no concave bits on the outside
     for q in shared:                                          # each shared hole in the ring's wood
         assert ring.buffer(-2.5).contains(Point(q)) or math.hypot(*q) > R_WALL + FIT + 4, q
     cands = [a for a in range(0, 360, 5)
