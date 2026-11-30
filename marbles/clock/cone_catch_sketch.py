@@ -12,17 +12,24 @@ from pathlib import Path
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
-R_HOLE, R_TOP, H = 56 / 2, 137 / 2, 79.0
+R_HOLE, R_TOP, H = 57 / 2, 137 / 2, 79.0       # measured: hole ID 57
 BALL, PLY = 19.05, 2.63
 R_RING = R_HOLE + 1.0              # ring inside radius (just over the hole)
-RING_W = 8.0                       # ring band
+RING_W = 15.5                      # ring band (out past the posts' circle)
 RING_Z = BALL / 2 - PLY / 2        # ring layer centred on the ball's equator (above the floor's top)
 ORBIT = R_RING - BALL / 2          # ball centre radius in the catch
 GAP = BALL + 3.0                   # exit opening along the tangent
 CHUTE_L = 70.0                     # along the exit curve
 R_EXIT = 90.0                      # exit curve radius: keeps turning the orbit's way, so the ball is held on the wall
 FLOOR_MARGIN = 4.0
-CONE_LIFT = 8.0                    # cone's bottom edge this far above the ring (it rests on the 3 posts; nuts set it)
+# the cone's bottom (measured): neck OD 61, 2 opposite tabs 18.25 wide, out to 69 across, 1.5 thick, 1 up from the edge
+NECK_OD, TAB_W, TAB_OUT, TAB_T, TAB_UP = 61.0, 18.25, 69.0, 1.5, 1.0
+FIT = 0.4                          # clearance on the neck hole / notches / pocket (each side)
+TURN = 90.0                        # quarter-turn lock: the pocket runs this far past each notch, its end is the stop
+COLLAR_R = 45.0                    # collar layers' outside radius (the posts go through them)
+POST_R = 41.0
+COLLAR_Z = BALL + 2.0              # collar's bottom layer this far above the floor's top (the ball runs under it)
+CONE_LIFT = COLLAR_Z - TAB_UP - RING_Z   # the neck's bottom edge above the ring's top (tabs sit on the collar's bottom layer)
 
 
 def exit_path(n=60):
@@ -36,6 +43,26 @@ def arc_band(c, r0, r1, a0, a1, n=80):
     o = [(c[0] + r1 * math.cos(math.radians(a0 + (a1 - a0) * i / n)), c[1] + r1 * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
     i_ = [(c[0] + r0 * math.cos(math.radians(a1 - (a1 - a0) * i / n)), c[1] + r0 * math.sin(math.radians(a1 - (a1 - a0) * i / n))) for i in range(n + 1)]
     return Polygon(o + i_)
+
+
+def collar():
+    """the twist lock, 3 layers (top to bottom): ENTRY (neck hole + 2 tab notches), TURN (pocket out past the tabs, a
+    quarter turn long, ends = stops), FLOOR (neck hole only). Tabs drop through the entry notches, turn 90 deg, and are
+    trapped between ENTRY and FLOOR."""
+    from shapely.geometry import box
+    hole = Point(0, 0).buffer(NECK_OD / 2 + FIT, 128)
+    disc = Point(0, 0).buffer(COLLAR_R, 128)
+    posts = unary_union([Point(POST_R * math.cos(math.radians(a)), POST_R * math.sin(math.radians(a))).buffer(1.65, 24) for a in (30, 150, 270)])
+    half = math.degrees(math.asin((TAB_W / 2 + FIT) / (NECK_OD / 2)))
+    r_t = TAB_OUT / 2 + FIT
+    def sector(a0, a1, r):
+        return Polygon([(0, 0)] + [(r * math.cos(math.radians(a0 + (a1 - a0) * i / 40)), r * math.sin(math.radians(a0 + (a1 - a0) * i / 40))) for i in range(41)])
+    notches = unary_union([sector(a - half, a + half, r_t) for a in (90, 270)])
+    pocket = unary_union([sector(a - half, a + half + TURN, r_t) for a in (90, 270)])
+    entry = disc.difference(unary_union([hole, notches, posts]))
+    turn = disc.difference(unary_union([hole, pocket, posts]))
+    floor_ = disc.difference(unary_union([hole, posts]))
+    return entry, turn, floor_
 
 
 def parts():
@@ -56,8 +83,7 @@ def parts():
     b = path.offset_curve(-(face + RING_W))
     end = b.interpolate(b.length - 8)
     mid = path.offset_curve(-(clr + RING_W / 2))
-    spacers = [(r * math.cos(math.radians(a_)), r * math.sin(math.radians(a_))) for a_, r in ((90, R_RING + RING_W / 2),
-               (210, R_RING + RING_W / 2), (150, R_RING + RING_W / 2))]
+    spacers = [(POST_R * math.cos(math.radians(a_)), POST_R * math.sin(math.radians(a_))) for a_ in (30, 150, 270)]
     q = mid.interpolate(mid.length - 8); spacers.append((q.x, q.y))
     for sx, sy in spacers:                                   # every post clear of the ball's lane
         assert Point(sx, sy).distance(path) > clr + 1.65, (sx, sy)
@@ -95,13 +121,30 @@ if __name__ == "__main__":
     a2.add_patch(plt.Circle((-ORBIT, PLY + BALL / 2), BALL / 2, fc="steelblue", alpha=.4))
     a2.annotate("ring at the ball's equator", (-R_RING - RING_W / 2, PLY + RING_Z + PLY), (-110, 45), fontsize=8,
                 arrowprops=dict(arrowstyle="->"))
-    a2.annotate(f"cone rests on the 3 posts, its edge {CONE_LIFT:g} above the ring", (R_HOLE, zc), (40, 60), fontsize=8, arrowprops=dict(arrowstyle="->"))
+    for k in range(3):                                         # collar: floor, turn, entry layers
+        for sx in (-1, 1):
+            r0 = NECK_OD / 2 + FIT
+            a2.add_patch(plt.Rectangle((r0 if sx > 0 else -COLLAR_R, PLY + COLLAR_Z + k * PLY), COLLAR_R - r0, PLY,
+                                       fc=("peru", "sandybrown", "peru")[k], ec="k"))
+    a2.annotate(f"twist-lock collar (3 layers); the neck's edge sits {CONE_LIFT:.1f} above the ring", (R_HOLE + 3, zc), (40, 60), fontsize=8,
+                arrowprops=dict(arrowstyle="->"))
     a2.set_aspect("equal"); a2.set_xlim(-120, 140); a2.set_ylim(-10, 110); a2.grid(alpha=.3)
-    a2.set_title(f"section: floor (ply3), O-ring on spacers {RING_Z:.1f} above the floor's top, cone {CONE_LIFT:g} above the ring.\n"
+    a2.set_title(f"section: floor (ply3), O-ring on spacers {RING_Z:.1f} above the floor's top, collar {COLLAR_Z:g} above the floor.\n"
                  f"stage height = cone {H:.0f} + catch {zc:.1f} (+ the chute's fall to the next cone)", fontsize=9)
     plt.tight_layout()
+    fig2, axs = plt.subplots(1, 3, figsize=(15, 5.5))
+    for ax, g, t in zip(axs, collar(), ("TOP: entry (tabs drop in)", "MIDDLE: turn pocket (quarter turn, ends stop)",
+                                        "BOTTOM: neck hole only (tabs sit on it)")):
+        ax.fill(*g.exterior.xy, fc="peru", ec="k")
+        for r in g.interiors:
+            ax.fill(*r.xy, fc="w", ec="k")
+        ax.add_patch(plt.Circle((0, 0), NECK_OD / 2, fill=False, ls=":", ec="0.3"))
+        ax.set_aspect("equal"); ax.set_title(t, fontsize=10); ax.grid(alpha=.3)
+    fig2.suptitle(f"Twist-lock collar under each cone (3 ply3 layers on the catch's posts): neck {NECK_OD:g}, 2 tabs {TAB_W:g} wide to "
+                  f"{TAB_OUT:g} across, fit +{FIT:g}; turn the cone {TURN:g} deg to lock", fontsize=10)
+    fig2.tight_layout(); fig2.savefig(Path(__file__).resolve().parent.parent / "views" / "cone_collar_sketch.png", dpi=75)
     out = Path(__file__).resolve().parent.parent / "views" / "cone_catch_sketch.png"
-    plt.savefig(out, dpi=75)
+    fig.savefig(out, dpi=75)
     zb = PLY + BALL / 2                                       # ball centre height
     ze = PLY + RING_Z + PLY + CONE_LIFT                       # cone edge height
     reach = ORBIT + math.sqrt(max(0.0, (BALL / 2) ** 2 - (ze - zb) ** 2)) if ze - zb < BALL / 2 else ORBIT
