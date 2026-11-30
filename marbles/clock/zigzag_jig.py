@@ -22,6 +22,7 @@ ap.add_argument("--wire", type=float, default=2.05)
 ap.add_argument("--slot-clr", type=float, default=0.25, help="slot width = wire + this (as cut)")
 ap.add_argument("--lead", type=float, default=12.0, help="straight lead at each end")
 ap.add_argument("--margin", type=float, default=10.0, help="wood round the slot")
+ap.add_argument("--rotate", default="auto", help="deg CCW, or 'auto' = along the stair's diagonal (smallest stock)")
 ap.add_argument("--material", default="ply3")
 args = ap.parse_args()
 
@@ -37,12 +38,20 @@ slot_w = args.wire + args.slot_clr
 slot = path.buffer(slot_w / 2, cap_style=1, join_style=1)            # round ends + rounded outer corners
 plate = path.buffer(args.margin + slot_w / 2, join_style=2, mitre_limit=3)
 part = plate.difference(slot)                                         # clamp it down by its round ends
+import math  # noqa: E402
+from shapely import affinity  # noqa: E402
+diag = math.degrees(math.atan2(args.rise, args.tread))                 # the stair runs down at this angle
+ang = diag if args.rotate == "auto" else float(args.rotate)
+for a in sorted({0.0, 45.0, round(diag, 1)}):
+    b = affinity.rotate(part, a, origin=(0, 0)).bounds
+    print(f"  rotated {a:5.1f} deg: {b[2] - b[0]:.1f} x {b[3] - b[1]:.1f}")
+part = affinity.rotate(part, ang, origin=(0, 0))
 
 T, kerf, _ = gcode.fit(args.material)
 job = gcode.job(args.material)
 g = part.buffer(kerf / 2, join_style=2)                               # quickcut convention: part grows kerf/2, holes shrink kerf/2
 x0, y0, x1, y1 = g.bounds
-g = __import__("shapely.affinity", fromlist=["translate"]).translate(g, -x0, -y0)
+g = affinity.translate(g, -x0, -y0)
 cuts = [gcode.Polyline(list(r.coords), True) for r in g.interiors] + [gcode.Polyline(list(g.exterior.coords), True)]
 cuts = gcode.order(cuts)
 stem = gcode.name("spiral_zigzag_jig", x1 - x0, y1 - y0, args.material)
