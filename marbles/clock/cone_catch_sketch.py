@@ -9,6 +9,7 @@ leaves on the tangent along the chute (the ring carries on as the chute's outer 
 import math
 from pathlib import Path
 
+from shapely import affinity
 from shapely.geometry import LineString, Point, Polygon
 from shapely.ops import unary_union
 
@@ -64,6 +65,42 @@ def collar():
     top = disc.difference(unary_union([Point(0, 0).buffer(r_top, 128), notches, posts]))
     bottom = disc.difference(unary_union([Point(0, 0).buffer(r_bot, 128), posts]))
     return top, bottom, TAB_OUT / 2 - r_top
+
+
+RIM_OD, RIM_W, RIM_T = 137.0, 4.0, 1.5   # the cone's top rim (OD measured; width / thickness ASSUMED like the tabs)
+R_WALL = RIM_OD / 2 - RIM_W             # the cone's outside just under the rim
+R_E, R_END = 50.0, 54.0                 # next cone: the ball's line passes R_E from its axis; the chute ends R_END from it
+RING_OUT = 80.0                         # top ring outside radius
+CLAMP_R = 73.5                          # clamp bolts' circle (outside the rim)
+
+
+def next_axis():
+    """the next (lower) cone's axis, in this catch's frame: the chute's end is R_END from it, the ball's line passes R_E
+    from it on the LEFT (so the ball circles CCW in it, as the catch under it expects)"""
+    path = exit_path()
+    (ex, ey), (px, py) = path.coords[-1], path.coords[-2]
+    L = math.hypot(ex - px, ey - py); d = ((ex - px) / L, (ey - py) / L); n = (-d[1], d[0])
+    t = math.sqrt(R_END ** 2 - R_E ** 2)
+    return (ex + d[0] * t + n[0] * R_E, ey + d[1] * t + n[1] * R_E)
+
+
+def top_ring():
+    """the ring the NEXT cone hangs in by its rim (2 identical layers: support under the rim, clamp over it, nuts between),
+    centred on the next axis; the upper catch's chute floor rests on the clamp and its chute-end post bolts through both.
+    Returns (ring, chute_post (in ring frame), clamp bolts, offset (next axis in the upper catch's frame))."""
+    O2 = next_axis()
+    floor, _, posts = parts()
+    post = (posts[-1][0] - O2[0], posts[-1][1] - O2[1])
+    fl = affinity.translate(floor, -O2[0], -O2[1])
+    ring = unary_union([Point(0, 0).buffer(RING_OUT, 128), Point(post).buffer(7.0, 48)]).difference(Point(0, 0).buffer(R_WALL + FIT, 128))
+    cands = [a for a in range(0, 360, 5) if Point(CLAMP_R * math.cos(math.radians(a)), CLAMP_R * math.sin(math.radians(a))).distance(fl) > 6]
+    # 3 clamp bolts, spread as evenly as the free arc allows
+    best = max(((a, b, c) for a in cands for b in cands for c in cands if a < b < c),
+               key=lambda t3: min((t3[1] - t3[0]), (t3[2] - t3[1]), (360 - t3[2] + t3[0])))
+    bolts = [(CLAMP_R * math.cos(math.radians(a)), CLAMP_R * math.sin(math.radians(a))) for a in best]
+    ring = ring.difference(unary_union([Point(q).buffer(1.65, 24) for q in bolts + [post]]))
+    assert R_END + BALL / 2 + 1.0 < R_WALL + FIT, "the ball would clip the ring as it leaves the chute"
+    return ring, post, bolts, O2
 
 
 def parts():
@@ -144,6 +181,28 @@ if __name__ == "__main__":
     fig2.suptitle(f"Twist lock (2 ply3 layers, {TAB_GAP:.1f} apart on the posts' nuts): cone {NECK_OD:g} at the edge, flaring "
                   f"{FLARE:.3f}/mm; 2 tabs {TAB_W:g} wide to {TAB_OUT:g}; fit +{FIT:g}", fontsize=10)
     fig2.tight_layout(); fig2.savefig(Path(__file__).resolve().parent.parent / "views" / "cone_collar_sketch.png", dpi=75)
+    fig3, ax3 = plt.subplots(figsize=(9, 8))
+    tr, post, bolts, O2 = top_ring()
+    trw = affinity.translate(tr, *O2)
+    ax3.fill(*trw.exterior.xy, fc="lightsteelblue", ec="k", alpha=.6, label="top ring (next cone hangs in it by its rim)")
+    for r in trw.interiors:
+        ax3.fill(*r.xy, fc="w", ec="k")
+    ax3.add_patch(plt.Circle(O2, RIM_OD / 2, fill=False, ec="navy", ls="--", label="next cone's rim"))
+    for g, col in ((floor, "burlywood"), (ring, "peru")):
+        ax3.fill(*g.exterior.xy, fc=col, ec="k", alpha=.85)
+    ep = exit_path()
+    ax3.plot(*ep.xy, color="steelblue", lw=2)
+    (ex, ey) = ep.coords[-1]
+    tdx, tdy = ep.coords[-1][0] - ep.coords[-2][0], ep.coords[-1][1] - ep.coords[-2][1]
+    k = 40 / math.hypot(tdx, tdy)
+    ax3.annotate("", (ex + tdx * k, ey + tdy * k), (ex, ey), arrowprops=dict(arrowstyle="->", color="steelblue", lw=2))
+    ax3.add_patch(plt.Circle((0, 0), R_HOLE, fill=False, ls=":", ec="0.3"))
+    ax3.plot(*O2, "k+", ms=12)
+    ax3.set_aspect("equal"); ax3.grid(alpha=.3); ax3.legend(fontsize=8, loc="lower left")
+    ax3.set_title(f"upper catch (brown) + the next cone's top ring (blue): the chute floor rests on the ring's clamp layer,\n"
+                  f"its end post bolts through both ring layers; the ball leaves {R_END:g} from the next axis "
+                  f"(line {R_E:g} from it) and circles CCW. Next axis {math.hypot(*O2):.1f} from this one", fontsize=9)
+    fig3.tight_layout(); fig3.savefig(Path(__file__).resolve().parent.parent / "views" / "cone_top_ring_sketch.png", dpi=75)
     out = Path(__file__).resolve().parent.parent / "views" / "cone_catch_sketch.png"
     fig.savefig(out, dpi=75)
     zb = PLY + BALL / 2                                       # ball centre height

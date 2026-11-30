@@ -63,3 +63,19 @@ for g, t in zip(parts, ("floor + chute", "O-ring + chute wall", "collar TOP", "c
     c = g.centroid; ax.text(c.x, g.bounds[3] + 3, t, ha="center", fontsize=8)
 ax.set_aspect("equal"); ax.set_title(p.stem, fontsize=9)
 plt.savefig(HERE.parent / "views" / "cone_catch_set.png", dpi=80, bbox_inches="tight")
+
+# ---- the top ring (the next cone hangs in it by its rim): 2 identical layers, support + clamp -> one file, cut 2
+tr, post, bolts, O2 = C.top_ring()
+g = tr.buffer(kerf / 2, join_style=2)
+bx0, by0, bx1, by1 = g.bounds
+g = affinity.translate(g, -bx0, -by0)
+cuts = gcode.order([gcode.Polyline(list(r.coords), True) for r in g.interiors] + [gcode.Polyline(list(g.exterior.coords), True)])
+stem = gcode.name("cone_top_ring_cut2", bx1 - bx0, by1 - by0, MAT)
+lines = gcode.preamble(job, title=f"{stem} -- marbles/clock/cone_catch_parts.py",
+                       notes=[f"cut 2: support (under the cone's rim) + clamp (over it), {C.RIM_T:g} rim between (nuts)",
+                              "the upper catch's chute floor rests on the clamp; its chute-end post goes through both",
+                              f"{MAT}: T {T}, kerf {kerf}; X0 Y0 = bottom-left"])
+for i, c in enumerate(cuts, 1):
+    lines += gcode.cut(c, job, i, len(cuts))
+p2 = gcode.write(HERE.parent / "gcode" / f"{stem}.gcode", lines)
+print(f"{p2.name}: {len(cuts)} cuts, {bx1 - bx0:.2f} x {by1 - by0:.2f}")
