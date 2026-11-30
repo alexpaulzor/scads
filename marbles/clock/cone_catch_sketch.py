@@ -28,21 +28,32 @@ CONE_LIFT = 8.0                    # cone's bottom edge this far above the ring 
 def exit_path(n=60):
     """from the orbit's exit point (0, -ORBIT) heading +x, curving LEFT (the orbit's own turn, CCW) on R_EXIT"""
     th = CHUTE_L / R_EXIT
-    return LineString([(-GAP / 2, -ORBIT)] + [(R_EXIT * math.sin(th * i / n), -ORBIT + R_EXIT * (1 - math.cos(th * i / n)))
-                                              for i in range(n + 1)])
+    return LineString([(R_EXIT * math.sin(th * i / n), -ORBIT + R_EXIT * (1 - math.cos(th * i / n))) for i in range(n + 1)])
+
+
+def arc_band(c, r0, r1, a0, a1, n=80):
+    """annular sector round c, radii r0..r1, angles a0..a1 (deg)"""
+    o = [(c[0] + r1 * math.cos(math.radians(a0 + (a1 - a0) * i / n)), c[1] + r1 * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+    i_ = [(c[0] + r0 * math.cos(math.radians(a1 - (a1 - a0) * i / n)), c[1] + r0 * math.sin(math.radians(a1 - (a1 - a0) * i / n))) for i in range(n + 1)]
+    return Polygon(o + i_)
 
 
 def parts():
     path = exit_path()
-    clr = BALL / 2 + 1.0                                     # ball centre to the wall's inside face
-    floor = unary_union([Point(0, 0).buffer(R_RING + RING_W, 128), path.buffer(clr + RING_W, cap_style=2)])
+    face = R_RING - ORBIT                                    # ball centre to the wall face: the SAME in the ring and the chute
+    floor = unary_union([Point(0, 0).buffer(R_RING + RING_W, 128), path.buffer(face + RING_W, cap_style=2)])
     ring = Point(0, 0).buffer(R_RING + RING_W, 128).difference(Point(0, 0).buffer(R_RING, 128))
-    ring = ring.difference(path.buffer(clr, cap_style=2))
-    # the wall: the band between the path's right-side offsets clr and clr + RING_W (the outside of the curve)
-    a = path.offset_curve(-clr); b = path.offset_curve(-(clr + RING_W))
-    wall = Polygon(list(a.coords) + list(b.coords)[::-1]).buffer(0)
-    ring = unary_union([ring, wall])
-    ring = max(getattr(ring, "geoms", [ring]), key=lambda q: q.area)    # drop slivers left of the path
+    # the chute wall: an arc round the exit curve's centre, its face R_EXIT + face out: it meets the ring's inside face at
+    # (0, -R_RING), on the same tangent, so the wall runs on without a step
+    c = (0.0, -ORBIT + R_EXIT)
+    th = math.degrees(CHUTE_L / R_EXIT)
+    wall = arc_band(c, R_EXIT + face, R_EXIT + face + RING_W, -90, -90 + th)
+    # open the ring where the ball leaves: everything of it on the ball's side of that wall, past the exit point
+    lane = path.buffer(face - 0.01, cap_style=2)
+    ring = unary_union([ring.difference(lane), wall])
+    ring = max(getattr(ring, "geoms", [ring]), key=lambda q: q.area)    # drop slivers inside the curve
+    clr = face
+    b = path.offset_curve(-(face + RING_W))
     end = b.interpolate(b.length - 8)
     mid = path.offset_curve(-(clr + RING_W / 2))
     spacers = [(r * math.cos(math.radians(a_)), r * math.sin(math.radians(a_))) for a_, r in ((90, R_RING + RING_W / 2),
