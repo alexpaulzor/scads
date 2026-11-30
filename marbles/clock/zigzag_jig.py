@@ -23,6 +23,7 @@ ap.add_argument("--slot-clr", type=float, default=0.25, help="slot width = wire 
 ap.add_argument("--lead", type=float, default=12.0, help="straight lead at each end")
 ap.add_argument("--margin", type=float, default=10.0, help="wood round the slot")
 ap.add_argument("--rotate", default="auto", help="deg CCW, or 'auto' = along the stair's diagonal (smallest stock)")
+ap.add_argument("--outline", action="store_true", help="also cut the plate's outline (default: the slot only, on scrap)")
 ap.add_argument("--material", default="ply3")
 args = ap.parse_args()
 
@@ -50,14 +51,19 @@ part = affinity.rotate(part, ang, origin=(0, 0))
 T, kerf, _ = gcode.fit(args.material)
 job = gcode.job(args.material)
 g = part.buffer(kerf / 2, join_style=2)                               # quickcut convention: part grows kerf/2, holes shrink kerf/2
+from shapely.geometry import Polygon  # noqa: E402
+if not args.outline:                                                  # the slot alone: zero on it, the scrap is the plate
+    g = Polygon(g.interiors[0])
 x0, y0, x1, y1 = g.bounds
 g = affinity.translate(g, -x0, -y0)
 cuts = [gcode.Polyline(list(r.coords), True) for r in g.interiors] + [gcode.Polyline(list(g.exterior.coords), True)]
 cuts = gcode.order(cuts)
-stem = gcode.name("spiral_zigzag_jig", x1 - x0, y1 - y0, args.material)
+stem = gcode.name("spiral_zigzag_jig" if args.outline else "spiral_zigzag_slot", x1 - x0, y1 - y0, args.material)
 lines = gcode.preamble(job, title=f"{stem} -- marbles/clock/zigzag_jig.py",
                        notes=[f"wire stair-support bending jig: {args.steps} steps {args.tread:g} across x {args.rise:g} down, "
-                              f"slot {slot_w:.2f} for {args.wire:g} wire", f"{args.material}: T {T}, kerf {kerf}; X0 Y0 = bottom-left"])
+                              f"slot {slot_w:.2f} for {args.wire:g} wire" + ("" if args.outline else
+                              f"; SLOT ONLY: leave >= {args.margin:g} of scrap round it"),
+                              f"{args.material}: T {T}, kerf {kerf}; X0 Y0 = bottom-left of the " + ("plate" if args.outline else "slot")])
 for i, c in enumerate(cuts, 1):
     lines += gcode.cut(c, job, i, len(cuts))
 p = gcode.write(HERE.parent / "gcode" / f"{stem}.gcode", lines)
@@ -67,8 +73,11 @@ print(f"{p.name}: {len(cuts)} cuts, {x1 - x0:.2f} x {y1 - y0:.2f}; slot {slot_w:
 import matplotlib; matplotlib.use("Agg")  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 fig, ax = plt.subplots(figsize=(7, 6))
-ax.fill(*g.exterior.xy, fc="burlywood", ec="k")
+if args.outline:
+    ax.fill(*g.exterior.xy, fc="burlywood", ec="k")
 for r in g.interiors:
     ax.fill(*r.xy, fc="w", ec="k")
+if not args.outline:
+    ax.fill(*g.exterior.xy, fc="w", ec="r")
 ax.set_aspect("equal"); ax.set_title(p.stem, fontsize=9)
 plt.savefig(HERE.parent / "views" / "spiral_zigzag_jig.png", dpi=80)
