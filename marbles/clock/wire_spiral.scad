@@ -22,17 +22,20 @@ color("silver") wire_path([for (i = [0:ceil(TURNS * SEG)]) sp(min(i / SEG, TURNS
 // the centre ring
 color("silver") translate([0, 0, 0]) rotate_extrude($fn = 48) translate([R_RING, 0]) circle(d = WIRE);
 
-// stair supports: in each spoke's radial plane; lap n there at r = R_RING + P (k/8 + n), z = DOWN (k/8 + n).
-// Each lap rests on a tread; between laps a riser goes up DOWN at the lap's outside... a stair climbing outward.
+// stair supports: in each spoke's radial plane, lap n there at r_n = R_RING + P (k/8 + n), z_n = DOWN (k/8 + n).
+// Every lap sits ON A CORNER: a riser comes up directly under it, the lap rests on the riser's top corner, and the
+// tread runs out from there (under the groove, below the marble) to the foot of the next riser, under the next lap.
+// So nothing of the support rises into the groove between laps.
 module stair(k) {
     a = 360 * k / NSP;
     f = k / NSP;
     n_max = floor((R_OUT - R_RING) / P - f);
+    r = function (n) R_RING + P * (f + n);
+    z = function (n) DOWN * (f + n) - WIRE;                     // the corner under lap n (wires touching)
     pts = concat(
-        [[R_RING + P * f - P * 0.35, 0, DOWN * f - WIRE]],                                  // a short lead in
-        [for (n = [0:n_max]) each [[R_RING + P * (f + n), 0, DOWN * (f + n) - WIRE],             // under lap n
-                                   [R_RING + P * (f + n) + P * 0.5, 0, DOWN * (f + n) - WIRE],   // tread out to mid-gap
-                                   [R_RING + P * (f + n) + P * 0.5, 0, DOWN * (f + n + 1) - WIRE]]]  // riser up
+        [[r(0), 0, z(0) - DOWN * 0.6]],                          // a short leg up to the first corner
+        [for (n = [0:n_max]) each concat([[r(n), 0, z(n)]],      // corner under lap n
+                                         n < n_max ? [[r(n + 1), 0, z(n)]] : [[r(n) + P * 0.4, 0, z(n)]])]   // tread out
     );
     color("peru") rotate(a) wire_path(pts);
 }
