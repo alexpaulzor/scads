@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Rib jig for the wire spiral (drawings + part files; G-code via quickplate when wanted).
-The spiral is wound straight into its cone: 8 ply3 RIBS stand in the 8 spoke planes (one layer each), their top edges at
-the cone slope with a U-NOTCH at every lap (rib k's notches 1/8 lap on from rib k-1's); a HUB disc and an outer RING,
-both slotted, hold the ribs' bottom tabs 45 deg apart. Lay the wire into the notches from the centre ring out, solder the
-ladder supports under the spiral between the ribs, lift it off.
-ARC COMB: a ply3 strip bolted flat to a 2020's side face (2 x M5 into the slot), notches along its top edge LAP_SLOPE
-apart (lap to lap along the cone); one on each face of a loose 2020 laid across the laps between two ribs.
-    python3 marbles/clock/spiral_rib_jig.py      # views/spiral_rib_jig.png + views/spiral_rib_jig_3d.png + part files
+"""Rib jig for the wire spiral, UPSIDE DOWN (a hat: centre high, outer laps low), so the spiral's support side faces up
+for soldering. A vertical CENTRE POST: two 50 mm pieces of 2020 stacked on an M5 threaded rod (through their centre bores),
+the upper one turned 45 deg. Each piece has 4 ply3 RIBS, one bolted flat to each face (2 x M5 into its slot) and running
+out along that face: 8 ribs, 45 deg apart. A rib is a strip RIB_W wide (square to the slope) down the hat, its outer end
+standing on the table, its top edge notched where every lap crosses it; the 4 lower ribs reach down to their beam
+piece with a tab (the bolt offset). Each rib clears the OTHER beam piece's corners with a cut-out. The rib plane is
+offset E = 10 + T/2 from the post's axis line, so each lap's crossing is solved for and each notch is as wide as the
+wire's oblique crossing needs. The centre ring goes round a PLUG of 20 mm discs on the threaded rod's top.
+ARC COMB: a ply3 strip bolted flat to a loose 2020's side face, notches LAP_SLOPE apart; one each side.
+    python3 marbles/clock/spiral_rib_jig.py      # views/spiral_rib_jig*.png, spiral_rib_jig.scad, part files, a trial nest
 """
 import math
 import sys
@@ -23,130 +25,152 @@ import quickplate  # noqa: E402
 
 T = 2.63                         # ply3
 WIRE = 2.05                      # ASSUMED (measure: 14 ga steel wire gauge = 2.03, AWG 14 = 1.63)
-P = 12.6 + WIRE + 0.25           # lap pitch in plan (as the spacer jig)
-DOWN = math.sqrt(18.0 ** 2 - P ** 2)  # drop per lap (the 18 c-c stair / lap to lap along the slope)
+P = 12.6 + WIRE + 0.25           # lap pitch in plan
+DOWN = math.sqrt(18.0 ** 2 - P ** 2)
 LAP_SLOPE = math.hypot(P, DOWN)
+SLOPE = math.atan2(DOWN, P)
 RING_ID = 20.0
 R_RING = RING_ID / 2 + WIRE / 2
-R_OUT = 143.3                    # outermost lap
+R_OUT = 143.3
 NSP = 8
-NOTCH_W = WIRE + 0.25
-ABOVE = 1.5                      # rib top edge this far above the wire's top
-Z_BASE = -16.0                   # ribs' bottom edge (below the centre ring at z 0)
-R_IN, R_END = 5.0, R_OUT + 8.0   # rib inner / outer ends
-TAB = ((18.0, 34.0), (112.0, 128.0))   # bottom tabs (r ranges): hub, ring
-HUB_R, RING_R = (8.0, 42.0), (104.0, 136.0)
-SLOT_FIT = 0.15
-COMB_L, COMB_W, COMB_NOTCH_D = 170.0, 30.0, 4.0
+BEAM = 20.0                      # 2020 post pieces, standing; z 0 = the table
+SEG = 50.0                       # each post piece's height (lower: z 0-50, its 4 ribs k even; upper: 50-100, k odd)
+E = BEAM / 2 + T / 2             # rib plane offset from the post's axis line (bolted flat to a face)
+TURNS = (R_OUT - R_RING) / P
+PLUG_N = 3                       # plug discs on the rod's top
+Z_TOP = 2 * SEG + PLUG_N * T / 2 # the centre ring's height (hat top), round the plug
+Z_LOW = Z_TOP - DOWN * TURNS     # the outer lap
+RIB_W = 50.0                     # square to the slope
+CLEAR = BEAM / 2 * math.sqrt(2) - (E - T / 2) + 0.5
+INNER_CUT = 9.0                  # s below which a rib is cut away over the OTHER piece's height (clears CLEAR and the neighbours)   # the other (45 deg) piece's corner reaches this far along a rib's face
+ABOVE = 1.5                      # rib top edge above the wire's top
+M5 = 5.3
+PLUG_D = RING_ID - 0.2
+COMB_L, COMB_W, COMB_NOTCH_D, NOTCH_W = 170.0, 30.0, 4.0, WIRE + 0.25
 
 
-def laps(k):
-    """(r, z) of every wire on rib k: the centre ring (r R_RING, z 0) and the spiral's laps"""
-    f = k / NSP
-    pts = [(R_RING, 0.0)] if k else []
-    n = 0
-    while R_RING + P * (f + n) <= R_OUT + 1e-6:
-        pts.append((R_RING + P * (f + n), DOWN * (f + n))); n += 1
-    return pts
-
-
-def top_z(r):
-    return DOWN * (r - R_RING) / P + WIRE / 2 + ABOVE
+def crossings(k):
+    """(s along rib k's face, z, crossing angle) where each lap crosses rib k. Rib k runs out along direction 45k deg,
+    its plane offset E to the RIGHT of that line (it lies on the face of the post piece it is bolted to)."""
+    phi = 2 * math.pi * k / NSP
+    out, n = [], 0
+    while n < 40:
+        s, ok = R_OUT, True
+        for _ in range(60):
+            th = phi - math.atan2(E, s) + 2 * math.pi * n
+            if th < 0:
+                ok = False; break
+            r = R_RING + P * th / (2 * math.pi)
+            if r <= E + 0.5:
+                ok = False; break
+            s = math.sqrt(r * r - E * E)
+        if ok:
+            if r > R_OUT + 1e-6:
+                return out
+            out.append((s, Z_TOP - DOWN * th / (2 * math.pi), math.atan2(E, s)))
+        n += 1
+    return out
 
 
 def rib(k):
-    """rib k in its own (r, z) plane"""
-    top = [(r, top_z(r)) for r in (R_IN, R_END)]
-    # the centre ring sits at z 0 inside the spiral's start: keep the top at least that high there
-    outline = Polygon([(R_IN, Z_BASE), (R_END, Z_BASE), top[1], (R_RING + P, max(top_z(R_RING + P), WIRE / 2 + ABOVE)),
-                       (R_IN, WIRE / 2 + ABOVE)])
-    tabs = unary_union([box(a, Z_BASE - T, b, Z_BASE + 0.01) for a, b in TAB])
-    g = unary_union([outline, tabs])
+    """rib k in its own plane: s along the face (0 = the post's axis line, the face spans s -10 .. 10), z up"""
+    cr = crossings(k)
+    s0, s1 = -BEAM / 2 + 0.5, cr[-1][0] + 8.0
+    top = lambda s: Z_TOP - DOWN * ((math.hypot(max(s, 0.0), E) - R_RING) / P) + WIRE / 2 + ABOVE
+    pts_top = [(s, top(s)) for s in [s0 + (s1 - s0) * i / 60 for i in range(61)]]
+    dz = RIB_W / math.cos(SLOPE)
+    pts_bot = [(s, max(0.0, z - dz)) for s, z in reversed(pts_top)]
+    g = Polygon(pts_top + pts_bot).buffer(0)
+    lower = k % 2 == 0                                   # bolted to the lower piece (z 0-50)
+    zb0, zb1 = (0.0, SEG) if lower else (SEG, 2 * SEG)
+    g = unary_union([g, box(s0, zb0 + 3, BEAM / 2, zb1 - 3)])          # the bolt tab over its own piece's face
+    if lower:                                            # solid down to the table under the strip: the tab joins full height
+        s_meet = next((p_[0] for p_ in pts_top if p_[1] - dz <= 0), s1)
+        g = unary_union([g, Polygon(pts_top + [(s1, 0.0), (s0, 0.0)]).intersection(box(s0, 0.0, s_meet, 500))])
+    # near the post, a rib keeps its inner end only over its own piece: the neighbouring ribs (45 deg away, on the other
+    # piece) cross its plane at s = +-0.414 E, and the other piece's corners reach CLEAR along its face
+    g = g.difference(box(-50, SEG - 2, INNER_CUT, 400) if lower else box(-50, -1, INNER_CUT, SEG + 2))
     notches = []
-    for r, z in laps(k):
-        notches.append(unary_union([Point(r, z).buffer(NOTCH_W / 2, 24), box(r - NOTCH_W / 2, z, r + NOTCH_W / 2, z + 40)]))
-    return g.difference(unary_union(notches))
-
-
-def slotted(r0, r1):
-    disc = Point(0, 0).buffer(r1, 256).difference(Point(0, 0).buffer(r0, 256)) if r0 > 0 else Point(0, 0).buffer(r1, 256)
-    slots = []
-    for k in range(NSP):
-        for a, b in TAB:
-            if r0 - 1 <= a and b <= r1 + 1:
-                s = box(a - SLOT_FIT, -(T + SLOT_FIT) / 2, b + SLOT_FIT, (T + SLOT_FIT) / 2)
-                slots.append(affinity.rotate(s, 45 * k, origin=(0, 0)))
-    return disc.difference(unary_union(slots))
+    for s, z, a in cr:
+        w = WIRE / math.cos(a) + T * math.tan(a) + 0.25
+        notches.append(unary_union([Point(s, z).buffer(w / 2, 24), box(s - w / 2, z, s + w / 2, z + 40)]))
+    g = g.difference(unary_union(notches))
+    holes = [Point(0.0, z).buffer(M5 / 2, 32) for z in (zb0 + 13, zb1 - 13)]   # M5 into the face's slot (centre, s 0)
+    g = g.difference(unary_union(holes))
+    g = max(getattr(g, "geoms", [g]), key=lambda q: q.area)
+    return g, cr, len(holes)
 
 
 def comb():
     n = int((COMB_L - 10) / LAP_SLOPE) + 1
-    x0 = (COMB_L - (n - 1) * LAP_SLOPE) / 2                      # symmetric: the same part on both faces of the 2020
+    x0 = (COMB_L - (n - 1) * LAP_SLOPE) / 2
     g = box(0, 0, COMB_L, COMB_W)
     notches = [unary_union([Point(x0 + i * LAP_SLOPE, COMB_W - COMB_NOTCH_D + NOTCH_W / 2).buffer(NOTCH_W / 2, 24),
                             box(x0 + i * LAP_SLOPE - NOTCH_W / 2, COMB_W - COMB_NOTCH_D + NOTCH_W / 2, x0 + i * LAP_SLOPE + NOTCH_W / 2, COMB_W + 1)])
                for i in range(n)]
-    holes = [Point(x, 10.0).buffer(2.65, 32) for x in (COMB_L * 0.25, COMB_L * 0.75)]   # M5 into the 2020's slot (10 up)
-    return g.difference(unary_union(notches + holes)), n, x0
+    holes = [Point(x, 10.0).buffer(M5 / 2, 32) for x in (COMB_L * 0.25, COMB_L * 0.75)]
+    return g.difference(unary_union(notches + holes)), n
 
 
 if __name__ == "__main__":
     import matplotlib; matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    print(f"wire {WIRE} (assumed); lap pitch {P:.2f} in plan, {DOWN:.2f} down, {LAP_SLOPE:.2f} along the slope; "
-          f"cone {math.degrees(math.atan2(DOWN, P)):.1f} deg")
+    print(f"wire {WIRE} (assumed); laps {P:.2f} apart in plan, {DOWN:.2f} per lap, {LAP_SLOPE:.2f} along the slope, "
+          f"cone {math.degrees(SLOPE):.1f} deg; hat top (centre ring) at z {Z_TOP:.1f}, outer lap at z {Z_LOW:.1f}; rib plane {E:.3f} off "
+          f"the spoke centre line")
     parts = {}
-    fig = plt.figure(figsize=(17, 11))
+    fig = plt.figure(figsize=(17, 10.5))
     for k in range(NSP):
+        g, cr, nh = rib(k); parts[f"rib{k}"] = g
         ax = fig.add_axes([0.03 + 0.24 * (k % 4), 0.55 - 0.27 * (k // 4), 0.22, 0.24])
-        g = rib(k); parts[f"rib{k}"] = g
         ax.fill(*g.exterior.xy, fc="burlywood", ec="k", lw=.6)
-        for r, z in laps(k):
-            ax.add_patch(plt.Circle((r, z), WIRE / 2, fc="0.3"))
-        ax.set_aspect("equal"); ax.set_xlim(0, R_END + 4); ax.set_ylim(Z_BASE - 6, top_z(R_END) + 6)
-        ax.set_title(f"rib {k} ({45 * k} deg): {len(laps(k))} notches, first at r {laps(k)[0][0]:.2f}", fontsize=8)
-        ax.tick_params(labelsize=6)
-    hub, ring = slotted(0, HUB_R[1]), slotted(*RING_R)
-    hub = hub.difference(Point(0, 0).buffer(4.0, 32))
-    parts["hub"], parts["ring"] = hub, ring
-    ax = fig.add_axes([0.03, 0.02, 0.26, 0.26])
-    for g, col in ((ring, "burlywood"), (hub, "tan")):
-        ax.fill(*g.exterior.xy, fc=col, ec="k", lw=.6)
         for r in g.interiors:
             ax.fill(*r.xy, fc="w", ec="k", lw=.6)
-    ax.set_aspect("equal"); ax.set_title(f"hub (r {HUB_R[1]:g}) + outer ring (r {RING_R[0]:g}-{RING_R[1]:g}): slots for the rib tabs",
-                                         fontsize=8); ax.tick_params(labelsize=6)
-    c, ncomb, x0 = comb(); parts["comb"] = c
-    ax = fig.add_axes([0.33, 0.06, 0.64, 0.16])
+        for s, z, a in cr:
+            ax.add_patch(plt.Circle((s, z), WIRE / 2, fc="0.3"))
+        zb0 = 0.0 if k % 2 == 0 else SEG
+        ax.add_patch(plt.Rectangle((-BEAM / 2, zb0), BEAM, SEG, fc="0.6", alpha=.3, ec="0.4", ls="--"))
+        ax.set_aspect("equal"); ax.set_xlim(-14, 162); ax.set_ylim(-4, Z_TOP + 8); ax.tick_params(labelsize=6)
+        ax.set_title(f"rib {k} ({45 * k} deg, {'lower' if k % 2 == 0 else 'upper'} piece): {len(cr)} notches, {nh} M5", fontsize=8)
+    c, ncomb = comb(); parts["comb"] = c
+    plug = Point(0, 0).buffer(PLUG_D / 2, 64).difference(Point(0, 0).buffer(M5 / 2, 32)); parts["plug"] = plug
+    ax = fig.add_axes([0.03, 0.04, 0.6, 0.18])
     ax.fill(*c.exterior.xy, fc="burlywood", ec="k")
     for r in c.interiors:
         ax.fill(*r.xy, fc="w", ec="k")
-    ax.add_patch(plt.Rectangle((0, 0), COMB_L, 20, fc="0.6", alpha=.25, ec="0.4", ls="--"))
-    ax.text(3, 2, "2020 face behind (dashed)", fontsize=7, color="0.3")
+    ax.add_patch(plt.Rectangle((0, 0), COMB_L, BEAM, fc="0.6", alpha=.25, ec="0.4", ls="--"))
     ax.set_aspect("equal"); ax.set_xlim(-3, COMB_L + 3); ax.set_ylim(-3, COMB_W + 4)
-    ax.set_title(f"arc comb (make 2, one each side of a loose 2020): {ncomb} notches {LAP_SLOPE:.2f} apart (lap to lap along the "
-                 f"slope), symmetric; 2 x M5 into the slot", fontsize=8)
-    fig.suptitle(f"Spiral rib jig: 8 ribs (ply3, one layer), notches at every lap ({P:.2f} apart, {DOWN:.2f} down; each rib 1/8 lap on), "
-                 f"hub + ring, arc comb.  Wire {WIRE} ASSUMED", fontsize=11)
-    out = HERE.parent / "views" / "spiral_rib_jig.png"
-    fig.savefig(out, dpi=75)
+    ax.set_title(f"arc comb (make 2, one each side of a loose 2020): {ncomb} notches {LAP_SLOPE:.2f} apart, symmetric; 2 x M5", fontsize=8)
+    ax = fig.add_axes([0.68, 0.04, 0.12, 0.18])
+    ax.fill(*plug.exterior.xy, fc="burlywood", ec="k"); ax.fill(*plug.interiors[0].xy, fc="w", ec="k")
+    ax.set_aspect("equal"); ax.set_title(f"centre plug disc {PLUG_D:g}\n(stack {PLUG_N} on the rod's top)", fontsize=8)
+    fig.suptitle(f"UPSIDE-DOWN rib jig on a centre post (2 x 50 mm 2020, 45 deg apart, M5 rod): 8 ribs {RIB_W:g} wide bolted to the faces "
+                 f"(post face dashed), hat top z {Z_TOP:.1f}, outer lap z {Z_LOW:.1f}; wire {WIRE} ASSUMED", fontsize=10)
+    fig.savefig(HERE.parent / "views" / "spiral_rib_jig.png", dpi=75)
     for name, g in parts.items():
         quickplate.save_part(HERE.parent / "parts" / "spiral_rib_jig" / f"{name}.json", g, name=name)
-    # 3D assembly (OpenSCAD)
-    scad = ["// generated by spiral_rib_jig.py", "$fn = 24;"]
-    def poly(g):
-        return "polygon(" + str([[round(x, 3), round(y, 3)] for x, y in list(g.exterior.coords)[:-1]]) + ");"
+    # 3D (OpenSCAD): spokes, ribs on their CCW side faces, the inverted spiral, plug
+    poly = lambda g: "polygon(" + str([[round(x, 3), round(y, 3)] for x, y in list(g.exterior.coords)[:-1]]) + ");"
+    scad = ["// generated by spiral_rib_jig.py (upside-down rib jig)", "$fn = 20;"]
+    for piece, z0 in ((0, 0.0), (1, SEG)):
+        scad.append(f'color("silver") translate([0, 0, {z0}]) rotate([0, 0, {45 * piece}]) translate([{-BEAM / 2}, {-BEAM / 2}, 0]) cube([{BEAM}, {BEAM}, {SEG}]);')
+    scad.append(f'color("dimgray") cylinder(d = 5, h = {2 * SEG + PLUG_N * T + 6});')
     for k in range(NSP):
-        scad.append(f'color("burlywood") rotate([0, 0, {45 * k}]) rotate([90, 0, 0]) translate([0, 0, {-T / 2}]) linear_extrude({T}) {poly(parts[f"rib{k}"])}')
-    for name, z in (("hub", Z_BASE - T), ("ring", Z_BASE - T)):
-        g = parts[name]
-        holes = "".join(f"polygon({[[round(x, 3), round(y, 3)] for x, y in list(r.coords)[:-1]]});" for r in g.interiors)
-        scad.append(f'color("tan") translate([0, 0, {z}]) linear_extrude({T}) difference() {{ {poly(g)} {holes} }}')
-    turns = (R_OUT - R_RING) / P
-    sp = [[round((R_RING + P * t) * math.cos(2 * math.pi * t), 2), round((R_RING + P * t) * math.sin(2 * math.pi * t), 2), round(DOWN * t, 2)]
-          for t in [i / 64 for i in range(int(turns * 64) + 1)]]
+        g = parts[f"rib{k}"]
+        holes = "".join("polygon(" + str([[round(x, 3), round(y, 3)] for x, y in list(r.coords)[:-1]]) + ");" for r in g.interiors)
+        # rib plane: through E to the right of direction 45k: local x = s along the direction, z up, thickness outward
+        scad.append(f'color("burlywood") rotate([0, 0, {45 * k}]) translate([0, {-E + T / 2}, 0]) rotate([90, 0, 0]) linear_extrude({T}) '
+                    f'difference() {{ {poly(g)} {holes} }}')
+    sp = [[round((R_RING + P * t) * math.cos(2 * math.pi * t), 2), round((R_RING + P * t) * math.sin(2 * math.pi * t), 2), round(Z_TOP - DOWN * t, 2)]
+          for t in [i / 64 for i in range(int(TURNS * 64) + 1)]]
     scad.append(f"sp = {sp};")
-    scad.append('color("silver") for (i = [0:len(sp) - 2]) hull() { translate(sp[i]) sphere(d = %g); translate(sp[i + 1]) sphere(d = %g); }' % (WIRE, WIRE))
-    scad.append('color("silver") rotate_extrude($fn = 48) translate([%g, 0]) circle(d = %g);' % (R_RING, WIRE))
+    scad.append('color("dimgray") for (i = [0:len(sp) - 2]) hull() { translate(sp[i]) sphere(d = %g); translate(sp[i + 1]) sphere(d = %g); }' % (WIRE, WIRE))
+    scad.append('color("dimgray") translate([0, 0, %g]) rotate_extrude($fn = 48) translate([%g, 0]) circle(d = %g);' % (Z_TOP, R_RING, WIRE))
+    scad.append('color("tan") translate([0, 0, %g]) cylinder(d = %g, h = %g);' % (2 * SEG, PLUG_D, PLUG_N * T))
     (HERE / "spiral_rib_jig.scad").write_text("\n".join(scad) + "\n")
-    print(out.name, "spiral_rib_jig.scad")
+    print("views/spiral_rib_jig.png, spiral_rib_jig.scad")
+    for k in range(NSP):
+        g, cr, nh = rib(k)
+        b = g.bounds
+        print(f"  rib {k}: {len(cr)} notches (widest {max(WIRE / math.cos(a) + T * math.tan(a) + 0.25 for _, _, a in cr):.2f}), "
+              f"{nh} M5, {b[2] - b[0]:.0f} x {b[3] - b[1]:.0f}")
