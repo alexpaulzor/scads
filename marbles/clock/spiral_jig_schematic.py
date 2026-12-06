@@ -11,23 +11,30 @@ import matplotlib.pyplot as plt
 
 SPACER, WIRE, CLR = 12.6, 2.05, 0.25
 P = SPACER + WIRE + CLR                     # lap pitch (wire centres)
-R0 = 45.0                                   # innermost wire lap, on arm 0
+R_RING = 10.0                               # centre ring: 20 mm circle (wire centre); the spiral leaves it at spoke 0
+R0 = R_RING
 BEAM = 20.0                                 # 2020 (M5)
 LONG, SHORT = 400.0, 150.0
-ARM_END = {0: LONG / 2, 1: BEAM / 2 + SHORT, 2: LONG / 2, 3: BEAM / 2 + SHORT}
-R_MAX = min(ARM_END.values()) - SPACER / 2 - 2          # outermost spacer centre (all arms)
+# 8 spokes, 45 deg apart: even = the beams (0, 180 the 40 cm beam; 90, 270 the 15 cm ones), odd = the old escape wheel's
+# spokes / rim between them (wheel rim outer r 119.5: spacers to ~111 there)
+WHEEL_RIM = 119.5
+REACH = {0: LONG / 2, 2: BEAM / 2 + SHORT, 4: LONG / 2, 6: BEAM / 2 + SHORT, 1: WHEEL_RIM, 3: WHEEL_RIM, 5: WHEEL_RIM, 7: WHEEL_RIM}
+NSP = 8
+R_MAX = min(REACH[k] for k in (0, 2, 4, 6)) - SPACER / 2 - 2      # the spiral's outer spacer limit (beam arms)
 COMB, PEG = 18.0, 3.0
 BALL = 19.05
 
 
 def arm_radii(k):
-    """wire lap radii and spacer centre radii on arm k (angle 90k, counter-clockwise from +x)"""
-    base = R0 + P * k / 4
+    """wire lap radii and spacer centre radii on spoke k (angle 45k, counter-clockwise from +x). The spiral leaves the
+    centre ring at spoke 0 and grows P per turn: on spoke k its laps are at R_RING + P (k / 8 + n). One spacer just
+    OUTSIDE each lap (r + P / 2), so every lap has a spacer outside it and the next lap's inside face is that spacer."""
+    base = R_RING + P * k / NSP
+    reach = min(REACH[k] - SPACER / 2 - 2, R_MAX)
     wires, spacers = [], []
     n = 0
-    while base + P * n + P / 2 <= R_MAX:
-        wires.append(base + P * n); n += 1
-    spacers = [w - P / 2 for w in wires] + [wires[-1] + P / 2]
+    while base + P * n + P / 2 <= reach:
+        wires.append(base + P * n); spacers.append(base + P * n + P / 2); n += 1
     return wires, spacers
 
 
@@ -43,10 +50,11 @@ def stair():
 if __name__ == "__main__":
     print(f"lap pitch {P:.2f}; quarter-lap step {P / 4:.3f}; spacer gap for the wire {P - SPACER:.2f}")
     allw = []
-    for k in range(4):
+    for k in range(NSP):
         w, s = arm_radii(k)
         allw += w
-        print(f"arm {k} ({90 * k:3d} deg): spacer centres " + ", ".join(f"{r:.1f}" for r in s))
+        print(f"spoke {k} ({45 * k:3d} deg, {'beam' if k % 2 == 0 else 'wheel'}): spacer centres " + ", ".join(f"{r:.1f}" for r in s))
+    print(f"spacers on the jig at once if none are moved: {sum(len(arm_radii(k)[1]) for k in range(NSP))}")
     th_end = (max(allw) - R0) / P * 2 * math.pi
     L = sum(math.hypot(P / (2 * math.pi), R0 + P * t / (2 * math.pi)) * 0.001 for t in [i * 0.001 for i in range(int(th_end / 0.001))])
     across, down, along = stair()
@@ -56,39 +64,47 @@ if __name__ == "__main__":
     fig = plt.figure(figsize=(16, 9.5))
     a1 = fig.add_axes([0.02, 0.05, 0.55, 0.88]); a2 = fig.add_axes([0.6, 0.45, 0.38, 0.45]); a3 = fig.add_axes([0.6, 0.04, 0.38, 0.36])
     # --- spiral jig, top view
-    a1.add_patch(plt.Circle((0, 0), 119.5, fill=False, ls=":", ec="0.6"))
-    a1.text(0, -126, "old escape wheel underneath (centring only; outline not to scale)", ha="center", fontsize=7, color="0.5")
+    from shapely.geometry import LineString, Point
+    from shapely.ops import unary_union
+    wheel = unary_union([Point(0, 0).buffer(WHEEL_RIM, 128).difference(Point(0, 0).buffer(89.84, 128)), Point(0, 0).buffer(27, 8)]
+                        + [LineString([(0, 0), (90 * math.cos(math.radians(45 * i)), 90 * math.sin(math.radians(45 * i)))]).buffer(10, cap_style=2)
+                           for i in range(8)]).difference(Point(0, 0).buffer(11, 32))
+    a1.fill(*wheel.exterior.xy, fc="tan", ec="0.4", alpha=.5)
+    for r_ in wheel.interiors:
+        a1.fill(*r_.xy, fc="w", ec="0.4")
+    a1.text(0, -126, "old escape wheel (8 spokes, rim to r 119.5)", ha="center", fontsize=7, color="0.4")
     a1.add_patch(plt.Rectangle((-LONG / 2, -BEAM / 2), LONG, BEAM, fc="0.85", ec="k"))
     a1.add_patch(plt.Rectangle((-BEAM / 2, BEAM / 2), BEAM, SHORT, fc="0.85", ec="k"))
     a1.add_patch(plt.Rectangle((-BEAM / 2, -BEAM / 2 - SHORT), BEAM, SHORT, fc="0.85", ec="k"))
     a1.text(LONG / 2 - 4, BEAM / 2 + 3, "40 cm beam", ha="right", fontsize=8)
     a1.text(BEAM / 2 + 3, BEAM / 2 + SHORT - 10, "15 cm beam", fontsize=8)
-    for k in range(4):
+    for k in range(NSP):
         w, s = arm_radii(k)
-        c, sn = math.cos(math.radians(90 * k)), math.sin(math.radians(90 * k))
+        c, sn = math.cos(math.radians(45 * k)), math.sin(math.radians(45 * k))
         for r in s:
-            a1.add_patch(plt.Circle((r * c, r * sn), SPACER / 2, fc="goldenrod", ec="k", lw=.6, zorder=3))
-        lab_r = ARM_END[k] - 4
-        a1.text(lab_r * c + (8 if k in (1, 3) else 0), lab_r * sn + (8 if k in (0, 2) else 0), f"arm {k}", fontsize=8,
-                ha="center", color="darkred")
+            a1.add_patch(plt.Circle((r * c, r * sn), SPACER / 2, fc="goldenrod" if k % 2 == 0 else "orange", ec="k", lw=.6, zorder=3))
+        lab_r = (s[-1] + 14) if s else 30
+        a1.text(lab_r * c, lab_r * sn, f"{k}", fontsize=9, ha="center", va="center", color="darkred", weight="bold")
+    a1.add_patch(plt.Circle((0, 0), R_RING, fill=False, ec="k", lw=1.4, zorder=4))
     ts = [i / 3000 * th_end for i in range(3001)]
     a1.plot([(R0 + P * t / (2 * math.pi)) * math.cos(t) for t in ts], [(R0 + P * t / (2 * math.pi)) * math.sin(t) for t in ts],
             "k-", lw=1.4, zorder=4, label="wire (laid in the gaps between spacers)")
     a1.plot([0], [0], "k+", ms=14)
     a1.set_aspect("equal"); a1.set_xlim(-210, 210); a1.set_ylim(-175, 175); a1.grid(alpha=.2); a1.legend(loc="lower left", fontsize=8)
-    a1.set_title(f"SPIRAL JIG (top view): 12.6 OD spacers on M5 along 4 arms, wire laps {P:.2f} apart (spacer + wire + {CLR:g});\n"
-                 f"each arm's spacers {P / 4:.3f} further out than the previous arm's (counter-clockwise). Spiral r {R0:g} -> "
-                 f"{max(allw):.1f}, {th_end / 2 / math.pi:.2f} turns", fontsize=9)
+    a1.set_title(f"SPIRAL JIG (top view): 8 spokes (beams + the escape wheel's spokes between), 12.6 OD spacers on M5, laps {P:.2f} apart\n"
+                 f"each spoke {P / NSP:.4f} further out than the last (counter-clockwise); {2 * R_RING:g} mm centre ring, spiral out to "
+                 f"r {max(allw):.1f} ({th_end / 2 / math.pi:.2f} turns)\nwheel-spoke spacers on 20 mm risers (level with the beams' tops); "
+                 f"past the wheel's rim only the 4 beam arms carry spacers", fontsize=8.5)
     # --- radius table
     a3.axis("off")
     rows = []
-    for k in range(4):
+    for k in range(NSP):
         w, s = arm_radii(k)
-        rows.append([f"arm {k} ({90 * k} deg)", ", ".join(f"{r:.1f}" for r in s)])
-    t = a3.table(cellText=rows, colLabels=["arm", "spacer centres, mm from the middle"], loc="upper center", cellLoc="left",
-                 colWidths=[0.18, 0.82])
-    t.auto_set_font_size(False); t.set_fontsize(8); t.scale(1, 1.6)
-    a3.set_title("spacer positions (measure from the jig's centre along each arm)", fontsize=9)
+        rows.append([f"{k} ({45 * k} deg, {'beam' if k % 2 == 0 else 'wheel'})", ", ".join(f"{r:.1f}" for r in s)])
+    t = a3.table(cellText=rows, colLabels=["spoke", "spacer centres, mm from the middle (one outside each lap)"], loc="upper center",
+                 cellLoc="left", colWidths=[0.22, 0.78])
+    t.auto_set_font_size(False); t.set_fontsize(7.5); t.scale(1, 1.35)
+    a3.set_title("spacer positions: measure from the centre along each spoke; move the inner ones out as you wind", fontsize=9)
     # --- stair support jig
     n = 6
     ang = math.atan2(down, across)
