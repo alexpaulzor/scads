@@ -47,7 +47,7 @@ TAB_BOTTOM = LOW_HOLES[0] - 6.0
 INNER_CUT = 9.0                  # s below which a rib is cut away over the OTHER piece's height (clears CLEAR and the neighbours)   # the other (45 deg) piece's corner reaches this far along a rib's face
 ABOVE = 1.5                      # rib top edge above the wire's top
 M5 = 5.3
-COMB_L, COMB_W, COMB_NOTCH_D, NOTCH_W = 170.0, 30.0, 4.0, WIRE + 0.25
+COMB_L, COMB_W, COMB_NOTCH_D, NOTCH_W = 110.0, 30.0, 4.0, WIRE + 0.25
 
 
 def crossings(k):
