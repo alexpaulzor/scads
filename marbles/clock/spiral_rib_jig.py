@@ -41,7 +41,9 @@ Z_TOP = 2 * SEG                  # the spiral's (notional) centre at the post's 
 Z_LOW = Z_TOP - DOWN * TURNS     # the outer lap
 RIB_W = 40.0                     # square to the slope (40: the 8 ribs + comb fit one 300 x 290 sheet)
 CLEAR = BEAM / 2 * math.sqrt(2) - (E - T / 2) + 0.5
-FILL_S = 45.0                    # lower ribs: solid down to the table out to this far from the axis (joins the bolt tab)
+FILL_S = 40.0                    # lower ribs: solid under the strip out to this far from the axis (joins the bolt tab)
+LOW_HOLES = (SEG - 20.0, SEG - 6.0)   # lower ribs' 2 M5, near the top of the lower piece (z 30, 44)
+TAB_BOTTOM = LOW_HOLES[0] - 6.0
 INNER_CUT = 9.0                  # s below which a rib is cut away over the OTHER piece's height (clears CLEAR and the neighbours)   # the other (45 deg) piece's corner reaches this far along a rib's face
 ABOVE = 1.5                      # rib top edge above the wire's top
 M5 = 5.3
@@ -82,10 +84,12 @@ def rib(k):
     g = Polygon(pts_top + pts_bot).buffer(0)
     lower = k % 2 == 0                                   # bolted to the lower piece (z 0-50)
     zb0, zb1 = (0.0, SEG) if lower else (SEG, 2 * SEG)
-    g = unary_union([g, box(s0, zb0 + 3, BEAM / 2, zb1 - 3)])          # the bolt tab over its own piece's face
-    if lower:                                            # solid down to the table under the strip: the tab joins full height
-        s_meet = min(FILL_S, next((p_[0] for p_ in pts_top if p_[1] - dz <= 0), s1))
-        g = unary_union([g, Polygon(pts_top + [(s1, 0.0), (s0, 0.0)]).intersection(box(s0, 0.0, s_meet, 500))])
+    # the bolt tab over its own piece's face; the lower ribs bolt near the TOP of the lower piece (holes at LOW_HOLES),
+    # so their tab only reaches down to TAB_BOTTOM, joined to the strip by solid wood out to FILL_S (full tab height)
+    tab_z0 = TAB_BOTTOM if lower else zb0 + 3
+    g = unary_union([g, box(s0, tab_z0, BEAM / 2, zb1 - 3)])
+    if lower:
+        g = unary_union([g, Polygon(pts_top + [(s1, -10.0), (s0, -10.0)]).intersection(box(s0, tab_z0, FILL_S, 500))])
     # near the post, a rib keeps its inner end only over its own piece: the neighbouring ribs (45 deg away, on the other
     # piece) cross its plane at s = +-0.414 E, and the other piece's corners reach CLEAR along its face
     g = g.difference(box(-50, SEG - 2, INNER_CUT, 400) if lower else box(-50, -1, INNER_CUT, SEG + 2))
@@ -94,7 +98,7 @@ def rib(k):
         w = WIRE / math.cos(a) + T * math.tan(a) + 0.25
         notches.append(unary_union([Point(s, z).buffer(w / 2, 24), box(s - w / 2, z, s + w / 2, z + 40)]))
     g = g.difference(unary_union(notches))
-    holes = [Point(0.0, z).buffer(M5 / 2, 32) for z in (zb0 + 13, zb1 - 13)]   # M5 into the face's slot (centre, s 0)
+    holes = [Point(0.0, z).buffer(M5 / 2, 32) for z in (LOW_HOLES if lower else (zb0 + 13, zb1 - 13))]   # M5 into the face's slot
     g = g.difference(unary_union(holes))
     g = max(getattr(g, "geoms", [g]), key=lambda q: q.area)
     return g, cr, len(holes)
