@@ -39,8 +39,9 @@ E = BEAM / 2 + T / 2             # rib plane offset from the post's axis line (b
 TURNS = (R_OUT - R_RING) / P
 Z_TOP = 2 * SEG                  # the spiral's (notional) centre at the post's top; the centre itself is formed by hand
 Z_LOW = Z_TOP - DOWN * TURNS     # the outer lap
-RIB_W = 50.0                     # square to the slope
+RIB_W = 40.0                     # square to the slope (40: the 8 ribs + comb fit one 300 x 290 sheet)
 CLEAR = BEAM / 2 * math.sqrt(2) - (E - T / 2) + 0.5
+FILL_S = 45.0                    # lower ribs: solid down to the table out to this far from the axis (joins the bolt tab)
 INNER_CUT = 9.0                  # s below which a rib is cut away over the OTHER piece's height (clears CLEAR and the neighbours)   # the other (45 deg) piece's corner reaches this far along a rib's face
 ABOVE = 1.5                      # rib top edge above the wire's top
 M5 = 5.3
@@ -83,7 +84,7 @@ def rib(k):
     zb0, zb1 = (0.0, SEG) if lower else (SEG, 2 * SEG)
     g = unary_union([g, box(s0, zb0 + 3, BEAM / 2, zb1 - 3)])          # the bolt tab over its own piece's face
     if lower:                                            # solid down to the table under the strip: the tab joins full height
-        s_meet = next((p_[0] for p_ in pts_top if p_[1] - dz <= 0), s1)
+        s_meet = min(FILL_S, next((p_[0] for p_ in pts_top if p_[1] - dz <= 0), s1))
         g = unary_union([g, Polygon(pts_top + [(s1, 0.0), (s0, 0.0)]).intersection(box(s0, 0.0, s_meet, 500))])
     # near the post, a rib keeps its inner end only over its own piece: the neighbouring ribs (45 deg away, on the other
     # piece) cross its plane at s = +-0.414 E, and the other piece's corners reach CLEAR along its face
