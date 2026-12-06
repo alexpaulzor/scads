@@ -23,6 +23,10 @@ Claude's own uncertain assumptions are marked **(assumed)**. Please confirm or c
   - Polymer V-wheels are the accepted exception: they are bought hardware, not printed parts.
 - **Hands and dial are critical.**
 - **Balls:** 3/4" chrome steel. 200 ordered.
+- **Design taste, fabrication:** avoid designs that stack up many cut layers (plugs, spacer stacks, laminated
+  blocks). Use bought hardware (2020, M3/M5, spacers, rod) and single ply layers; leave fiddly bits (a spiral's
+  centre, a tail) to hand-forming. Don't over-design; keep ideas simple.
+- **Wire:** Hillman 14 ga galvanised steel = 2.03 mm (steel wire gauge), design with 2.05.
 
 ## 2. Materials, cutting and fit (keep everything parametric)
 

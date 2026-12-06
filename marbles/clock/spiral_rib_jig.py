@@ -6,8 +6,8 @@ out along that face: 8 ribs, 45 deg apart. A rib is a strip RIB_W wide (square t
 standing on the table, its top edge notched where every lap crosses it; the 4 lower ribs reach down to their beam
 piece with a tab (the bolt offset). Each rib clears the OTHER beam piece's corners with a cut-out. The rib plane is
 offset E = 10 + T/2 from the post's axis line, so each lap's crossing is solved for and each notch is as wide as the
-wire's oblique crossing needs. The centre ring goes round a PLUG of 20 mm discs on the threaded rod's top.
-ARC COMB: a ply3 strip bolted flat to a loose 2020's side face, notches LAP_SLOPE apart; one each side.
+wire's oblique crossing needs. No centre ring on the jig: leave a tail at the start and form the centre by hand after.
+ARC COMB: one ply3 strip bolted flat to a loose 2020's side face, notches LAP_SLOPE apart.
     python3 marbles/clock/spiral_rib_jig.py      # views/spiral_rib_jig*.png, spiral_rib_jig.scad, part files, a trial nest
 """
 import math
@@ -24,7 +24,7 @@ from laser_parts import gcode  # noqa: E402,F401
 import quickplate  # noqa: E402
 
 T = 2.63                         # ply3
-WIRE = 2.05                      # ASSUMED (measure: 14 ga steel wire gauge = 2.03, AWG 14 = 1.63)
+WIRE = 2.05                      # Hillman 14 ga galvanised steel (steel wire gauge 14 = 2.03)
 P = 12.6 + WIRE + 0.25           # lap pitch in plan
 DOWN = math.sqrt(18.0 ** 2 - P ** 2)
 LAP_SLOPE = math.hypot(P, DOWN)
@@ -37,15 +37,13 @@ BEAM = 20.0                      # 2020 post pieces, standing; z 0 = the table
 SEG = 50.0                       # each post piece's height (lower: z 0-50, its 4 ribs k even; upper: 50-100, k odd)
 E = BEAM / 2 + T / 2             # rib plane offset from the post's axis line (bolted flat to a face)
 TURNS = (R_OUT - R_RING) / P
-PLUG_N = 3                       # plug discs on the rod's top
-Z_TOP = 2 * SEG + PLUG_N * T / 2 # the centre ring's height (hat top), round the plug
+Z_TOP = 2 * SEG                  # the spiral's (notional) centre at the post's top; the centre itself is formed by hand
 Z_LOW = Z_TOP - DOWN * TURNS     # the outer lap
 RIB_W = 50.0                     # square to the slope
 CLEAR = BEAM / 2 * math.sqrt(2) - (E - T / 2) + 0.5
 INNER_CUT = 9.0                  # s below which a rib is cut away over the OTHER piece's height (clears CLEAR and the neighbours)   # the other (45 deg) piece's corner reaches this far along a rib's face
 ABOVE = 1.5                      # rib top edge above the wire's top
 M5 = 5.3
-PLUG_D = RING_ID - 0.2
 COMB_L, COMB_W, COMB_NOTCH_D, NOTCH_W = 170.0, 30.0, 4.0, WIRE + 0.25
 
 
@@ -115,8 +113,8 @@ def comb():
 if __name__ == "__main__":
     import matplotlib; matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    print(f"wire {WIRE} (assumed); laps {P:.2f} apart in plan, {DOWN:.2f} per lap, {LAP_SLOPE:.2f} along the slope, "
-          f"cone {math.degrees(SLOPE):.1f} deg; hat top (centre ring) at z {Z_TOP:.1f}, outer lap at z {Z_LOW:.1f}; rib plane {E:.3f} off "
+    print(f"wire {WIRE}; laps {P:.2f} apart in plan, {DOWN:.2f} per lap, {LAP_SLOPE:.2f} along the slope, "
+          f"cone {math.degrees(SLOPE):.1f} deg; spiral centre at z {Z_TOP:.1f} (formed by hand), outer lap at z {Z_LOW:.1f}; rib plane {E:.3f} off "
           f"the spoke centre line")
     parts = {}
     fig = plt.figure(figsize=(17, 10.5))
@@ -133,28 +131,24 @@ if __name__ == "__main__":
         ax.set_aspect("equal"); ax.set_xlim(-14, 162); ax.set_ylim(-4, Z_TOP + 8); ax.tick_params(labelsize=6)
         ax.set_title(f"rib {k} ({45 * k} deg, {'lower' if k % 2 == 0 else 'upper'} piece): {len(cr)} notches, {nh} M5", fontsize=8)
     c, ncomb = comb(); parts["comb"] = c
-    plug = Point(0, 0).buffer(PLUG_D / 2, 64).difference(Point(0, 0).buffer(M5 / 2, 32)); parts["plug"] = plug
     ax = fig.add_axes([0.03, 0.04, 0.6, 0.18])
     ax.fill(*c.exterior.xy, fc="burlywood", ec="k")
     for r in c.interiors:
         ax.fill(*r.xy, fc="w", ec="k")
     ax.add_patch(plt.Rectangle((0, 0), COMB_L, BEAM, fc="0.6", alpha=.25, ec="0.4", ls="--"))
     ax.set_aspect("equal"); ax.set_xlim(-3, COMB_L + 3); ax.set_ylim(-3, COMB_W + 4)
-    ax.set_title(f"arc comb (make 2, one each side of a loose 2020): {ncomb} notches {LAP_SLOPE:.2f} apart, symmetric; 2 x M5", fontsize=8)
-    ax = fig.add_axes([0.68, 0.04, 0.12, 0.18])
-    ax.fill(*plug.exterior.xy, fc="burlywood", ec="k"); ax.fill(*plug.interiors[0].xy, fc="w", ec="k")
-    ax.set_aspect("equal"); ax.set_title(f"centre plug disc {PLUG_D:g}\n(stack {PLUG_N} on the rod's top)", fontsize=8)
+    ax.set_title(f"arc comb (make 1, bolted to a loose 2020): {ncomb} notches {LAP_SLOPE:.2f} apart, symmetric; 2 x M5", fontsize=8)
     fig.suptitle(f"UPSIDE-DOWN rib jig on a centre post (2 x 50 mm 2020, 45 deg apart, M5 rod): 8 ribs {RIB_W:g} wide bolted to the faces "
-                 f"(post face dashed), hat top z {Z_TOP:.1f}, outer lap z {Z_LOW:.1f}; wire {WIRE} ASSUMED", fontsize=10)
+                 f"(post face dashed); spiral centre at z {Z_TOP:.1f} (formed by hand), outer lap z {Z_LOW:.1f}; wire {WIRE}", fontsize=10)
     fig.savefig(HERE.parent / "views" / "spiral_rib_jig.png", dpi=75)
     for name, g in parts.items():
         quickplate.save_part(HERE.parent / "parts" / "spiral_rib_jig" / f"{name}.json", g, name=name)
-    # 3D (OpenSCAD): spokes, ribs on their CCW side faces, the inverted spiral, plug
+    # 3D (OpenSCAD): the post, the ribs on its faces, the inverted spiral
     poly = lambda g: "polygon(" + str([[round(x, 3), round(y, 3)] for x, y in list(g.exterior.coords)[:-1]]) + ");"
     scad = ["// generated by spiral_rib_jig.py (upside-down rib jig)", "$fn = 20;"]
     for piece, z0 in ((0, 0.0), (1, SEG)):
         scad.append(f'color("silver") translate([0, 0, {z0}]) rotate([0, 0, {45 * piece}]) translate([{-BEAM / 2}, {-BEAM / 2}, 0]) cube([{BEAM}, {BEAM}, {SEG}]);')
-    scad.append(f'color("dimgray") cylinder(d = 5, h = {2 * SEG + PLUG_N * T + 6});')
+    scad.append(f'color("dimgray") cylinder(d = 5, h = {2 * SEG + 4});')
     for k in range(NSP):
         g = parts[f"rib{k}"]
         holes = "".join("polygon(" + str([[round(x, 3), round(y, 3)] for x, y in list(r.coords)[:-1]]) + ");" for r in g.interiors)
@@ -165,8 +159,6 @@ if __name__ == "__main__":
           for t in [i / 64 for i in range(int(TURNS * 64) + 1)]]
     scad.append(f"sp = {sp};")
     scad.append('color("dimgray") for (i = [0:len(sp) - 2]) hull() { translate(sp[i]) sphere(d = %g); translate(sp[i + 1]) sphere(d = %g); }' % (WIRE, WIRE))
-    scad.append('color("dimgray") translate([0, 0, %g]) rotate_extrude($fn = 48) translate([%g, 0]) circle(d = %g);' % (Z_TOP, R_RING, WIRE))
-    scad.append('color("tan") translate([0, 0, %g]) cylinder(d = %g, h = %g);' % (2 * SEG, PLUG_D, PLUG_N * T))
     (HERE / "spiral_rib_jig.scad").write_text("\n".join(scad) + "\n")
     print("views/spiral_rib_jig.png, spiral_rib_jig.scad")
     for k in range(NSP):
