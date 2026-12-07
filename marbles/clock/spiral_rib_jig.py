@@ -48,6 +48,9 @@ INNER_CUT_LOW = 17.0             # lower ribs, above their piece: clears the UPP
 INNER_CUT = 9.0                  # s below which a rib is cut away over the OTHER piece's height (clears CLEAR and the neighbours)   # the other (45 deg) piece's corner reaches this far along a rib's face
 ABOVE = 1.5                      # rib top edge above the wire's top
 M5 = 5.3
+SPOKE_Z = (10.0, 10.0 + T)       # slot centre of a 2020 spoke lying flat: on the table (10) or on the escape-wheel ring (12.63)
+FOOT_MIN_GAP = 25.0              # the two spoke bolts on a rib at least this far apart
+FOOT_WOOD = 3.0                  # wood kept round a foot slot
 COMB_L, COMB_W, COMB_NOTCH_D, NOTCH_W = 110.0, 30.0, 4.0, WIRE + 0.25
 
 
@@ -102,7 +105,17 @@ def rib(k):
     holes = [Point(0.0, z).buffer(M5 / 2, 32) for z in (LOW_HOLES if lower else (zb0 + 13, zb1 - 13))]   # M5 into the face's slot
     g = g.difference(unary_union(holes))
     g = max(getattr(g, "geoms", [g]), key=lambda q: q.area)
-    return g, cr, len(holes)
+    # FEET: 2 vertical M5 slots near the outer end, bolting the rib flat to the side of a 2020 spoke lying on the table
+    # (the spoke on rib k's line, so its side face is the rib's plane, like the post's face). The slots cover the
+    # spoke's slot height whether it lies on the table or on the escape-wheel ring.
+    slot = lambda c: LineString([(c, SPOKE_Z[0]), (c, SPOKE_Z[1])]).buffer(M5 / 2, 32)
+    feet, c = [], g.bounds[2] - 4.0
+    while c > 40.0 and len(feet) < 2:
+        if g.contains(slot(c).buffer(FOOT_WOOD)) and (not feet or feet[0] - c >= FOOT_MIN_GAP):
+            feet.append(c)
+        c -= 0.25
+    g = g.difference(unary_union([slot(c) for c in feet]))
+    return g, cr, len(holes), feet
 
 
 def comb():
@@ -125,7 +138,7 @@ if __name__ == "__main__":
     parts = {}
     fig = plt.figure(figsize=(17, 10.5))
     for k in range(NSP):
-        g, cr, nh = rib(k); parts[f"rib{k}"] = g
+        g, cr, nh, _ = rib(k); parts[f"rib{k}"] = g
         ax = fig.add_axes([0.03 + 0.24 * (k % 4), 0.55 - 0.27 * (k // 4), 0.22, 0.24])
         ax.fill(*g.exterior.xy, fc="burlywood", ec="k", lw=.6)
         for r in g.interiors:
@@ -168,7 +181,8 @@ if __name__ == "__main__":
     (HERE / "spiral_rib_jig.scad").write_text("\n".join(scad) + "\n")
     print("views/spiral_rib_jig.png, spiral_rib_jig.scad")
     for k in range(NSP):
-        g, cr, nh = rib(k)
+        g, cr, nh, feet = rib(k)
         b = g.bounds
         print(f"  rib {k}: {len(cr)} notches (widest {max(WIRE / math.cos(a) + T * math.tan(a) + 0.25 for _, _, a in cr):.2f}), "
-              f"{nh} M5, {b[2] - b[0]:.0f} x {b[3] - b[1]:.0f}")
+              f"{nh} M5, {b[2] - b[0]:.0f} x {b[3] - b[1]:.0f}; spoke slots at {[round(f, 1) for f in feet]} from the post axis "
+              f"({[round(f - b[0], 1) for f in feet]} from the rib's inner end), z {SPOKE_Z[0]:g}-{SPOKE_Z[1]:.2f}")
