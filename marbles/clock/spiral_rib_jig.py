@@ -44,6 +44,7 @@ CLEAR = BEAM / 2 * math.sqrt(2) - (E - T / 2) + 0.5
 FILL_S = 40.0                    # lower ribs: solid under the strip out to this far from the axis (joins the bolt tab)
 LOW_HOLES = (SEG - 20.0, SEG - 6.0)   # lower ribs' 2 M5, near the top of the lower piece (z 30, 44)
 TAB_BOTTOM = LOW_HOLES[0] - 6.0
+INNER_CUT_LOW = 17.0             # lower ribs, above their piece: clears the UPPER ribs' M5 heads (socket + washer reach s 16.0)
 INNER_CUT = 9.0                  # s below which a rib is cut away over the OTHER piece's height (clears CLEAR and the neighbours)   # the other (45 deg) piece's corner reaches this far along a rib's face
 ABOVE = 1.5                      # rib top edge above the wire's top
 M5 = 5.3
@@ -92,7 +93,7 @@ def rib(k):
         g = unary_union([g, Polygon(pts_top + [(s1, -10.0), (s0, -10.0)]).intersection(box(s0, tab_z0, FILL_S, 500))])
     # near the post, a rib keeps its inner end only over its own piece: the neighbouring ribs (45 deg away, on the other
     # piece) cross its plane at s = +-0.414 E, and the other piece's corners reach CLEAR along its face
-    g = g.difference(box(-50, SEG - 2, INNER_CUT, 400) if lower else box(-50, -1, INNER_CUT, SEG + 2))
+    g = g.difference(box(-50, SEG - 2, INNER_CUT_LOW, 400) if lower else box(-50, -1, INNER_CUT, SEG + 2))
     notches = []
     for s, z, a in cr:
         w = WIRE / math.cos(a) + T * math.tan(a) + 0.25
