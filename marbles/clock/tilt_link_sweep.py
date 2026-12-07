@@ -2,6 +2,7 @@
 """Four-bar lift-rig model: period, real tilt and effective downhill (gravity minus the rig's acceleration, in the
 rig frame) at the ends of a +-300 swing of the rig bottom, at the rig bottom / middle / top. One DOF, energy method.
 Rig 3.44 kg (3 x 1 m 2020, 40 balls x 28.4 g, 50 M5 + T-nut, wood, yoke), 2020 bars 0.572 kg each, rig CoM 500 up.
+B = half spacing of the top pivots, b = of the rig pivots (B = b: parallel links).
     python3 marbles/clock/tilt_link_sweep.py"""
 import math
 g=9.81
@@ -77,7 +78,9 @@ def analyse(fb,X=0.3):
     hi=max(fb.point(fb.t0+(q0-fb.t0)*k/10,1.0)[0][1] for k in range(-10,11))
     return T,-math.degrees(phi),out,lo,hi
 
+
 if __name__ == "__main__":
+    def show(tag,fb):
         r=analyse(fb)
         if r is None: print(f"{tag:40s} unstable"); return
         T,ph,o,lo,hi=r
