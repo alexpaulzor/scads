@@ -41,11 +41,15 @@ positions, +0.03 g at the bottom, so the bottom sieve positions stick. Balls fee
 - M (the sliding half of the sieve lift) driven by a lever fixed to a back bar at its lower pivot (the bar turns vs the rig).
 
 **Files:** `tilt_link_sweep.py` (model + sweep), `bar48_sweep.py` (48" bars), `tilt_link_rig.scad` + `tilt_link_render.py`
-(animated; **defaults still L 900 / B 75 -- update to 1159 / 80**), `parallel_link_rig.scad` / `.py`, `parallel_link_render.py`,
+(animated; 48" defaults L 1159.2 / B 80 / b 60, Q0 16.2752), `parallel_link_rig.scad` / `.py`, `parallel_link_render.py`,
 `parallel_link_sketch.py`. Existing rig: NOTES §4, "Pendulum v2 in ply3", `short_parts.py`, `pendulum_bottom.py`, `lift_*.py/.scad`,
 `pivot_hub.scad`, `wheel_box.py`.
 
-**Open:** update the animated model to the 48" numbers; re-size the M lever and its drop link; the yoke and the frame
+**M lever (2026-12-08):** a 2020 piece fixed to the back-right bar at its lower pivot (outside the bar; inside hits the yoke),
+the drop link pinned in its slot. The bar turns +20.46 / -20.56 deg vs the rig at top pivots 160 apart, so the pin sits 48.4 from
+the axle for a 34 stroke (33.92). Wider top pivots turn the bar MORE vs the rig: 65.7 (120 apart) .. 34.2 (220 apart).
+
+**Open:** how the 2020 lever joins the bar, and the drop link up to M; the yoke and the frame
 crosspieces; the sieve hand-off direction (balls are now thrown OUTWARD at each end, the opposite of today); what keeps the
 rig swinging; the period (~2.3 s -> ~0.85 balls/s); the bottom pivots now sit where the feed was going (see stream 4).
 

@@ -6,26 +6,34 @@
 // Axes: x along the pivots, y = swing, z up. Animate: View > Animate (FPS 10, Steps 40), or
 //   python3 marbles/clock/tilt_link_render.py      -> marbles/views/tilt_link_rig.gif
 //
-// Defaults (from the sweep, rig 3.44 kg, 2020 bars): L 900, b 60, B 75 -> period ~1.96 s, real tilt +5.7 deg at
-// the ends, effective downhill 24.0 (bottom) .. 30.3 (top) deg. Q0 = link angle at the end of the swing for a
-// +-300 move of the rig bottom (computed by the sweep for these numbers).
+// Defaults = Alex's 4 x 48" (1219.2) 2020 bars, bar48_sweep.py: pivot spacing L 1159.2 (30 of beam past each pivot),
+// top axles 20 above the frame top, top pivots 160 apart (B 80; crosspieces slotted 120..220), rig pivots 120 apart
+// (b 60), 50 above the rig bottom (z 80) -> period 2.34 s, real tilt +5.3 deg at the ends, effective downhill
+// 18.1 / 20.1 / 22.1 deg (rig bottom / middle / top). Q0 = left link angle at the end of the swing for a +-300 move
+// of the rig bottom (bar48 model; re-derive it when B changes).
+// M lever: a 2020 piece fixed across the back-right bar at its lower pivot (it turns with the bar, vs the
+// rig at B 80: +20.5 / -20.6); the drop link's pin sits in the lever's slot at LEVER from the axle, set for a 34 stroke.
+// Simplified: bars and lever drawn centred on the axles (the real KP08 axles are off the beam centreline).
 
 t_fixed = -1;
 t = t_fixed >= 0 ? t_fixed : $t;
 
 FRAME = 1219.2;
-Z_PIV = FRAME - 30;
-L = 900;
-B = 75;                 // top pivots at y = +-B (slotted plate: 60 = parallel ... ~100)
+Z_PIV = FRAME + 20;     // top axles 20 above the frame top (SK8 on the crosspieces)
+BEAM = 1219.2;
+L = 1159.2;
+OB = 30;                // beam past the bottom pivot (and BEAM - L - OB = 30 past the top one)
+B = 80;                 // top pivots at y = +-B (slotted crosspieces: 60 = parallel ... 110)
 b = 60;                 // rig pivots at y = +-b
-Q0 = 22.2605;           // deg, left link angle at the +y end (from the sweep)
+Q0 = 16.2752;           // deg, left link angle at the +y end (bar48 model, B 80)
 RIG = 1000;
 LV = sqrt(L * L - (B - b) * (B - b));
 Z_ATT = Z_PIV - LV;     // rig pivots at rest
 RIG_BOT = 30;
-HATT = Z_ATT - RIG_BOT; // rig pivots this far above the rig bottom (259)
+HATT = Z_ATT - RIG_BOT; // rig pivots this far above the rig bottom (50)
 X_BAR = 76;
 STROKE = 34;
+LEVER_LEN = 90;         // 2020 lever piece, axle to tip; pin anywhere in its slot (34..66 from the axle covers top pivots 220..120 apart)
 BALL = 19.05;
 T0 = asin((B - b) / L);
 
@@ -59,18 +67,19 @@ color("#222") {
     translate([-160, 0, FRAME - 10]) rotate([0, 90, 0]) ext2020(320);
     translate([-160, 0, -10]) rotate([0, 90, 0]) ext2020(320);
 }
-color("BurlyWood") translate([-110, -B - 30, FRAME - 20 - 6]) cube([220, 2 * B + 60, 6]);
+// two short 2020 crosspieces along y on the frame top (how they mount: open), the SK8s slide on them (B 60..110)
+for (x = [-X_BAR - 22, X_BAR + 22]) color("#222") translate([x, -150, FRAME - 10]) rotate([-90, 0, 0]) ext2020(300);
 for (sy = [-B, B]) {
     color("silver") translate([0, sy, Z_PIV]) shaft_x(-X_BAR - 25, X_BAR + 25);
-    for (x = [-X_BAR - 22, X_BAR + 22]) color("#444") translate([x - 7, sy - 16, Z_PIV - 13]) cube([14, 32, 33]);
+    for (x = [-X_BAR - 22, X_BAR + 22]) color("#444") translate([x - 7, sy - 21, Z_PIV - 20]) cube([14, 42, 33]);   // SK8, axis 20 up
 }
 
 module moving(a) {
     P = p1(a); R = p2(a); f = phi(a); r = rel(a) - REL0;
     m_up = -LEVER * sin(r);
     for (x = [-X_BAR, X_BAR]) {
-        translate([x, -B, Z_PIV]) rotate([barang([-B, Z_PIV], P), 0, 0]) color("SteelBlue") translate([0, 0, -L - 15]) ext2020(L + 30);
-        translate([x, B, Z_PIV]) rotate([barang([B, Z_PIV], R), 0, 0]) color("SteelBlue") translate([0, 0, -L - 15]) ext2020(L + 30);
+        translate([x, -B, Z_PIV]) rotate([barang([-B, Z_PIV], P), 0, 0]) color("SteelBlue") translate([0, 0, -L - OB]) ext2020(BEAM);
+        translate([x, B, Z_PIV]) rotate([barang([B, Z_PIV], R), 0, 0]) color("SteelBlue") translate([0, 0, -L - OB]) ext2020(BEAM);
     }
     // rig frame: origin midway between the rig pivots, rotated by phi about x
     translate([0, (P[0] + R[0]) / 2, (P[1] + R[1]) / 2]) rotate([f, 0, 0]) {
@@ -86,14 +95,15 @@ module moving(a) {
             for (x = [-64, 58]) translate([x, -b - 14, -14]) cube([6, 2 * b + 28, 28]);
         }
         for (sy = [-b, b]) color("silver") translate([0, sy, 0]) shaft_x(-X_BAR - 15, X_BAR + 15);
-        // lever on the back-right bar (turns r vs the rig) + drop link up to M
+        // 2020 lever on the outside of the back-right bar (inside it would hit the yoke plate) (turns r vs the rig, about that bar's rig axle) + drop link up to M
         tip = [b - LEVER * cos(r), -LEVER * sin(r)];
-        color("Crimson") {
-            hull() { translate([X_BAR - 13, b, 0]) rotate([0, 90, 0]) cylinder(d = 12, h = 3); translate([X_BAR - 13, tip[0], tip[1]]) rotate([0, 90, 0]) cylinder(d = 10, h = 3); }
-            translate([X_BAR - 16, tip[0] - 1.5, tip[1]]) cube([3, 3, 70]);
+        color("Crimson") translate([X_BAR + 20, b, 0]) rotate([-r, 0, 0]) translate([0, 20, 0]) rotate([90, 0, 0]) ext2020(LEVER_LEN + 20);
+        color("Gold") {
+            translate([X_BAR + 30, tip[0], tip[1]]) rotate([0, 90, 0]) cylinder(d = 5, h = 6, $fn = 12);   // pin in the slot
+            translate([X_BAR + 33, tip[0] - 1.5, tip[1]]) cube([3, 3, 70]);                                  // drop link
         }
-        color("#ddd") translate([40, tip[0] - 6, tip[1] + 64]) cube([X_BAR - 40 - 14, 12, 6]);
+        color("#ddd") translate([40, tip[0] - 6, tip[1] + 64]) cube([X_BAR - 40 + 36, 12, 6]);
     }
 }
 moving(a);
-echo(str("LEVER ", LEVER, " HATT ", HATT, " rel+ ", rel(Q0) - REL0, " rel- ", rel(QM) - REL0));
+echo(str("LEVER ", LEVER, " stroke ", LEVER * (sin(abs(rel(Q0) - REL0)) + sin(abs(rel(QM) - REL0))), " HATT ", HATT, " Z_ATT ", Z_ATT, " rel+ ", rel(Q0) - REL0, " rel- ", rel(QM) - REL0));
