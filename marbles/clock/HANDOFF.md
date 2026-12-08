@@ -99,3 +99,15 @@ Transfer from the spiral exit into the lift's two lanes, and the exit at the top
 - Everything in NOTES §5 "Ideas raised" (lifts, escapements, gears, display, fun) and the ROADMAP vision (ball display
   rings, rollover, 3-layer rings as gears and lifts, wire switches/flippers made on bending jigs).
 - Goal: a short, ranked list with sketches; Alex picks what becomes its own stream.
+
+## 6. Electronics: pendulum drive
+
+The pendulum is kept swinging by a 12 V door-lock actuator (IGDLA-4) pushing through a spring / elastic link
+(ROADMAP P410). Driver: IBT-2 (BTS7960) H-bridge. Done so far:
+- `marbles/electronics/pendulum_555.py` (+ .png/.svg): 555 pulse timer schematic, ~2 s period (RT trims 1.84..2.22 s),
+  duty by P1 (about 11..49 %), driving a DC SSR.
+- `marbles/electronics/pendulum_pulse/pendulum_pulse.ino`: Arduino, SSR on pin 8, period and on-time tuned over serial.
+- ROADMAP P410 notes for the IBT-2: R_EN + L_EN tied high; RPWM / LPWM with 1k pull-downs; both low = brake; EN-only
+  switching can't work (the other half-bridge floats). Limit-switch mode (no microcontroller) was the 2026-11-08 plan.
+**Next (Alex):** an Arduino sketch that analogReads two trimpots (pulse period and duty cycle) and pulses the actuator
+ONE way only through the IBT-2 (drive one PWM input, hold the other low), plus a wiring diagram.
