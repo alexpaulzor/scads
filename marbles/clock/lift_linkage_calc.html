@@ -1,0 +1,276 @@
+<title>Lift Linkage Calculator</title>
+<meta name="claude:search" content="An interactive calculator for a four-bar pendulum linkage that carries a marble-lift rig. Set the top and bottom pivot spacings, the axle spacing and the rig's size, and it shows the period, the real tilt and the effective tilt the balls feel, with a live animated side view and a sweep chart of period against top spacing. A technical engineering tool drawn like a workshop diagram.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a shop calculator
+   IDEA a linkage drawing on the bench: the side view in the swing plane, the numbers beside it
+   PICTURE the live four-bar, swinging at its real period, ghosts at both ends
+   COLOUR white, ink #06222e, steel blue bars #2f6690, hot pink #e0246a for what the balls feel
+   TYPE Space Grotesk + Inter
+   LAYOUT laptop: inputs left 320px, drawing + figures right; phone: title, figures, drawing, inputs */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1a21);--ink:light-dark(#06222e,#e4f0f4);--mute:light-dark(#4d6570,#93aab4);--line:light-dark(#d5e1e6,#22404c);--panel:light-dark(#f2f7f9,#10252e);--steel:light-dark(#2f6690,#6fa8d6);--rig:light-dark(#9aa7ad,#6d7f87);--hot:light-dark(#e0246a,#ff5c93)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:600 clamp(30px,4vw,44px)/1.05 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+h2{font:600 22px/1.2 "Space Grotesk",sans-serif;margin:0 0 10px}
+.lede{color:var(--mute);margin:0 0 20px;max-width:70ch}
+.main{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:880px){.main{grid-template-columns:320px minmax(0,1fr)}}
+form{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;align-self:start}
+fieldset{border:0;padding:0;margin:0 0 12px}
+legend{font:600 15px "Space Grotesk",sans-serif;margin-bottom:6px}
+label{display:grid;grid-template-columns:minmax(0,1fr) 92px 30px;align-items:center;gap:8px;font-size:14px;padding:3px 0}
+label span:last-child{color:var(--mute);font-size:13px}
+input{font:16px Inter,sans-serif;width:100%;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);text-align:right}
+input:focus{outline:2px solid var(--steel);outline-offset:1px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button{font:500 14px Inter,sans-serif;padding:9px 12px;min-height:40px;border-radius:8px;border:1px solid var(--steel);background:var(--bg);color:var(--steel);cursor:pointer}
+button:hover{background:color-mix(in srgb,var(--steel) 10%,var(--bg))}
+button.primary{background:var(--steel);color:var(--bg)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(12.5em,1fr));gap:10px 18px;margin-bottom:10px}
+.fg b{display:block;font:600 clamp(22px,2.2vw,28px)/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.fg small{color:var(--mute);font-size:13px}
+.fg.hot b{color:var(--hot)}
+.status{font-size:14px;padding:8px 10px;border-radius:8px;background:var(--panel);border-left:3px solid var(--steel);margin-bottom:10px}
+.status.warn{border-left-color:var(--hot)}
+.fig{position:relative;min-height:440px;border:1px solid var(--line);border-radius:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.chart{position:relative;height:260px}
+.chart>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:880px){.cols{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr)}}
+.regimes p{margin:0 0 10px}
+.note{color:var(--mute);font-size:13px}
+@media(max-width:879px){.right{order:-1}}
+</style>
+
+<div class="band">
+  <h1>Lift linkage calculator</h1>
+  <p class="lede">A four-bar hanger for the lift rig, drawn in the swing plane. Change the spacings and it re-solves the period, the rig's real tilt, and the <em>effective</em> tilt the balls feel at the ends of the swing (gravity minus the rig's own acceleration).</p>
+  <div class="main">
+    <form id="f" autocomplete="off">
+      <fieldset><legend>Linkage (axle centres)</legend>
+        <label>Top axles apart<input id="top" type="number" step="5" value="380"><span>mm</span></label>
+        <label>Bottom (shelf) axles apart<input id="bot" type="number" step="5" value="380"><span>mm</span></label>
+        <label>SK8 spacing on each bar<input id="L" type="number" step="5" value="1055"><span>mm</span></label>
+        <label>Bar length<input id="bar" type="number" step="1" value="1219.2"><span>mm</span></label>
+        <label>Bar below bottom axle<input id="ob" type="number" step="1" value="30"><span>mm</span></label>
+      </fieldset>
+      <fieldset><legend>Rig</legend>
+        <label>Swing at rig bottom, ±<input id="amp" type="number" step="10" value="300"><span>mm</span></label>
+        <label>Rig height<input id="rh" type="number" step="10" value="1000"><span>mm</span></label>
+        <label>Shelf axles above rig bottom<input id="ha" type="number" step="5" value="50"><span>mm</span></label>
+        <label>Rig depth (swing direction)<input id="rd" type="number" step="5" value="60"><span>mm</span></label>
+        <label>Rig mass, loaded<input id="rm" type="number" step="0.1" value="3.44"><span>kg</span></label>
+      </fieldset>
+      <fieldset><legend>M drive</legend>
+        <label>Lift stroke<input id="st" type="number" step="1" value="34"><span>mm</span></label>
+      </fieldset>
+      <div class="btns">
+        <button type="button" class="primary" id="solveL">SK8 spacing for 2.00 s</button>
+        <button type="button" id="solveT">Top spacing for 2.00 s</button>
+        <button type="button" id="eq">Top = bottom</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+      <p class="note" id="msg"></p>
+    </form>
+    <div class="right">
+      <div class="figs" id="figs"></div>
+      <div class="status" id="status"></div>
+      <div class="fig" id="draw"></div>
+    </div>
+  </div>
+</div>
+
+<div class="band cols">
+  <div>
+    <h2 id="chartTitle">Period against top spacing</h2>
+    <div class="chart" id="chart"></div>
+    <p class="note">Same inputs, only the top spacing changes. Pink: real tilt at the ends (right axis). The dot is the current setting.</p>
+  </div>
+  <div class="regimes">
+    <h2>Why the top spacing matters</h2>
+    <p><b>Top = bottom (a parallelogram):</b> the rig never rotates. Every sieve keeps its built angle, and the balls feel only the throw from the stop-and-reverse, the same at every height. A safe, simple start.</p>
+    <p><b>Top wider than bottom:</b> the rig leans into the swing, so at each end its outer side really is lower and the throw adds to it. More push across the sieves, a longer period, and too wide falls over.</p>
+    <p><b>Top narrower than bottom:</b> the rig tilts the way an ordinary pendulum does, which cancels the throw. Taken to the limit (top axles together) it is the single-pivot rig, whose bottom feels nothing.</p>
+    <p class="note">Model as in <code>tilt_link_sweep.py</code> / <code>bar48_sweep.py</code>: four 2020 bars at 0.5 kg/m plus a 0.1 kg bearing block at each bottom axle, rig a uniform rod with its centre of mass halfway up, no friction. It is the same code, ported line for line.</p>
+  </div>
+</div>
+
+<script>
+{
+const g = 9.81, KGM = 0.5, BLK = 0.10, RIG_BOT = 0.03;
+const $ = id => document.getElementById(id);
+const IDS = ["top","bot","L","bar","ob","amp","rh","ha","rd","rm","st"];
+const DEF = Object.fromEntries(IDS.map(k => [k, $(k).value]));
+
+function model(p) {
+  const B = p.top/2000, b = p.bot/2000, L = p.L/1000, ob = p.ob/1000, beam = p.bar/1000, ot = beam - L - ob;
+  const hatt = p.ha/1000, rigH = p.rh/1000, rigM = p.rm, comH = rigH/2, Irig = rigM*rigH*rigH/12;
+  if (!(L > 0) || ot < 0 || Math.abs(B - b) >= L || b <= 0) return null;
+  const Lv = Math.sqrt(L*L - (B-b)**2), Zp = RIG_BOT + hatt + Lv;
+  const t0 = Math.asin((B - b)/L), m = KGM*beam;
+  const c = m*(L + ob - ot)/2 + BLK*L, I = m*((L+ob)**3 + ot**3)/(3*beam) + BLK*L*L;
+  function pose(t1) {
+    const P1 = [-B + L*Math.sin(t1), Zp - L*Math.cos(t1)], C = [B, Zp];
+    const dx = C[0]-P1[0], dz = C[1]-P1[1], d = Math.hypot(dx, dz), r = 2*b;
+    const a = (r*r - L*L + d*d)/(2*d), h2 = r*r - a*a;
+    if (!(h2 >= 0)) return null;
+    const h = Math.sqrt(h2), bx = P1[0] + a*dx/d, bz = P1[1] + a*dz/d, nx = -dz/d, nz = dx/d;
+    const guess = t1 - 2*t0;
+    let best = null;
+    for (const s of [1, -1]) {
+      const P2 = [bx + s*h*nx, bz + s*h*nz], t2 = Math.atan2(P2[0] - B, Zp - P2[1]);
+      if (!best || Math.abs(t2 - guess) < Math.abs(best.t2 - guess)) best = {P2, t2};
+    }
+    const P2 = best.P2, phi = Math.atan2(P2[1]-P1[1], P2[0]-P1[0]);
+    return {P1, P2, t2: best.t2, phi, mid: [(P1[0]+P2[0])/2, (P1[1]+P2[1])/2]};
+  }
+  function point(t1, hh) {
+    const q = pose(t1); if (!q) return null;
+    const d = hh - hatt;
+    return {x: q.mid[0] - d*Math.sin(q.phi), z: q.mid[1] + d*Math.cos(q.phi), phi: q.phi, t2: q.t2};
+  }
+  const U = t1 => { const p = point(t1, comH); return rigM*g*p.z - 2*g*c*(Math.cos(t1) + Math.cos(p.t2)); };
+  function M(t1, e = 1e-5) {
+    const a = point(t1-e, comH), q = point(t1+e, comH);
+    const vx = (q.x-a.x)/(2*e), vz = (q.z-a.z)/(2*e), w = (q.phi-a.phi)/(2*e), w2 = (q.t2-a.t2)/(2*e);
+    return rigM*(vx*vx + vz*vz) + Irig*w*w + 2*I*(1 + w2*w2);
+  }
+  // amplitude: rig bottom moves +X
+  const X = p.amp/1000, y0 = point(t0, 0).x;
+  const fx = t => { const q = point(t, 0); return q ? q.x - y0 - X : NaN; };
+  let lo = t0, hi = t0 + 1.2;
+  if (!(fx(hi) > 0)) { hi = t0; for (let k = 1; k <= 120; k++) { const t = t0 + k*0.01; const v = fx(t); if (!(v === v)) break; if (v > 0) { hi = t; break; } } if (hi === t0) return {bad: "swing too big for this linkage"}; }
+  for (let i = 0; i < 70; i++) { const mm = (lo+hi)/2; if (fx(mm) > 0) hi = mm; else lo = mm; }
+  const q0 = (lo+hi)/2;
+  const U0 = U(q0), N = 200; let T = 0;
+  for (let i = 0; i < N; i++) {
+    const sm = (i+0.5)/N*Math.PI/2, q = t0 + (q0-t0)*Math.sin(sm), dU = U0 - U(q);
+    if (!(dU > 0)) return {bad: "unstable: the rig falls over"};
+    T += (q0-t0)*Math.cos(sm)*(Math.PI/2/N)/Math.sqrt(2*dU/M(q));
+  }
+  T *= 4;
+  const e = 1e-5, qdd = -(U(q0+e) - U(q0-e))/(2*e)/M(q0);
+  const eff = [0, 0.5, 1].map(f => {
+    const hh = f*rigH, a = point(q0-e, hh), q = point(q0+e, hh), phi = point(q0, hh).phi;
+    const ax = (q.x-a.x)/(2*e)*qdd, az = (q.z-a.z)/(2*e)*qdd, gx = -ax, gz = -g - az;
+    return Math.atan2(gx*Math.cos(phi) + gz*Math.sin(phi), -(-gx*Math.sin(phi) + gz*Math.cos(phi)))*180/Math.PI;
+  });
+  const tilt = -point(q0, 0).phi*180/Math.PI;
+  const rel = t1 => { const q = pose(t1); return q.t2 - q.phi; };
+  const r0 = rel(t0), qm = -pose(q0).t2, dp = rel(q0) - r0, dm = rel(qm) - r0;
+  const lever = p.st/(Math.abs(Math.sin(dp)) + Math.abs(Math.sin(dm)));
+  let topMax = -1;
+  for (let k = -20; k <= 20; k++) { const t = k >= 0 ? t0 + (q0-t0)*k/20 : t0 + (t0-qm)*k/20; const q = point(t, rigH); if (q) topMax = Math.max(topMax, q.z); }
+  return {T, tilt, eff, lever, dp, dm, q0, qm, t0, Zp, B, b, L, ot, ob, hatt, rigH, topMax, pose, point};
+}
+
+const read = () => Object.fromEntries(IDS.map(k => [k, parseFloat($(k).value)]));
+const fmt = (v, d = 1) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d);
+let R = null, P = null, t0ms = performance.now();
+
+function update() {
+  P = read(); R = model(P);
+  const figs = $("figs"), st = $("status");
+  if (!R || R.bad) {
+    figs.innerHTML = `<div class="fg hot"><b>—</b><small>${R && R.bad ? R.bad : "check the inputs (bar too short for the SK8 spacing?)"}</small></div>`;
+    st.textContent = ""; st.hidden = true; drawChart(); return;
+  }
+  st.hidden = false;
+  figs.innerHTML = [
+    [R.T.toFixed(2) + " s", "period (full swing and back)"],
+    [fmt(R.tilt) + "°", "real tilt at the ends"],
+    [`${fmt(R.eff[0])}° / ${fmt(R.eff[2])}°`, "effective downhill, rig bottom / top", "hot"],
+    [(R.lever).toFixed(1) + " mm", `M lever pin from the axle (bar turns ${fmt(R.dp*180/Math.PI)}° / ${fmt(R.dm*180/Math.PI)}° vs the rig)`]
+  ].map(([v, s, c]) => `<div class="fg ${c || ""}"><b>${v}</b><small>${s}</small></div>`).join("");
+  const gap = (R.Zp - R.topMax)*1000;
+  st.className = "status" + (gap < 15 ? " warn" : "");
+  st.textContent = `Top axles at z ${(R.Zp*1000).toFixed(0)}, ${R.ot*1000 >= 0 ? (R.ot*1000).toFixed(0) + " of bar above them" : ""}. ` +
+    (gap < 15 ? `The rig's top reaches z ${(R.topMax*1000).toFixed(0)}, ${(-gap).toFixed(0)} above the top axles: give each bar its own stub axle, nothing across the middle.`
+              : `The rig's top stays ${gap.toFixed(0)} below the top axles all through the swing.`) +
+    ` Mid-height effective downhill ${fmt(R.eff[1])}°.`;
+  drawChart();
+}
+
+function drawRig() {
+  const s = $("draw"), W = s.clientWidth, H = s.clientHeight;
+  if (!R || R.bad) { s.innerHTML = ""; return; }
+  const zTop = Math.max(R.Zp + R.ot, R.topMax) + 0.03, zBot = 0, spanY = Math.max(0.45, R.B + 0.12, Math.abs(R.pose(R.q0).P2[0]) + 0.1, P.amp/1000 + 0.12);
+  const k = Math.min((W - 30)/(2*spanY), (H - 30)/(zTop - zBot)), cx = W/2, by = H - 15 - (H - 30 - (zTop - zBot)*k)/2;
+  const X = y => cx + y*k, Y = z => by - z*k;
+  const tt = (performance.now() - t0ms)/1000, sn = Math.sin(2*Math.PI*tt/R.T);
+  const tNow = sn >= 0 ? R.t0 + (R.q0 - R.t0)*sn : R.t0 + (R.t0 - R.qm)*sn;
+  function rig(t1, ghost) {
+    const q = R.pose(t1); if (!q) return "";
+    const ph = q.phi, up = [-Math.sin(ph), Math.cos(ph)], ac = [Math.cos(ph), Math.sin(ph)], d = P.rd/2000;
+    const base = [q.mid[0] - R.hatt*up[0], q.mid[1] - R.hatt*up[1]];
+    const corner = (u, v) => `${X(base[0] + u*ac[0] + v*up[0]).toFixed(1)},${Y(base[1] + u*ac[1] + v*up[1]).toFixed(1)}`;
+    const body = `<polygon points="${corner(-d,0)} ${corner(d,0)} ${corner(d,R.rigH)} ${corner(-d,R.rigH)}" fill="var(--rig)" fill-opacity="${ghost ? .12 : .45}" stroke="var(--rig)" stroke-width="1"/>`;
+    const bar = (A, Pp) => { const ux = (Pp[0]-A[0])/R.L, uz = (Pp[1]-A[1])/R.L;
+      return `<line x1="${X(A[0]-ux*R.ot)}" y1="${Y(A[1]-uz*R.ot)}" x2="${X(Pp[0]+ux*R.ob)}" y2="${Y(Pp[1]+uz*R.ob)}" stroke="var(--steel)" stroke-width="${ghost ? 2 : 7}" stroke-opacity="${ghost ? .3 : 1}" stroke-linecap="round"/>`; };
+    const shelf = `<line x1="${X(q.P1[0])}" y1="${Y(q.P1[1])}" x2="${X(q.P2[0])}" y2="${Y(q.P2[1])}" stroke="#b5733a" stroke-width="${ghost ? 1.5 : 5}" stroke-opacity="${ghost ? .4 : 1}"/>`;
+    const pins = ghost ? "" : [q.P1, q.P2].map(p => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="4.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.5"/>`).join("");
+    return body + bar([-R.B, R.Zp], q.P1) + bar([R.B, R.Zp], q.P2) + shelf + pins;
+  }
+  let o = `<line x1="${X(-spanY)}" y1="${Y(0)}" x2="${X(spanY)}" y2="${Y(0)}" stroke="var(--line)"/>`;
+  o += rig(R.q0, 1) + rig(R.qm, 1) + rig(tNow, 0);
+  o += [-R.B, R.B].map(y => `<circle cx="${X(y)}" cy="${Y(R.Zp)}" r="5" fill="var(--ink)"/>`).join("");
+  o += `<text x="${X(R.B) + 10}" y="${Y(R.Zp) + 4}">top axles ${P.top} apart</text>`;
+  o += `<text x="12" y="${H - 22}">floor line z 0 · rig bottom z 30 · scale ${(k).toFixed(2)} px/m</text>`;
+  s.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Side view of the linkage swinging">${o}</svg>`;
+}
+
+function drawChart() {
+  const s = $("chart"), W = s.clientWidth, H = s.clientHeight, ml = 44, mr = 46, mt = 14, mb = 34;
+  if (!P) return;
+  const xs = []; for (let v = Math.max(20, P.bot - 150); v <= P.bot + 260; v += 10) xs.push(v);
+  const pts = xs.map(v => { const r = model({...P, top: v}); return r && !r.bad ? {v, T: r.T, tilt: r.tilt} : {v, T: null}; });
+  const ok = pts.filter(q => q.T !== null); if (!ok.length) { s.innerHTML = ""; return; }
+  const Tmin = Math.min(1.8, ...ok.map(q => q.T)), Tmax = Math.min(3.2, Math.max(2.2, ...ok.map(q => q.T)));
+  const tl = Math.max(5, ...ok.map(q => Math.abs(q.tilt)));
+  const X = v => ml + (v - xs[0])/(xs[xs.length-1] - xs[0])*(W - ml - mr), Y = T => mt + (Tmax - Math.min(T, Tmax))/(Tmax - Tmin)*(H - mt - mb);
+  const Y2 = a => mt + (tl - a)/(2*tl)*(H - mt - mb);
+  let o = "";
+  for (let T = Math.ceil(Tmin*10)/10; T <= Tmax + 1e-9; T += 0.2) o += `<line x1="${ml}" x2="${W-mr}" y1="${Y(T)}" y2="${Y(T)}" stroke="var(--line)"/><text x="${ml-6}" y="${Y(T)+4}" text-anchor="end">${T.toFixed(1)}</text>`;
+  o += `<line x1="${ml}" x2="${W-mr}" y1="${Y(2)}" y2="${Y(2)}" stroke="var(--ink)" stroke-dasharray="4 4"/><text x="${W-mr-4}" y="${Y(2)-6}" text-anchor="end" style="fill:var(--ink)">2.00 s</text>`;
+  const step = W < 520 ? 100 : 50;
+  for (const v of xs) if (v % step === 0) o += `<text x="${X(v)}" y="${H-mb+18}" text-anchor="middle">${v}</text>`;
+  o += `<text x="${(ml + W - mr)/2}" y="${H-2}" text-anchor="middle">top axles apart, mm (bottom ${P.bot})</text>`;
+  for (const a of [-tl, 0, tl]) o += `<text x="${W-mr+6}" y="${Y2(a)+4}" style="fill:var(--hot)">${fmt(a, 0)}°</text>`;
+  const bad = pts.filter(q => q.T === null);
+  if (bad.length) o += `<rect x="${X(bad[0].v) - 5}" y="${mt}" width="${X(xs[xs.length-1]) - X(bad[0].v) + 5}" height="${H-mt-mb}" fill="var(--hot)" fill-opacity=".07"/><text x="${X(xs[xs.length-1]) - 6}" y="${mt+16}" text-anchor="end">falls over</text>`;
+  const path = (f, key) => ok.map((q, i) => (i ? "L" : "M") + X(q.v).toFixed(1) + "," + f(q[key]).toFixed(1)).join("");
+  o += `<path d="${path(Y2, "tilt")}" fill="none" stroke="var(--hot)" stroke-width="2"/>`;
+  o += `<path d="${path(Y, "T")}" fill="none" stroke="var(--steel)" stroke-width="3"/>`;
+  if (R && !R.bad && P.top >= xs[0] && P.top <= xs[xs.length-1]) o += `<circle cx="${X(P.top)}" cy="${Y(R.T)}" r="6" fill="var(--steel)" stroke="var(--bg)" stroke-width="2"/>`;
+  s.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Period against top spacing">${o}</svg>`;
+}
+
+function solve(key, lo, hi) {
+  const f = v => { const r = model({...read(), [key]: v}); return r && !r.bad ? r.T - 2 : NaN; };
+  const N = 120, vs = Array.from({length: N+1}, (_, i) => lo + (hi-lo)*i/N), fs = vs.map(f);
+  for (let i = 0; i < N; i++) if (fs[i] === fs[i] && fs[i+1] === fs[i+1] && (fs[i] < 0) !== (fs[i+1] < 0)) {
+    let a = vs[i], b = vs[i+1];
+    for (let j = 0; j < 40; j++) { const m = (a+b)/2; if ((f(m) < 0) === (fs[i] < 0)) a = m; else b = m; }
+    $(key).value = Math.round((a+b)/2); $("msg").textContent = ""; update(); return;
+  }
+  $("msg").textContent = "No setting in range gives 2.00 s with these other inputs.";
+}
+$("solveL").onclick = () => { const p = read(); solve("L", Math.abs(p.top - p.bot)/2 + 50, p.bar - p.ob); };
+$("solveT").onclick = () => { const p = read(); solve("top", Math.max(10, p.bot - 300), p.bot + 400); };
+$("eq").onclick = () => { $("top").value = $("bot").value; update(); };
+$("reset").onclick = () => { IDS.forEach(k => $(k).value = DEF[k]); $("msg").textContent = ""; update(); };
+$("f").addEventListener("input", update);
+$("f").addEventListener("submit", e => e.preventDefault());
+const ro = new ResizeObserver(() => { drawChart(); drawRig(); }); ro.observe($("draw")); ro.observe($("chart"));
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loop() { drawRig(); if (!still) requestAnimationFrame(loop); }
+update(); loop();
+window.__model = model;
+}
+</script>
