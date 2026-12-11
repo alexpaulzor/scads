@@ -11,10 +11,9 @@ last. EVERY cut, closed or open, starts with the warmup wiggle (out half
 the 1 s warmup distance along the path and back to the start, as
 jigsawzall's cutter does), then cuts the whole path hot; closed loops then
 keep going one warmup distance past the start so the seam is cut twice.
-Etching uses the material's etch recipe with the settings laser_materials.yaml
-records as the fix for etch burn-through: 0.3 mm minimum segments and a short
-fixed lead-in (each loop traced once, then followed through etch_lead_in_mm
-past its start), not the 1 s cut warmup.
+Etching is quickcut's gcode.etch() with the material's etch recipe: every
+stroke traced twice (loops round twice, open strokes out and back), no warmup
+wiggle, points decimated to the recipe's minimum segment.
 
     python3 marbles/laser_parts.py                       # all parts
     python3 marbles/laser_parts.py hook_rib backer       # some parts
@@ -30,8 +29,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 SCAD = HERE / "hybrid.scad"
-ETCH_LEAD_IN_MM = 3.0
-ETCH_MIN_SEG_MM = 0.3
 
 
 def find_quickcut(arg):
@@ -131,7 +128,6 @@ def main():
     import svg2gcode as s2g  # noqa: E402
     from materials import SHARED_MATERIALS  # noqa: E402
     import motion  # noqa: E402
-    from motion import decimate, follow_through  # noqa: E402
     import yaml  # noqa: E402
 
     materials = {m["id"]: m for m in yaml.safe_load(Path(SHARED_MATERIALS).read_text())}
@@ -147,9 +143,7 @@ def main():
                          s_full_power=a.s_full_power)
     # slot and tab sizes follow the stock: the profile's measured thickness
     sheet_th = mat["thickness_mm"]
-    etch_s = round(etch_r["power_percent"] / 100 * a.s_full_power)
-    etch_f = etch_r["feed_mm_per_min"]
-    etch_on = "M3" if etch_r.get("mode", "static") == "static" else "M4"
+    etch_job = gcode.job(a.material, recipe="etch", s_full_power=a.s_full_power)
 
     names = a.parts or part_names(a.openscad)
     a.out.mkdir(parents=True, exist_ok=True)
@@ -171,23 +165,15 @@ def main():
         g = [f"; {name} -- hybrid.scad / laser_parts.py, {a.material} ({sheet_th} mm thick)",
              f"; X0 Y0 = bottom-left corner of the cut outline; part is "
              f"{x1 - x0:.2f} x {y1 - y0:.2f} mm",
-             f"; etch first ({etch_r['power_percent']}% F{etch_f}, "
-             f"{ETCH_LEAD_IN_MM}mm lead-in), then cut",
+             f"; etch first ({etch_job.power_percent:g}% F{etch_job.feed_mm_per_min}, "
+             f"every stroke traced twice), then cut",
              ]
         if ex:
             g.append(f"; etch extent X{ex[0]:.2f}..{ex[2]:.2f} Y{ex[1]:.2f}..{ex[3]:.2f}")
         g += preamble(s2g, cut_job)
         g += ["; ===== ETCH ====="]
         for i, pl in enumerate(layers["etch"], 1):
-            p = decimate(pl.points, ETCH_MIN_SEG_MM)
-            if len(p) < 2:
-                continue
-            g += [f"; --- etch {i}/{len(layers['etch'])} ---",
-                  f"G0 X{p[0][0]:.3f} Y{p[0][1]:.3f}", f"{etch_on} S{etch_s}", f"F{etch_f}"]
-            g += [f"G1 X{x:.3f} Y{y:.3f}" for x, y in p[1:]]
-            if pl.closed:
-                g += [f"G1 X{x:.3f} Y{y:.3f}" for x, y in follow_through(p, ETCH_LEAD_IN_MM)]
-            g += ["M5", ""]
+            g += gcode.etch(pl, etch_job, i, len(layers["etch"]))
         g += ["; ===== CUT ====="]
         cuts = s2g.order_cuts(layers["cut"])
         for i, pl in enumerate(cuts, 1):

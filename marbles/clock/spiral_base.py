@@ -104,9 +104,7 @@ def main():
                 future.append(Polygon(h))
     T, kerf, _ = gcode.fit(MAT)
     job = gcode.job(MAT)
-    # the ply3 etch recipe is 100 % at F5000, above the machine's 3000 XY cap that quickcut enforces: run it at
-    # F3000 and scale the power by the time per mm (5000 / 3000), so 60 % (an estimate, not calibrated)
-    ejob = gcode.job(MAT, recipe="etch", feed_mm_per_min=3000, power_percent=60)
+    ejob = gcode.job(MAT, recipe="etch")     # the recipe as is: quickcut traces every stroke twice, caps the feed
     strokes = []
     for text, x, y, ang in labels:
         strokes += _label_strokes(text, x, y, LABEL_H, angle_deg=ang)

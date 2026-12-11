@@ -354,7 +354,7 @@ def emit_all(gear, out_dir):
     from laser_parts import gcode
     T, kerf, _ = gcode.fit("ply3")
     job = gcode.job("ply3")
-    ejob = gcode.job("ply3", recipe="etch", feed_mm_per_min=3000, power_percent=60)   # as spiral_base.py (estimate)
+    ejob = gcode.job("ply3", recipe="etch")     # quickcut traces every stroke twice, caps the feed
 
     def one(name, g, copies, note, etches=()):
         gk = g.buffer(kerf / 2, join_style=2)
