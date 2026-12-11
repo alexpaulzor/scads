@@ -178,8 +178,7 @@ def write(name, polys, note, strokes=()):
         cuts.append(gcode.Polyline([(x - x0, y - y0) for x, y in g.exterior.coords], True))
     cuts = gcode.order(cuts)
     stem = gcode.name(name, x1 - x0, y1 - y0, args.material)
-    # ply3 etch recipe is 100 % at F5000, over the 3000 XY cap: run F3000 at 60 % (scaled by time per mm; estimate)
-    ejob = gcode.job(args.material, recipe="etch", feed_mm_per_min=3000, power_percent=60)
+    ejob = gcode.job(args.material, recipe="etch")     # quickcut traces every stroke twice, caps the feed
     chains = gcode.fuse_touching([[(a - x0, b - y0), (c - x0, d - y0)] for a, b, c, d in strokes], tol=0.05)
     etches = gcode.order([gcode.Polyline([tuple(q) for q in ch], False) for ch in chains if len(ch) > 1])
     lines = gcode.preamble(job, title=f"{stem} -- marbles/clock/bend_jig.py", notes=[note, f"{args.material}: T {T}, kerf {kerf}; X0 Y0 = bottom-left"],
