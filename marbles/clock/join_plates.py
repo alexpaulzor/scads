@@ -91,7 +91,7 @@ LANE_X = 8.56                      # entry-end post rows, each side of the centr
                                    # sits at 19.5 from the centre, one touching a post at 20.6, one on the beam at 20.475
 
 
-EDGE_SLOT = (-5.0, 20.0)          # floor: the low edge's bolts into the cross beam: open slots from the edge, so the floor can stand off it
+EDGE_SLOT = (-5.0, 10.0)          # floor: the low edge's bolts into the cross beam: open slots from the edge, so the floor can stand off it
 
 
 def entry_floor(length=120.0, gap=60.0, rows_from=20.0, rows_to=50.0, stem_from=70.0):
