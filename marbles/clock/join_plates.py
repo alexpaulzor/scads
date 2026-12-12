@@ -58,7 +58,7 @@ ANGLES = (30.0, 45.0, 60.0, 90.0)
 ARC_R = 40.0                       # second bolt this far along beam B from its pivot bolt (at 20 the holes would touch)
 
 
-XB_S = 20.0                        # entry plate: a second column of holes 20 from A's, for a cross beam's tapped end
+XB_S = 30.0                        # entry plate: a second column of holes 20 from A's, for a cross beam's tapped end
 
 
 def angle_plate(pivot_s=25.0, n_a=3, xb_slots=False):
@@ -91,7 +91,7 @@ LANE_X = 8.56                      # entry-end post rows, each side of the centr
                                    # sits at 19.5 from the centre, one touching a post at 20.6, one on the beam at 20.475
 
 
-EDGE_SLOT = (-5.0, 10.0)          # floor: the low edge's bolts into the cross beam: open slots from the edge, so the floor can stand off it
+EDGE_SLOT = (-5.0, 15.0)          # floor: the low edge's bolts into the cross beam: open slots from the edge, so the floor can stand off it
 
 
 def entry_floor(length=120.0, gap=60.0, rows_from=20.0, rows_to=50.0, stem_from=70.0):
