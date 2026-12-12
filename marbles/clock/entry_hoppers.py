@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Two entry mini-hoppers for the pendulum lift's bottom, to try both entry directions (Alex, 2026-12-12).
-Each is an open-top tab-and-slot box in ply3 whose BACK PLATE bolts to the rig and has the two lane entry holes:
-  front  bolts to M's two side beams (M5 at the beams' centres, 10 in from each edge, like M's front keeper)
-  back   bolts to F's spine (M5 on the centre line, like F's double keeper)
-Back plates 100 wide; lanes at u 30 / 70 (+-20 about the centre), holes 21.2.
+"""Entry mini-hopper for the pendulum lift's bottom (Alex, 2026-12-12): ONE set of parts that mounts either way, to try
+both entry directions. An open-top tab-and-slot box in ply3 whose BACK PLATE bolts to the rig and has the two lane
+entry holes. The back plate carries both M5 patterns (u 10 / 50 / 90 in each row):
+  front  bolt it to M's two side beams with the u 10 / 90 holes (the beams' centres, like M's front keeper)
+  back   bolt it to F's spine with the u 50 holes (the centre line, like F's double keeper)
+Back plate 100 wide; lanes at u 30 / 70 (+-20 about the centre), holes 21.2.
 
 Made to feed whatever the swing does (v2, 2026-12-12):
   * one CHUTE per lane, exactly one ball wide (CH inside): a ball can't sit off its lane (play +-0.575 against the
@@ -18,8 +19,8 @@ Joints: every slot is a plain (rotated) rectangle for a tab that goes straight t
   floor -> through both side walls (angled slots); inner walls -> down through the floor, and through the front wall;
   side walls -> into the back plate and through the front wall; wedges -> into the back plate and the front wall.
 Four M3 x 45 THROUGH-BOLTS per box (u 10 / 90, outside the side walls, two heights) clamp the front wall to the back
-plate, which holds everything: no glue, no friction fit, no captive nuts. Front hopper: u 10 / 90 are the side beams'
-slot centres, so the nut drops into the slot (M3 nut 5.5 across flats, slot 6.2); back hopper: open air behind the
+plate, which holds everything: no glue, no friction fit, no captive nuts. On the side beams, u 10 / 90 are the beams'
+slot centres, so the nut drops into the slot (M3 nut 5.5 across flats, slot 6.2); on the spine: open air behind the
 plate there, plain nuts. The M5 mounting rows are below the floor and above the walls.
 
 Frame: u across (0..100), v up (0 = the back plate's bottom edge), d out from the back plate's box face.
@@ -68,7 +69,7 @@ V_R = V_IW + (W / 2 - IW[0][0]) * tb   # roof apex
 V_TOP = V_R + 18.0                 # side walls / front wall top
 H = V_TOP + 14.0
 M5_ROWS = (8.0, H - 7.0)
-M5_U = {"front": (10.0, 90.0), "back": (50.0,)}
+M5_U = (10.0, 50.0, 90.0)            # both mountings: side beams (10 / 90) or the spine (50)
 BOLT, BOLT_HOLE, NUT_H = 45.0, 3.4, 2.4
 BOLT_U = (10.0, 90.0)
 BOLT_V = (V_FRONT - 3.0, V_TOP - 7.0)
@@ -128,9 +129,9 @@ def wedge_slot(w):
 
 
 # ---------------------------------------------------------------- the parts (2D, each in its own frame)
-def back_plate(kind):              # (u, v)
+def back_plate():                  # (u, v)
     cuts = [Point(u, HV).buffer(HOLE / 2, 128) for u in LANES]
-    cuts += [Point(u, v).buffer(M5 / 2, 48) for u in M5_U[kind] for v in M5_ROWS]
+    cuts += [Point(u, v).buffer(M5 / 2, 48) for u in M5_U for v in M5_ROWS]
     cuts += [Point(u, v).buffer(BOLT_HOLE / 2, 48) for u in BOLT_U for v in BOLT_V]
     cuts += [rect(w0, c - TAB / 2, w1, c + TAB / 2) for w0, w1 in SW for c in SW_BACK_V]
     cuts += [wedge_slot(WA), wedge_slot(WB)]
@@ -198,8 +199,8 @@ def place(g, M, col, a=1.0):
     return f'color("{col}", {a}) multmatrix({M + [[0, 0, 0, 1]]}) linear_extrude({T}) {{ {scad_poly(g)} }}'
 
 
-def hopper3d(kind):
-    s = [place(back_plate(kind), [[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0]], "burlywood")]
+def hopper3d():
+    s = [place(back_plate(), [[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0]], "burlywood")]
     s.append(place(front_wall(), [[1, 0, 0, 0], [0, 0, -1, -DI], [0, 1, 0, 0]], "peru", 0.55))
     for w0, _ in SW:
         s.append(place(side_wall(), [[0, 0, 1, w0], [-1, 0, 0, 0], [0, 1, 0, 0]], "wheat"))
@@ -212,7 +213,7 @@ def hopper3d(kind):
     s.append(f'color("silver") for (u = {list(BOLT_U)}, v = {list(BOLT_V)}) translate([u,{-DI - T - 2},v]) rotate([-90,0,0]) '
              f'{{ cylinder(d=3,h={BOLT},$fn=16); translate([0,0,-1]) cylinder(d=5.5,h=2,$fn=24); '
              f'translate([0,0,{2 * T + DI + 2}]) cylinder(d=6.35,h={NUT_H},$fn=6); }}')
-    s.append(f'color("#777") for (u = {list(M5_U[kind])}, v = {list(M5_ROWS)}) translate([u,{T},v]) rotate([-90,0,0]) cylinder(d=8,h=4,$fn=6);')
+    s.append(f'color("#777") for (u = {list(M5_U)}, v = {list(M5_ROWS)}) translate([u,{T},v]) rotate([-90,0,0]) cylinder(d=8,h=4,$fn=6);')
     balls = []
     for u in LANES:                # a queue down each chute: the first touching the back plate, centred on the hole
         k = 0
@@ -226,7 +227,7 @@ def hopper3d(kind):
 
 
 def main():
-    parts = {"front_back_plate": back_plate("front"), "back_back_plate": back_plate("back"), "front_wall": front_wall(),
+    parts = {"back_plate": back_plate(), "front_wall": front_wall(),
              "side_wall": side_wall(), "inner_wall": inner_wall(), "floor": floor(), "wedge_a": wedge(WA), "wedge_b": wedge(WB)}
     pdir = HERE.parent / "parts" / "entry_hoppers"
     for old in pdir.glob("*.json"):
@@ -242,19 +243,19 @@ def main():
     grip = 2 * T + DI
     print(f"through-bolts M3 x {BOLT:g} at u {BOLT_U}, v ({BOLT_V[0]:.2f}, {BOLT_V[1]:.2f}): grip {grip:.2f} + nut {NUT_H} = {grip + NUT_H:.2f}, "
           f"{BOLT - grip - NUT_H:.2f} of thread past the nut")
-    order = [files["front_back_plate"], files["back_back_plate"]] + [files["front_wall"]] * 2 + [files["side_wall"]] * 4 \
-        + [files["inner_wall"]] * 4 + [files["floor"]] * 2 + [files["wedge_a"]] * 2 + [files["wedge_b"]] * 2
+    order = [files["back_plate"], files["front_wall"]] + [files["side_wall"]] * 2 + [files["inner_wall"]] * 2 \
+        + [files["floor"], files["wedge_a"], files["wedge_b"]]
     for old in (HERE.parent / "gcode").glob("entry_hoppers_*"):
         old.unlink()
     for p in quickplate.plate(order, (300, 290), MAT, HERE.parent / "gcode", "entry_hoppers", verbose=False):
         print(p)
     scad = HERE / "entry_hoppers.scad"
-    scad.write_text("// generated by entry_hoppers.py: the two entry hoppers (left: front / M's side beams, right: back / F's spine)\n"
+    scad.write_text("// generated by entry_hoppers.py: the entry hopper (one set of parts; mounts on M's side beams or F's spine)\n"
                     "cut = false;   // true: cut through the left chute (u > 30) to show the floor slope\n"
-                    "module both() {\n" + hopper3d("front") + f"\ntranslate([140,0,0]) {{\n{hopper3d('back')}\n}}\n}}\n"
+                    "module both() {\n" + hopper3d() + "\n}\n"
                     "if (cut) intersection() { both(); translate([30, -500, -500]) cube(1000); } else both();\n")
     views = HERE.parent / "views"
-    with_cut = [("", "-120,-330,470,120,-10,40", "false"), ("_cut", "-260,-30,60,30,-15,55", "true")]
+    with_cut = [("", "-150,-300,330,50,-15,50", "false"), ("_cut", "-260,-30,60,30,-15,55", "true")]
     for tag, cam, cut in with_cut:
         subprocess.run(["xvfb-run", "-a", "openscad", "-o", str(views / f"entry_hoppers{tag}.png"), f"--camera={cam}",
                         "--imgsize=1400,900" if not tag else "--imgsize=900,900", "--projection=p", "--colorscheme=Tomorrow",
