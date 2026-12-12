@@ -60,9 +60,17 @@ SW = [(LANES[0] - CH / 2 - T, LANES[0] - CH / 2), (LANES[1] + CH / 2, LANES[1] +
 IW = [(LANES[0] + CH / 2, LANES[0] + CH / 2 + T), (LANES[1] - CH / 2 - T, LANES[1] - CH / 2)]    # inner walls
 U_IN0, U_IN1 = SW[0][1], SW[1][0]                                                                # floor's inside span
 # up (v)
-V0 = 18.0                          # floor top where it meets the back plate
-HV = V0 + R * ta + R / ca          # hole centres: a ball on the floor touching the plate is centred on them
-V_FRONT = V0 + DI * ta             # floor top at the front wall
+HV = 18.0 + R * ta + R / ca       # hole centres (36.30: kept from v2 so the back plate, front wall and wedges stay the same)
+V_FRONT = 18.0 + DI * ta           # floor top at the front wall (42.51, likewise)
+# The floor is a 35 deg SLOPE (the queue) ending in a shallow LANDING at the back plate. A ball can only pass the 21.2
+# hole moving nearly level (moving at 35 deg the opening across its path is ~21.2 cos 35 = 17.4 < 19.05), so the
+# landing is GAMMA (12) and placed so a ball rolling along it passes through the hole centre at mid-plate; its top
+# meets the plate just above the hole's lower rim (no pocket under the hole).
+GAMMA = 12.0
+cg, sg, tg = math.cos(math.radians(GAMMA)), math.sin(math.radians(GAMMA)), math.tan(math.radians(GAMMA))
+VL0 = HV - R / cg + (T / 2) * tg   # landing top at the back plate's face
+DL = (VL0 + DI * ta - V_FRONT) / (ta - tg)   # where the landing meets the slope (d)
+VL1 = VL0 + DL * tg
 V_IW = V_FRONT + 13.0              # roof's lower edges (inner walls' faces reach up to here); above a ball's centre at the front
 IW_TOP = V_IW - 1.6                # inner walls' top: clear of the wedge plates' ends
 V_R = V_IW + (W / 2 - IW[0][0]) * tb   # roof apex
@@ -75,9 +83,6 @@ BOLT_U = (10.0, 90.0)
 BOLT_V = (V_FRONT - 3.0, V_TOP - 7.0)
 FW_V0 = V_FRONT - 10.0             # front wall bottom
 SW_BOT = 9.0                       # side walls' bottom edge, this far (vertically) under the floor top
-LF = (DI - T * sa) / ca            # floor length along the slope (its lower end's top corner touches the back plate)
-FLOOR_S = (0.25 * LF, 0.75 * LF)   # floor tabs through the side walls (slope positions)
-IW_S = (0.3 * LF, 0.7 * LF)        # inner walls' tabs down through the floor
 IW_TAB = 8.0
 SW_BACK_V = (HV + 16.0, V_TOP - 10.0)   # side walls' tabs into the back plate: >= WEB from the lane holes
 SW_FRONT_V = (V_FRONT + 4.0, V_TOP - 10.0)
@@ -89,16 +94,34 @@ def rect(a0, b0, a1, b1):
     return box(min(a0, a1), min(b0, b1), max(a0, a1), max(b0, b1))
 
 
-def floor_pt(s):
-    """(d, v) of the floor's top surface, s along the slope from its back end"""
-    return s * ca, V0 + s * sa
-
-
-def floor_piece(s0, s1):
-    """the floor's (d, v) cross-section between slope positions s0..s1 (top surface down by T)"""
-    a, b = floor_pt(s0), floor_pt(s1)
-    n = (T * sa, -T * ca)
+def piece_xs(p0, ang, s0, s1):
+    """(d, v) cross-section of a floor piece whose top surface starts at p0 at angle ang, between s0..s1 along it"""
+    c, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+    a, b = (p0[0] + c * s0, p0[1] + s_ * s0), (p0[0] + c * s1, p0[1] + s_ * s1)
+    n = (T * s_, -T * c)
     return Polygon([a, b, (b[0] + n[0], b[1] + n[1]), (a[0] + n[0], a[1] + n[1])])
+
+
+LAND = dict(p0=(0.0, VL0), ang=GAMMA, len=DL / cg)          # its back end's top corner touches the back plate
+_e_lo, _e_hi = 0.0, 3.0
+for _ in range(50):                                          # the slope piece starts just past the landing (no overlap)
+    m = (_e_lo + _e_hi) / 2
+    p0 = (DL + m * ca, VL1 + m * sa)
+    if piece_xs(LAND["p0"], GAMMA, 0, LAND["len"]).intersection(piece_xs(p0, ALPHA, 0, 5)).area > 1e-6:
+        _e_lo = m
+    else:
+        _e_hi = m
+SLOPE = dict(p0=(DL + _e_hi * ca, VL1 + _e_hi * sa), ang=ALPHA)
+SLOPE["len"] = (DI - T * sa - SLOPE["p0"][0]) / ca           # its front end's bottom corner reaches the front wall
+LAND["tab"], SLOPE["tab"] = LAND["len"] / 2, 0.4 * SLOPE["len"]
+for _f in (LAND, SLOPE):
+    _f["iw"] = _f["len"] / 2                                      # inner walls' tabs: mid-piece   # tab positions (slope's pulled back: wood to the side wall's front edge)
+FLOORS = (LAND, SLOPE)
+
+
+def floor_top(d):
+    """the floor's top surface height at d (landing, then slope)"""
+    return VL0 + d * tg if d <= DL else VL1 + (d - DL) * ta
 
 
 # ---- roof (u, v cross-section); each wedge's top surface runs from its lower edge up toward the apex at u = 50
@@ -147,23 +170,39 @@ def front_wall():                  # (u, v)
 
 
 def side_wall():                   # (d, v)
-    g = Polygon([(0, V0 - SW_BOT), (DI, V_FRONT - SW_BOT), (DI, V_TOP), (0, V_TOP)])
+    g = Polygon([(0, VL0 - SW_BOT), (DL, VL1 - SW_BOT), (DI, V_FRONT - SW_BOT), (DI, V_TOP), (0, V_TOP)])
     g = unary_union([g] + [rect(-T, c - TAB / 2, 0, c + TAB / 2) for c in SW_BACK_V]
                     + [rect(DI, c - TAB / 2, DI + T, c + TAB / 2) for c in SW_FRONT_V])
-    return g.difference(unary_union([floor_piece(s - TAB / 2, s + TAB / 2) for s in FLOOR_S]))
+    return g.difference(unary_union([piece_xs(f["p0"], f["ang"], f["tab"] - TAB / 2, f["tab"] + TAB / 2) for f in FLOORS]))
 
 
 def inner_wall():                  # (d, v): bottom on the floor, tabs down through it and through the front wall
-    g = Polygon([floor_pt(0), floor_pt(LF), (DI, floor_pt(LF)[1]), (DI, IW_TOP), (0, IW_TOP)])
+    d_end = DI - T * sa
+    g = Polygon([(0, VL0), (DL, VL1), (d_end, floor_top(d_end)), (DI, floor_top(d_end)), (DI, IW_TOP), (0, IW_TOP)])
     g = unary_union([g, rect(DI - 0.01, IW_FRONT_V - IW_TAB / 2, DI + T, IW_FRONT_V + IW_TAB / 2)]
-                    + [floor_piece(s - IW_TAB / 2, s + IW_TAB / 2) for s in IW_S])
+                    + [piece_xs(f["p0"], f["ang"], f["iw"] - IW_TAB / 2, f["iw"] + IW_TAB / 2) for f in FLOORS])
     return g
 
 
-def floor():                       # (u, s): s along the slope from the back end
-    g = unary_union([rect(U_IN0, 0, U_IN1, LF)] + [rect(SW[0][0], s - TAB / 2, SW[0][1], s + TAB / 2) for s in FLOOR_S]
-                    + [rect(SW[1][0], s - TAB / 2, SW[1][1], s + TAB / 2) for s in FLOOR_S])
-    return g.difference(unary_union([rect(w0, s - IW_TAB / 2, w1, s + IW_TAB / 2) for w0, w1 in IW for s in IW_S]))
+def floor(f):                      # (u, s): s along the piece from its back end; one tab each side, one inner-wall slot each
+    c = f["tab"]
+    g = unary_union([rect(U_IN0, 0, U_IN1, f["len"])] + [rect(w0, c - TAB / 2, w1, c + TAB / 2) for w0, w1 in SW])
+    return g.difference(unary_union([rect(w0, f["iw"] - IW_TAB / 2, w1, f["iw"] + IW_TAB / 2) for w0, w1 in IW]))
+
+
+def passage_clearance():
+    """smallest gap between a ball rolling along the landing (centre R/cos(GAMMA) above it) and the hole's rim edges
+    (both faces of the plate, top and bottom, at the chute's worst lateral offset)"""
+    off = (CH - BALL) / 2
+    half = math.sqrt((HOLE / 2) ** 2 - off ** 2)               # the hole's half height at that lateral offset
+    worst = 1e9
+    for i in range(401):
+        d = -T - 2 * R + i * (4 * R + T) / 400
+        cv = VL0 + d * tg + R / cg
+        for ed in (0.0, -T):
+            for ev in (HV - half, HV + half):
+                worst = min(worst, math.hypot(d - ed, cv - ev) - R)
+    return worst
 
 
 def wedge(w):                      # (d, along the slope from the lower edge)
@@ -206,7 +245,9 @@ def hopper3d():
         s.append(place(side_wall(), [[0, 0, 1, w0], [-1, 0, 0, 0], [0, 1, 0, 0]], "wheat"))
     for w0, _ in IW:
         s.append(place(inner_wall(), [[0, 0, 1, w0], [-1, 0, 0, 0], [0, 1, 0, 0]], "tan"))
-    s.append(place(floor(), [[1, 0, 0, 0], [0, -ca, -sa, 0], [0, sa, -ca, V0]], "sandybrown"))
+    for f in FLOORS:
+        c, s_ = math.cos(math.radians(f["ang"])), math.sin(math.radians(f["ang"]))
+        s.append(place(floor(f), [[1, 0, 0, 0], [0, -c, -s_, -f["p0"][0]], [0, s_, -c, f["p0"][1]]], "sandybrown"))
     for w, g in ((WA, wedge(WA)), (WB, wedge(WB))):
         (pu, pv), (tu, tv), (nu, nv) = w["p0"], w["t"], w["n"]
         s.append(place(g, [[0, tu, nu, pu], [-1, 0, 0, 0], [0, tv, nv, pv]], "goldenrod"))
@@ -215,20 +256,24 @@ def hopper3d():
              f'translate([0,0,{2 * T + DI + 2}]) cylinder(d=6.35,h={NUT_H},$fn=6); }}')
     s.append(f'color("#777") for (u = {list(M5_U)}, v = {list(M5_ROWS)}) translate([u,{T},v]) rotate([-90,0,0]) cylinder(d=8,h=4,$fn=6);')
     balls = []
-    for u in LANES:                # a queue down each chute: the first touching the back plate, centred on the hole
-        k = 0
-        while True:
-            d = R + k * BALL * ca
-            if d > DI - R:
-                break
-            balls.append((u, -d, HV + k * BALL * sa)); k += 1
+    cen = lambda d: max(VL0 + d * tg + R / cg, VL1 + (d - DL) * ta + R / ca)   # a ball's centre resting on the floor
+    q = [(R, cen(R))]              # a queue down each chute, the first at the hole
+    d = R
+    while True:
+        while math.hypot(d - q[-1][0], cen(d) - q[-1][1]) < BALL and d < DI:
+            d += 0.02
+        if d > DI - R:
+            break
+        q.append((d, cen(d)))
+    for u in LANES:
+        balls += [(u, -dd, vv) for dd, vv in q]
     s.append('color("LightSteelBlue") ' + " ".join(f"translate([{u:.2f},{y:.2f},{z:.2f}]) sphere(d={BALL},$fn=24);" for u, y, z in balls))
     return "\n".join(s)
 
 
 def main():
     parts = {"back_plate": back_plate(), "front_wall": front_wall(),
-             "side_wall": side_wall(), "inner_wall": inner_wall(), "floor": floor(), "wedge_a": wedge(WA), "wedge_b": wedge(WB)}
+             "side_wall": side_wall(), "inner_wall": inner_wall(), "floor_landing": floor(LAND), "floor_slope": floor(SLOPE), "wedge_a": wedge(WA), "wedge_b": wedge(WB)}
     pdir = HERE.parent / "parts" / "entry_hoppers"
     for old in pdir.glob("*.json"):
         old.unlink()
@@ -236,15 +281,16 @@ def main():
     for k, g in parts.items():
         b = g.bounds
         print(f"{k:18s} {b[2] - b[0]:6.2f} x {b[3] - b[1]:6.2f}   thinnest wood {min_web(g):.2f}")
-    print(f"ply3 T {T}; floor {ALPHA:g} deg: top {V0:g} at the back plate, {V_FRONT:.2f} at the front wall; hole centres v {HV:.2f} "
-          f"(rim {HV - HOLE / 2:.2f}, {HV - HOLE / 2 - V0:.2f} above where the floor meets the plate)")
+    print(f"ply3 T {T}; hole centres v {HV:.2f}, lower rim {HV - HOLE / 2:.2f}; landing {GAMMA:g} deg from v {VL0:.2f} at the plate "
+          f"({VL0 - (HV - HOLE / 2):.2f} above the rim) to d {DL:.2f}, v {VL1:.2f}; slope {ALPHA:g} deg up to v {V_FRONT:.2f} at the front wall")
+    print(f"ball through the hole along the landing: smallest gap to the rim {passage_clearance():.2f} (worst lateral offset in the chute)")
     print(f"chutes {CH:g} inside: ball play +-{(CH - BALL) / 2:.3f} vs hole +-{(HOLE - BALL) / 2:.3f}; roof {BETA:g} deg, apex v {V_R:.2f}, "
           f"right wedge cut back {_full - WB['len']:.2f} ({WA['len']:.2f} / {WB['len']:.2f} wide); box top v {V_TOP:.2f}, back plate {W:g} x {H:.2f}")
     grip = 2 * T + DI
     print(f"through-bolts M3 x {BOLT:g} at u {BOLT_U}, v ({BOLT_V[0]:.2f}, {BOLT_V[1]:.2f}): grip {grip:.2f} + nut {NUT_H} = {grip + NUT_H:.2f}, "
           f"{BOLT - grip - NUT_H:.2f} of thread past the nut")
     order = [files["back_plate"], files["front_wall"]] + [files["side_wall"]] * 2 + [files["inner_wall"]] * 2 \
-        + [files["floor"], files["wedge_a"], files["wedge_b"]]
+        + [files["floor_landing"], files["floor_slope"], files["wedge_a"], files["wedge_b"]]
     for old in (HERE.parent / "gcode").glob("entry_hoppers_*"):
         old.unlink()
     for p in quickplate.plate(order, (300, 290), MAT, HERE.parent / "gcode", "entry_hoppers", verbose=False):
