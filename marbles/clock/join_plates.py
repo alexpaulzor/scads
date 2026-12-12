@@ -58,7 +58,7 @@ ANGLES = (30.0, 45.0, 60.0, 90.0)
 ARC_R = 40.0                       # second bolt this far along beam B from its pivot bolt (at 20 the holes would touch)
 
 
-XB_SLOT = (17.5, 32.5)             # entry plate: slots (s) beside A's holes for a cross beam's tapped end, clear of the keeper
+XB_S = 20.0                        # entry plate: a second column of holes 20 from A's, for a cross beam's tapped end
 
 
 def angle_plate(pivot_s=25.0, n_a=3, xb_slots=False):
@@ -67,12 +67,12 @@ def angle_plate(pivot_s=25.0, n_a=3, xb_slots=False):
     P = (pivot_s, 0.0)
     arc = [(P[0] + ARC_R * math.sin(math.radians(a)), P[1] + ARC_R * math.cos(math.radians(a))) for a in ANGLES]
     a_pts = [(0.0, PITCH * (i - (n_a - 1) / 2)) for i in range(n_a)]
-    extra = [Point(XB_SLOT[1], t).buffer(HALF, 64) for _, t in a_pts] if xb_slots else []
+    extra = [Point(XB_S, t).buffer(HALF, 64) for _, t in a_pts] if xb_slots else []
     shape = unary_union([box(-HALF, a_pts[0][1] - HALF, HALF, a_pts[-1][1] + HALF), Point(P).buffer(HALF + 2, 64)]
                         + [Point(q).buffer(HALF, 64) for q in arc] + extra).convex_hull
     cut = holes(a_pts + [P] + arc)
     if xb_slots:
-        cut = unary_union([cut] + [LineString([(XB_SLOT[0], t), (XB_SLOT[1], t)]).buffer(M5 / 2, 24) for _, t in a_pts])
+        cut = unary_union([cut, holes([(XB_S, t) for _, t in a_pts])])
     return rounded(shape).difference(cut), a_pts, P, arc
 
 
@@ -91,19 +91,23 @@ LANE_X = 8.56                      # entry-end post rows, each side of the centr
                                    # sits at 19.5 from the centre, one touching a post at 20.6, one on the beam at 20.475
 
 
-def entry_floor(length=120.0, gap=60.0, rows_from=10.0, rows_to=50.0, stem_from=70.0):
+EDGE_SLOT = (10.0, 20.0)           # floor: the low edge's bolts into the cross beam, slotted so the floor can stand off it
+
+
+def entry_floor(length=120.0, gap=60.0, rows_from=20.0, rows_to=50.0, stem_from=70.0):
     """floor under the two angled beams (their inside faces `gap` apart): u across (centre w/2), d up the slope from its
     low end (which rests on the 2020 cross floor). Holes: the beams' bottom slots (u 10 / w-10, every 20); the lane
     barrier as a Y: two rows (+-LANE_X, every 10) from the low end to `rows_to`, one centre row (every 20) from `stem_from`."""
     w = gap + 4 * HALF
     g = box(0, 0, w, length)
-    side = [(u, HALF + PITCH * i) for u in (HALF, w - HALF) for i in range(int((length - HALF) // PITCH) + 1)]
-    ends = [(HALF + PITCH * i, d) for d in (HALF, length - HALF) for i in range(int((w - HALF) // PITCH) + 1)]
-    ends = [p for p in ends if not (p[1] == HALF and abs(p[0] - w / 2) < 1)]     # the low end's centre: the posts are there
+    side = [(u, 30.0 + PITCH * i) for u in (HALF, w - HALF) for i in range(int((length - HALF - 30.0) // PITCH) + 1)]
+    ends = [(HALF + PITCH * i, length - HALF) for i in range(int((w - HALF) // PITCH) + 1)]
+    low = [HALF + PITCH * i for i in range(int((w - HALF) // PITCH) + 1) if abs(HALF + PITCH * i - w / 2) > 1]   # not under the posts
     rows = [(w / 2 + sx * LANE_X, d) for sx in (-1, 1) for d in [rows_from + 10.0 * i for i in range(int((rows_to - rows_from) // 10.0) + 1)]]
     stem = [(w / 2, d) for d in [stem_from + PITCH * i for i in range(10)] if d < length - HALF - 9]
     pts = sorted(set(side + ends + rows + stem))
-    return rounded(g).difference(holes(pts)), side + ends, rows, stem
+    slots = [LineString([(u, EDGE_SLOT[0]), (u, EDGE_SLOT[1])]).buffer(M5 / 2, 24) for u in low]
+    return rounded(g).difference(unary_union([holes(pts)] + slots)), side + ends, rows, stem
 
 
 def main():
@@ -123,9 +127,9 @@ def main():
         print(f"angle plate, pivot {ps:.2f} from beam A's centreline: beam B's end comes within {b_end_clearance(ps):.2f} of it "
               f"(A's face is at 10; the entry needs {10 + 2.63 + 20:.2f} for the keeper + cross floor)")
     _, side, rows, stem = entry_floor()
-    print(f"entry floor: holes 10 in from every edge; post rows at +-{LANE_X} from the centre, d {[r[1] for r in rows[:len(rows) // 2]]}; "
-          f"stem d {[p[1] for p in stem]}")
-    print(f"entry plate: cross-beam slots s {XB_SLOT[0]}..{XB_SLOT[1]} from F's centreline at t {[p[1] for p in angle_plate(entry_ps)[1]]}")
+    print(f"entry floor: low edge slotted d {EDGE_SLOT[0]}..{EDGE_SLOT[1]} at u 10/30/70/90; holes 10 in along the sides (from d 30) and the far end; "
+          f"post rows at +-{LANE_X} from the centre, d {[r[1] for r in rows[:len(rows) // 2]]}; stem d {[p[1] for p in stem]}")
+    print(f"entry plate: holes in a 2 x 3 grid: s 0 and {XB_S} from F's centreline, t {[p[1] for p in angle_plate(entry_ps)[1]]}")
     order = [files["angle_join_entry"]] * 2 + [files["entry_floor"]] + [files["angle_join"]] * 2 + [files["L_3"]] * 2
     for old in (HERE.parent / "gcode").glob("join_plates_*"):
         old.unlink()
