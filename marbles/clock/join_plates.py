@@ -58,7 +58,7 @@ ANGLES = (30.0, 45.0, 60.0, 90.0)
 ARC_R = 40.0                       # second bolt this far along beam B from its pivot bolt (at 20 the holes would touch)
 
 
-XB_S = 30.0                        # entry plate: a second column of holes 20 from A's, for a cross beam's tapped end
+XB_S = 30.0                        # entry plate: a second column of holes 30 from A's (room for the keeper and screw heads), for a cross beam's tapped end
 
 
 def angle_plate(pivot_s=25.0, n_a=3, xb_slots=False):
