@@ -1,39 +1,39 @@
 #!/usr/bin/env python3
-"""Entry mini-hopper for the pendulum lift's bottom (Alex, 2026-12-12): ONE set of parts that mounts either way, to try
-both entry directions. An open-top tab-and-slot box in ply3 whose BACK PLATE bolts to the rig and has the two lane
-entry holes. The back plate carries both M5 patterns (u 10 / 50 / 90 in each row):
-  front  bolt it to M's two side beams with the u 10 / 90 holes (the beams' centres, like M's front keeper)
-  back   bolt it to F's spine with the u 50 holes (the centre line, like F's double keeper)
+"""Entry mini-hopper for the pendulum lift's bottom (Alex, 2026-12-12), v4. ONE set of parts that mounts either way:
+an open-top tab-and-slot box in ply3 whose BACK PLATE bolts to the rig and has the two lane entry holes, with M5 at
+u 10 / 50 / 90 in each row:
+  side beams  bolt it to M's two side beams with the u 10 / 90 holes (the beams' centres, like M's front keeper)
+  spine       bolt it to F's spine with the u 50 holes (the centre line, like F's double keeper)
 Back plate 100 wide; lanes at u 30 / 70 (+-20 about the centre), holes 21.2.
 
-Made to feed whatever the swing does (v2, 2026-12-12):
-  * one CHUTE per lane, exactly one ball wide (CH inside): a ball can't sit off its lane (play +-0.575 against the
-    hole's +-1.075). The chute's walls are a side wall (outside) and an inner wall (inside).
-  * between the chutes a ROOF of two wedge plates (BETA from horizontal) with a single apex: the right plate is cut
-    short so it tucks under the left one's corner, so there is no notch or flat a ball could rest in.
-  * the FLOOR falls toward the holes at ALPHA (35, more than the swing's effective tilt here: ~17.75 deg in line with
-    the swing at 380/380, ~12.75 along these chutes with the rig at 45), so balls go to the holes at either end of the
-    swing. A ball touching the back plate on the floor is centred on its hole (the floor meets the plate 18.3 below
-    the hole centre, 7.7 under the hole's lower rim, so no lip).
-Joints: every slot is a plain (rotated) rectangle for a tab that goes straight through:
-  floor -> through both side walls (angled slots); inner walls -> down through the floor, and through the front wall;
-  side walls -> into the back plate and through the front wall; wedges -> into the back plate and the front wall.
-Four M3 x 45 THROUGH-BOLTS per box (u 10 / 90, outside the side walls, two heights) clamp the front wall to the back
-plate, which holds everything: no glue, no friction fit, no captive nuts. On the side beams, u 10 / 90 are the beams'
-slot centres, so the nut drops into the slot (M3 nut 5.5 across flats, slot 6.2); on the spine: open air behind the
-plate there, plain nuts. The M5 mounting rows are below the floor and above the walls.
+How it feeds (the J-funnel idea, turned to face the hole):
+  * one CHUTE per lane, one ball wide (CH inside) between a side wall and an inner wall: play +-0.575 vs the hole's
+    +-1.075.
+  * the ball rides on the cut TOP EDGE of a PROFILE PLATE standing at the lane centre, perpendicular to the back plate
+    (like the J funnel's edge between its keepers). The edge is a steep SLOPE (ALPHA) bending on an arc (ARC_R) into a
+    LANDING (GAMMA) that meets the back plate just above the hole's lower rim and carries the ball through the hole
+    centre. A ball can only pass the hole moving nearly level, so the landing is shallow; the slope behind it is
+    steep so queued balls push the front one in at either end of the swing.
+  * the script CHECKS the ball's path: its resting height falls all the way to the hole (nowhere to sit), and a ball
+    rolling along the edge clears the hole's top rim through the plate (worst lateral offset in the chute).
+  * between the chutes a ROOF of two wedge plates (BETA) with a single apex (the right one cut short to tuck under the
+    left one's corner): nothing for a ball to sit on.
+Joints: plain tabs straight through rectangular (or rotated) slots: profile plates, chute walls and wedges into the
+back plate and through the front wall. M3 THROUGH-BOLTS (u 10 / 90, outside the side walls, two heights; length
+picked from the grip) clamp the front wall to the back plate: no glue, no friction fit, no captive nuts. On the side
+beams the nut drops into the beam's slot (M3 nut 5.5 across flats, slot 6.2); on the spine it's in open air.
 
 Frame: u across (0..100), v up (0 = the back plate's bottom edge), d out from the back plate's box face.
 
     python3 marbles/clock/entry_hoppers.py   # -> marbles/parts/entry_hoppers/*.json, marbles/gcode/entry_hoppers_*.gcode,
-                                             #    marbles/views/entry_hoppers.png
+                                             #    marbles/views/entry_hoppers.png, entry_hoppers_cut.png
 """
 import math
 import subprocess
 import sys
 from pathlib import Path
 
-from shapely.geometry import Point, Polygon, box
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 HERE = Path(__file__).resolve().parent
@@ -45,97 +45,95 @@ MAT = "ply3"
 T, KERF, EXTRA = gcode.fit(MAT)
 BALL, HOLE, M5, WEB = 19.05, 21.2, 5.0, 4.0
 R = BALL / 2
+HC = math.sqrt(R * R - (T / 2) ** 2)   # a ball on the profile plate's edge: its centre this far from the edge line
 W = 100.0
 LANES = (30.0, 70.0)
 CH = 20.2                          # chute inside width
-ALPHA = 35.0                       # floor slope toward the holes
+GAMMA, ALPHA, ARC_R = 15.0, 45.0, 25.0   # landing, slope, the arc between them
+D_LAND = 12.0                      # landing length (d): the ball is on it as it enters the hole
+DI = 28.0                          # inside depth (back plate face to the front wall)
 BETA = 60.0                        # roof slope
-DI = 35.0                          # inside depth: grip T + DI + T = 40.26 -> M3 x 45 with its nut
-TAB = 10.0
-ca, sa, ta = math.cos(math.radians(ALPHA)), math.sin(math.radians(ALPHA)), math.tan(math.radians(ALPHA))
+TAB, WTAB = 10.0, 6.0              # tab lengths (WTAB: the chute walls' low tabs, squeezed between the holes and the roof)
+M3_LENGTHS = (6, 8, 10, 12, 16, 20, 25, 30, 35, 40, 45)
+BOLT_HOLE, NUT_H = 3.4, 2.4
+BOLT_U = (10.0, 90.0)
+M5_U = (10.0, 50.0, 90.0)
 cb, sb, tb = math.cos(math.radians(BETA)), math.sin(math.radians(BETA)), math.tan(math.radians(BETA))
+rad = math.radians
 
 # across (u)
 SW = [(LANES[0] - CH / 2 - T, LANES[0] - CH / 2), (LANES[1] + CH / 2, LANES[1] + CH / 2 + T)]    # side walls
 IW = [(LANES[0] + CH / 2, LANES[0] + CH / 2 + T), (LANES[1] - CH / 2 - T, LANES[1] - CH / 2)]    # inner walls
-U_IN0, U_IN1 = SW[0][1], SW[1][0]                                                                # floor's inside span
+PP = [(u - T / 2, u + T / 2) for u in LANES]                                                     # profile plates
+
 # up (v)
-HV = 18.0 + R * ta + R / ca       # hole centres (36.30: kept from v2 so the back plate, front wall and wedges stay the same)
-V_FRONT = 18.0 + DI * ta           # floor top at the front wall (42.51, likewise)
-# The floor is a 35 deg SLOPE (the queue) ending in a shallow LANDING at the back plate. A ball can only pass the 21.2
-# hole moving nearly level (moving at 35 deg the opening across its path is ~21.2 cos 35 = 17.4 < 19.05), so the
-# landing is GAMMA (12) and placed so a ball rolling along it passes through the hole centre at mid-plate; its top
-# meets the plate just above the hole's lower rim (no pocket under the hole).
-GAMMA = 12.0
-cg, sg, tg = math.cos(math.radians(GAMMA)), math.sin(math.radians(GAMMA)), math.tan(math.radians(GAMMA))
-VL0 = HV - R / cg + (T / 2) * tg   # landing top at the back plate's face
-DL = (VL0 + DI * ta - V_FRONT) / (ta - tg)   # where the landing meets the slope (d)
-VL1 = VL0 + DL * tg
-V_IW = V_FRONT + 13.0              # roof's lower edges (inner walls' faces reach up to here); above a ball's centre at the front
+M5_LOW = 8.0
+PP_TAB = (M5_LOW + M5 / 2 + WEB, M5_LOW + M5 / 2 + WEB + 8.0)       # profile plates' tab into the back plate (under the hole)
+HV = PP_TAB[1] + WEB + HOLE / 2 + 0.5                               # hole centres
+RIM = HV - HOLE / 2
+
+
+def _rail():
+    """the profile plate's top edge, (d, v) from the back plate's face to the front wall"""
+    v0 = HV - HC / math.cos(rad(GAMMA)) + (T / 2) * math.tan(rad(GAMMA))   # a ball along the landing passes the hole centre at mid-plate
+    pts = [(0.0, v0), (D_LAND, v0 + D_LAND * math.tan(rad(GAMMA)))]
+    cx, cy = pts[-1][0] - ARC_R * math.sin(rad(GAMMA)), pts[-1][1] + ARC_R * math.cos(rad(GAMMA))
+    for i in range(1, 41):
+        th = rad(GAMMA + (ALPHA - GAMMA) * i / 40)
+        pts.append((cx + ARC_R * math.sin(th), cy - ARC_R * math.cos(th)))
+    d, v = pts[-1]
+    pts.append((DI, v + (DI - d) * math.tan(rad(ALPHA))))
+    return pts
+
+
+RAIL = _rail()
+RAIL_LINE = LineString(RAIL)
+V_RAIL0, V_RAILF = RAIL[0][1], RAIL[-1][1]
+V_IW = V_RAILF + 17.0              # roof's lower edges (the inner walls' faces reach up to here)
 IW_TOP = V_IW - 1.6                # inner walls' top: clear of the wedge plates' ends
 V_R = V_IW + (W / 2 - IW[0][0]) * tb   # roof apex
 V_TOP = V_R + 18.0                 # side walls / front wall top
 H = V_TOP + 14.0
-M5_ROWS = (8.0, H - 7.0)
-M5_U = (10.0, 50.0, 90.0)            # both mountings: side beams (10 / 90) or the spine (50)
-BOLT, BOLT_HOLE, NUT_H = 45.0, 3.4, 2.4
-BOLT_U = (10.0, 90.0)
-BOLT_V = (V_FRONT - 3.0, V_TOP - 7.0)
-FW_V0 = V_FRONT - 10.0             # front wall bottom
-SW_BOT = 9.0                       # side walls' bottom edge, this far (vertically) under the floor top
-IW_TAB = 8.0
-SW_BACK_V = (HV + 16.0, V_TOP - 10.0)   # side walls' tabs into the back plate: >= WEB from the lane holes
-SW_FRONT_V = (V_FRONT + 4.0, V_TOP - 10.0)
-WEDGE_TAB, WEDGE_TAB_A = 8.0, 1.5        # wedge tabs: 8 wide, 1.5 up from the lower edge (keeps the two slots apart near the apex)
-IW_FRONT_V = V_FRONT + 4.5          # inner walls' tab through the front wall (clear of the wedge slots)
+M5_ROWS = (M5_LOW, H - 7.0)
+FW_V0 = V_RAILF - 18.0             # front wall bottom
+BOLT_V = (FW_V0 + 6.0, V_TOP - 7.0)
+GRIP = 2 * T + DI
+BOLT = min(l for l in M3_LENGTHS if l >= GRIP + NUT_H + 1.0)
+WALL_LOW = 3.0                     # chute walls reach this far under the rail
+# the chute walls' tabs into the back plate must clear the lane holes by WEB: a wall face 10.1 off the hole's centre
+_wall_clear = HV + math.sqrt((HOLE / 2 + WEB) ** 2 - (CH / 2) ** 2)
+SW_BACK = [(_wall_clear, _wall_clear + WTAB), (V_TOP - 10.0 - TAB / 2, V_TOP - 10.0 + TAB / 2)]
+IW_BACK = [(_wall_clear, _wall_clear + WTAB)]
+SW_FRONT = [(V_RAILF + 2.0, V_RAILF + 2.0 + TAB), (V_TOP - 10.0 - TAB / 2, V_TOP - 10.0 + TAB / 2)]
+IW_FRONT = [(V_RAILF + 2.0, V_RAILF + 2.0 + 8.0)]
+PP_FRONT = (FW_V0 + 6.0 + 0.0, FW_V0 + 6.0 + 8.0)
+WEDGE_TAB, WEDGE_TAB_A = 8.0, 1.5
 
 
 def rect(a0, b0, a1, b1):
     return box(min(a0, a1), min(b0, b1), max(a0, a1), max(b0, b1))
 
 
-def piece_xs(p0, ang, s0, s1):
-    """(d, v) cross-section of a floor piece whose top surface starts at p0 at angle ang, between s0..s1 along it"""
-    c, s_ = math.cos(math.radians(ang)), math.sin(math.radians(ang))
-    a, b = (p0[0] + c * s0, p0[1] + s_ * s0), (p0[0] + c * s1, p0[1] + s_ * s1)
-    n = (T * s_, -T * c)
-    return Polygon([a, b, (b[0] + n[0], b[1] + n[1]), (a[0] + n[0], a[1] + n[1])])
+def rail_v(d):
+    """rail height at d (linear between the polyline's points)"""
+    for (d0, v0), (d1, v1) in zip(RAIL, RAIL[1:]):
+        if d0 <= d <= d1:
+            return v0 + (v1 - v0) * (d - d0) / (d1 - d0)
+    return RAIL[-1][1] if d > DI else RAIL[0][1]
 
 
-LAND = dict(p0=(0.0, VL0), ang=GAMMA, len=DL / cg)          # its back end's top corner touches the back plate
-_e_lo, _e_hi = 0.0, 3.0
-for _ in range(50):                                          # the slope piece starts just past the landing (no overlap)
-    m = (_e_lo + _e_hi) / 2
-    p0 = (DL + m * ca, VL1 + m * sa)
-    if piece_xs(LAND["p0"], GAMMA, 0, LAND["len"]).intersection(piece_xs(p0, ALPHA, 0, 5)).area > 1e-6:
-        _e_lo = m
-    else:
-        _e_hi = m
-SLOPE = dict(p0=(DL + _e_hi * ca, VL1 + _e_hi * sa), ang=ALPHA)
-SLOPE["len"] = (DI - T * sa - SLOPE["p0"][0]) / ca           # its front end's bottom corner reaches the front wall
-LAND["tab"], SLOPE["tab"] = LAND["len"] / 2, 0.4 * SLOPE["len"]
-for _f in (LAND, SLOPE):
-    _f["iw"] = _f["len"] / 2                                      # inner walls' tabs: mid-piece   # tab positions (slope's pulled back: wood to the side wall's front edge)
-FLOORS = (LAND, SLOPE)
-
-
-def floor_top(d):
-    """the floor's top surface height at d (landing, then slope)"""
-    return VL0 + d * tg if d <= DL else VL1 + (d - DL) * ta
-
-
-# ---- roof (u, v cross-section); each wedge's top surface runs from its lower edge up toward the apex at u = 50
+# ---- roof (u, v cross-section)
 def wedge_xs(p0, t, n, length):
     p1 = (p0[0] + t[0] * length, p0[1] + t[1] * length)
     return Polygon([p0, p1, (p1[0] + n[0] * T, p1[1] + n[1] * T), (p0[0] + n[0] * T, p0[1] + n[1] * T)])
 
 
-WA = dict(p0=(IW[0][0], V_IW), t=(cb, sb), n=(sb, -cb))             # left: lower edge flush with the inner wall's face
-WB = dict(p0=(IW[1][1], V_IW), t=(-cb, sb), n=(-sb, -cb))           # right, mirrored
+WA = dict(p0=(IW[0][0], V_IW), t=(cb, sb), n=(sb, -cb))
+WB = dict(p0=(IW[1][1], V_IW), t=(-cb, sb), n=(-sb, -cb))
 WA["len"] = (W / 2 - IW[0][0]) / cb
 _full = (IW[1][1] - W / 2) / cb
 _lo, _hi = 0.0, _full
-for _ in range(50):                                                  # shortest cut-back of the right wedge that clears the left one
+for _ in range(50):
     m = (_lo + _hi) / 2
     if wedge_xs(WA["p0"], WA["t"], WA["n"], WA["len"]).intersection(wedge_xs(WB["p0"], WB["t"], WB["n"], _full - m)).area > 1e-6:
         _lo = m
@@ -145,64 +143,49 @@ WB["len"] = _full - _hi
 
 
 def wedge_slot(w):
-    """the wedge's tab cross-section: the slot in the back plate and the front wall"""
-    a = WEDGE_TAB_A
-    p0 = (w["p0"][0] + w["t"][0] * a, w["p0"][1] + w["t"][1] * a)
+    p0 = (w["p0"][0] + w["t"][0] * WEDGE_TAB_A, w["p0"][1] + w["t"][1] * WEDGE_TAB_A)
     return wedge_xs(p0, w["t"], w["n"], WEDGE_TAB)
 
 
-# ---------------------------------------------------------------- the parts (2D, each in its own frame)
+# ---------------------------------------------------------------- the parts
 def back_plate():                  # (u, v)
     cuts = [Point(u, HV).buffer(HOLE / 2, 128) for u in LANES]
     cuts += [Point(u, v).buffer(M5 / 2, 48) for u in M5_U for v in M5_ROWS]
     cuts += [Point(u, v).buffer(BOLT_HOLE / 2, 48) for u in BOLT_U for v in BOLT_V]
-    cuts += [rect(w0, c - TAB / 2, w1, c + TAB / 2) for w0, w1 in SW for c in SW_BACK_V]
+    cuts += [rect(w0, a, w1, b) for w0, w1 in SW for a, b in SW_BACK]
+    cuts += [rect(w0, a, w1, b) for w0, w1 in IW for a, b in IW_BACK]
+    cuts += [rect(p0, PP_TAB[0], p1, PP_TAB[1]) for p0, p1 in PP]
     cuts += [wedge_slot(WA), wedge_slot(WB)]
     return box(0, 0, W, H).difference(unary_union(cuts))
 
 
 def front_wall():                  # (u, v)
     cuts = [Point(u, v).buffer(BOLT_HOLE / 2, 48) for u in BOLT_U for v in BOLT_V]
-    cuts += [rect(w0, c - TAB / 2, w1, c + TAB / 2) for w0, w1 in SW for c in SW_FRONT_V]
-    cuts += [rect(w0, IW_FRONT_V - IW_TAB / 2, w1, IW_FRONT_V + IW_TAB / 2) for w0, w1 in IW]
+    cuts += [rect(w0, a, w1, b) for w0, w1 in SW for a, b in SW_FRONT]
+    cuts += [rect(w0, a, w1, b) for w0, w1 in IW for a, b in IW_FRONT]
+    cuts += [rect(p0, PP_FRONT[0], p1, PP_FRONT[1]) for p0, p1 in PP]
     cuts += [wedge_slot(WA), wedge_slot(WB)]
     return box(0, FW_V0, W, V_TOP).difference(unary_union(cuts))
 
 
-def side_wall():                   # (d, v)
-    g = Polygon([(0, VL0 - SW_BOT), (DL, VL1 - SW_BOT), (DI, V_FRONT - SW_BOT), (DI, V_TOP), (0, V_TOP)])
-    g = unary_union([g] + [rect(-T, c - TAB / 2, 0, c + TAB / 2) for c in SW_BACK_V]
-                    + [rect(DI, c - TAB / 2, DI + T, c + TAB / 2) for c in SW_FRONT_V])
-    return g.difference(unary_union([piece_xs(f["p0"], f["ang"], f["tab"] - TAB / 2, f["tab"] + TAB / 2) for f in FLOORS]))
+def profile_plate():               # (d, v): top edge = the rail
+    bot0, botf = PP_TAB[0] - 2.0, FW_V0 + 2.0
+    g = Polygon(RAIL + [(DI, botf), (0, bot0)])
+    return unary_union([g, rect(-T, PP_TAB[0], 0.01, PP_TAB[1]), rect(DI - 0.01, PP_FRONT[0], DI + T, PP_FRONT[1])])
 
 
-def inner_wall():                  # (d, v): bottom on the floor, tabs down through it and through the front wall
-    d_end = DI - T * sa
-    g = Polygon([(0, VL0), (DL, VL1), (d_end, floor_top(d_end)), (DI, floor_top(d_end)), (DI, IW_TOP), (0, IW_TOP)])
-    g = unary_union([g, rect(DI - 0.01, IW_FRONT_V - IW_TAB / 2, DI + T, IW_FRONT_V + IW_TAB / 2)]
-                    + [piece_xs(f["p0"], f["ang"], f["iw"] - IW_TAB / 2, f["iw"] + IW_TAB / 2) for f in FLOORS])
-    return g
+def chute_wall(top, back, front):  # (d, v): from WALL_LOW under the rail up to `top`
+    low = [(d, v - WALL_LOW) for d, v in RAIL]
+    g = Polygon(low + [(DI, top), (0, top)])
+    return unary_union([g] + [rect(-T, a, 0.01, b) for a, b in back] + [rect(DI - 0.01, a, DI + T, b) for a, b in front])
 
 
-def floor(f):                      # (u, s): s along the piece from its back end; one tab each side, one inner-wall slot each
-    c = f["tab"]
-    g = unary_union([rect(U_IN0, 0, U_IN1, f["len"])] + [rect(w0, c - TAB / 2, w1, c + TAB / 2) for w0, w1 in SW])
-    return g.difference(unary_union([rect(w0, f["iw"] - IW_TAB / 2, w1, f["iw"] + IW_TAB / 2) for w0, w1 in IW]))
+def side_wall():
+    return chute_wall(V_TOP, SW_BACK, SW_FRONT)
 
 
-def passage_clearance():
-    """smallest gap between a ball rolling along the landing (centre R/cos(GAMMA) above it) and the hole's rim edges
-    (both faces of the plate, top and bottom, at the chute's worst lateral offset)"""
-    off = (CH - BALL) / 2
-    half = math.sqrt((HOLE / 2) ** 2 - off ** 2)               # the hole's half height at that lateral offset
-    worst = 1e9
-    for i in range(401):
-        d = -T - 2 * R + i * (4 * R + T) / 400
-        cv = VL0 + d * tg + R / cg
-        for ed in (0.0, -T):
-            for ev in (HV - half, HV + half):
-                worst = min(worst, math.hypot(d - ed, cv - ev) - R)
-    return worst
+def inner_wall():
+    return chute_wall(IW_TOP, IW_BACK, IW_FRONT)
 
 
 def wedge(w):                      # (d, along the slope from the lower edge)
@@ -211,12 +194,41 @@ def wedge(w):                      # (d, along the slope from the lower edge)
 
 
 def min_web(g):
-    """narrowest wood between two different rings (outline / holes) of a part"""
     out = []
     for p in getattr(g, "geoms", [g]):
         rings = [p.exterior] + list(p.interiors)
         out += [a.distance(b) for i, a in enumerate(rings) for b in rings[i + 1:]]
     return min(out) if out else float("inf")
+
+
+# ---------------------------------------------------------------- the ball's path
+_EDGE = [RAIL_LINE.interpolate(i / 2000, normalized=True) for i in range(2001)]
+_OFF = (CH - BALL) / 2                                     # worst lateral offset in the chute
+_HALF = math.sqrt((HOLE / 2) ** 2 - _OFF ** 2)              # the hole's half height at that offset
+
+
+def centre_v(dc):
+    """height of a ball's centre resting at d = dc: on the profile edge (centre HC off it) or, once past the plate's
+    face, on the hole's lower rim edges (centre R off them)"""
+    best = -1e9
+    for p in _EDGE:
+        dx = dc - p.x
+        if abs(dx) <= HC:
+            best = max(best, p.y + math.sqrt(HC * HC - dx * dx))
+    for ed in (0.0, -T):
+        dx = dc - ed
+        if abs(dx) <= R:
+            best = max(best, HV - _HALF + math.sqrt(R * R - dx * dx))
+    return best
+
+
+def path_check():
+    """(lowest point d, min clearance to the hole's top rim edges, whether the resting height only falls toward the hole)"""
+    ds = [DI - R - i * 0.05 for i in range(int((DI - R + T + R) / 0.05))]
+    vs = [centre_v(d) for d in ds]
+    falls = all(b <= a + 1e-6 for a, b in zip(vs, vs[1:]))
+    clear = min(math.hypot(d - ed, v - (HV + _HALF)) - R for d, v in zip(ds, vs) for ed in (0.0, -T))
+    return falls, clear, min(zip(vs, ds))
 
 
 # ---------------------------------------------------------------- 3D preview (OpenSCAD)
@@ -233,21 +245,20 @@ def scad_poly(g):
 
 
 def place(g, M, col, a=1.0):
-    """extrude the 2D part by T along its z and map (x, y, z) with the 3 x 4 matrix M into the world
-    (world X = u, Y = -d, Z = v)"""
+    """extrude by T along the part's z, map (x, y, z) with M into the world (X = u, Y = -d, Z = v)"""
     return f'color("{col}", {a}) multmatrix({M + [[0, 0, 0, 1]]}) linear_extrude({T}) {{ {scad_poly(g)} }}'
+
+
+def side_plate(g, u0, col):
+    return place(g, [[0, 0, 1, u0], [-1, 0, 0, 0], [0, 1, 0, 0]], col)
 
 
 def hopper3d():
     s = [place(back_plate(), [[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 0]], "burlywood")]
     s.append(place(front_wall(), [[1, 0, 0, 0], [0, 0, -1, -DI], [0, 1, 0, 0]], "peru", 0.55))
-    for w0, _ in SW:
-        s.append(place(side_wall(), [[0, 0, 1, w0], [-1, 0, 0, 0], [0, 1, 0, 0]], "wheat"))
-    for w0, _ in IW:
-        s.append(place(inner_wall(), [[0, 0, 1, w0], [-1, 0, 0, 0], [0, 1, 0, 0]], "tan"))
-    for f in FLOORS:
-        c, s_ = math.cos(math.radians(f["ang"])), math.sin(math.radians(f["ang"]))
-        s.append(place(floor(f), [[1, 0, 0, 0], [0, -c, -s_, -f["p0"][0]], [0, s_, -c, f["p0"][1]]], "sandybrown"))
+    s += [side_plate(side_wall(), w0, "wheat") for w0, _ in SW]
+    s += [side_plate(inner_wall(), w0, "tan") for w0, _ in IW]
+    s += [side_plate(profile_plate(), p0, "sandybrown") for p0, _ in PP]
     for w, g in ((WA, wedge(WA)), (WB, wedge(WB))):
         (pu, pv), (tu, tv), (nu, nv) = w["p0"], w["t"], w["n"]
         s.append(place(g, [[0, tu, nu, pu], [-1, 0, 0, 0], [0, tv, nv, pv]], "goldenrod"))
@@ -255,57 +266,51 @@ def hopper3d():
              f'{{ cylinder(d=3,h={BOLT},$fn=16); translate([0,0,-1]) cylinder(d=5.5,h=2,$fn=24); '
              f'translate([0,0,{2 * T + DI + 2}]) cylinder(d=6.35,h={NUT_H},$fn=6); }}')
     s.append(f'color("#777") for (u = {list(M5_U)}, v = {list(M5_ROWS)}) translate([u,{T},v]) rotate([-90,0,0]) cylinder(d=8,h=4,$fn=6);')
-    balls = []
-    cen = lambda d: max(VL0 + d * tg + R / cg, VL1 + (d - DL) * ta + R / ca)   # a ball's centre resting on the floor
-    q = [(R, cen(R))]              # a queue down each chute, the first at the hole
+    q = [(R, centre_v(R))]         # the first ball at the hole, the next queued up the slope
     d = R
-    while True:
-        while math.hypot(d - q[-1][0], cen(d) - q[-1][1]) < BALL and d < DI:
-            d += 0.02
-        if d > DI - R:
-            break
-        q.append((d, cen(d)))
-    for u in LANES:
-        balls += [(u, -dd, vv) for dd, vv in q]
-    s.append('color("LightSteelBlue") ' + " ".join(f"translate([{u:.2f},{y:.2f},{z:.2f}]) sphere(d={BALL},$fn=24);" for u, y, z in balls))
+    while d < DI - R:
+        d += 0.05
+        if math.hypot(d - q[-1][0], centre_v(d) - q[-1][1]) >= BALL:
+            q.append((d, centre_v(d)))
+    s.append('color("LightSteelBlue") ' + " ".join(f"translate([{u},{-dd:.2f},{vv:.2f}]) sphere(d={BALL},$fn=24);" for u in LANES for dd, vv in q))
     return "\n".join(s)
 
 
 def main():
-    parts = {"back_plate": back_plate(), "front_wall": front_wall(),
-             "side_wall": side_wall(), "inner_wall": inner_wall(), "floor_landing": floor(LAND), "floor_slope": floor(SLOPE), "wedge_a": wedge(WA), "wedge_b": wedge(WB)}
+    parts = {"back_plate": back_plate(), "front_wall": front_wall(), "side_wall": side_wall(), "inner_wall": inner_wall(),
+             "profile_plate": profile_plate(), "wedge_a": wedge(WA), "wedge_b": wedge(WB)}
     pdir = HERE.parent / "parts" / "entry_hoppers"
     for old in pdir.glob("*.json"):
         old.unlink()
     files = {k: quickplate.save_part(pdir / f"hopper_{k}.json", g, name=f"hopper_{k}") for k, g in parts.items()}
     for k, g in parts.items():
         b = g.bounds
-        print(f"{k:18s} {b[2] - b[0]:6.2f} x {b[3] - b[1]:6.2f}   thinnest wood {min_web(g):.2f}")
-    print(f"ply3 T {T}; hole centres v {HV:.2f}, lower rim {HV - HOLE / 2:.2f}; landing {GAMMA:g} deg from v {VL0:.2f} at the plate "
-          f"({VL0 - (HV - HOLE / 2):.2f} above the rim) to d {DL:.2f}, v {VL1:.2f}; slope {ALPHA:g} deg up to v {V_FRONT:.2f} at the front wall")
-    print(f"ball through the hole along the landing: smallest gap to the rim {passage_clearance():.2f} (worst lateral offset in the chute)")
-    print(f"chutes {CH:g} inside: ball play +-{(CH - BALL) / 2:.3f} vs hole +-{(HOLE - BALL) / 2:.3f}; roof {BETA:g} deg, apex v {V_R:.2f}, "
-          f"right wedge cut back {_full - WB['len']:.2f} ({WA['len']:.2f} / {WB['len']:.2f} wide); box top v {V_TOP:.2f}, back plate {W:g} x {H:.2f}")
-    grip = 2 * T + DI
-    print(f"through-bolts M3 x {BOLT:g} at u {BOLT_U}, v ({BOLT_V[0]:.2f}, {BOLT_V[1]:.2f}): grip {grip:.2f} + nut {NUT_H} = {grip + NUT_H:.2f}, "
-          f"{BOLT - grip - NUT_H:.2f} of thread past the nut")
+        print(f"{k:14s} {b[2] - b[0]:6.2f} x {b[3] - b[1]:6.2f}   thinnest wood {min_web(g):.2f}")
+    falls, clear, low = path_check()
+    print(f"ply3 T {T}; hole centres v {HV:.2f}, lower rim {RIM:.2f}; rail: landing {GAMMA:g} deg from v {V_RAIL0:.2f} at the plate "
+          f"({V_RAIL0 - RIM:.2f} above the rim) for {D_LAND:g}, arc r {ARC_R:g}, slope {ALPHA:g} deg up to v {V_RAILF:.2f} at the front wall")
+    print(f"ball path: resting height only falls toward the hole: {falls}; lowest centre v {low[0]:.2f} at d {low[1]:.2f}; "
+          f"smallest gap to the hole's top rim {clear:.2f} (lateral offset {_OFF:.3f})")
+    print(f"chutes {CH:g} inside: play +-{_OFF:.3f} vs hole +-{(HOLE - BALL) / 2:.3f}; roof {BETA:g} deg, apex v {V_R:.2f}; "
+          f"box {W:g} x {DI:g} inside depth, top v {V_TOP:.2f}; back plate {W:g} x {H:.2f}")
+    print(f"through-bolts M3 x {BOLT} at u {BOLT_U}, v ({BOLT_V[0]:.2f}, {BOLT_V[1]:.2f}): grip {GRIP:.2f} + nut {NUT_H} = "
+          f"{GRIP + NUT_H:.2f}, {BOLT - GRIP - NUT_H:.2f} of thread past the nut")
     order = [files["back_plate"], files["front_wall"]] + [files["side_wall"]] * 2 + [files["inner_wall"]] * 2 \
-        + [files["floor_landing"], files["floor_slope"], files["wedge_a"], files["wedge_b"]]
+        + [files["profile_plate"]] * 2 + [files["wedge_a"], files["wedge_b"]]
     for old in (HERE.parent / "gcode").glob("entry_hoppers_*"):
         old.unlink()
     for p in quickplate.plate(order, (300, 290), MAT, HERE.parent / "gcode", "entry_hoppers", verbose=False):
         print(p)
     scad = HERE / "entry_hoppers.scad"
-    scad.write_text("// generated by entry_hoppers.py: the entry hopper (one set of parts; mounts on M's side beams or F's spine)\n"
-                    "cut = false;   // true: cut through the left chute (u > 30) to show the floor slope\n"
+    scad.write_text("// generated by entry_hoppers.py: the entry hopper (mounts on M's side beams or F's spine)\n"
+                    "cut = false;   // true: cut away u < 27 to show the left chute's profile plate\n"
                     "module both() {\n" + hopper3d() + "\n}\n"
-                    "if (cut) intersection() { both(); translate([30, -500, -500]) cube(1000); } else both();\n")
+                    "if (cut) intersection() { both(); translate([27, -500, -500]) cube(1000); } else both();\n")
     views = HERE.parent / "views"
-    with_cut = [("", "-150,-300,330,50,-15,50", "false"), ("_cut", "-260,-30,60,30,-15,55", "true")]
-    for tag, cam, cut in with_cut:
+    for tag, cam, cut, size in (("", "-150,-300,330,50,-15,50", "false", "1400,900"), ("_cut", "-260,-14,40,30,-14,45", "true", "900,900")):
         subprocess.run(["xvfb-run", "-a", "openscad", "-o", str(views / f"entry_hoppers{tag}.png"), f"--camera={cam}",
-                        "--imgsize=1400,900" if not tag else "--imgsize=900,900", "--projection=p", "--colorscheme=Tomorrow",
-                        "-D", f"cut={cut}", str(scad)], check=True, capture_output=True)
+                        f"--imgsize={size}", "--projection=p", "--colorscheme=Tomorrow", "-D", f"cut={cut}", str(scad)],
+                       check=True, capture_output=True)
     print(views / "entry_hoppers.png", views / "entry_hoppers_cut.png")
 
 
