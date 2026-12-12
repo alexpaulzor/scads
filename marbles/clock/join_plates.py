@@ -91,7 +91,7 @@ LANE_X = 8.56                      # entry-end post rows, each side of the centr
                                    # sits at 19.5 from the centre, one touching a post at 20.6, one on the beam at 20.475
 
 
-EDGE_SLOT = (10.0, 20.0)           # floor: the low edge's bolts into the cross beam, slotted so the floor can stand off it
+EDGE_SLOT = (-5.0, 20.0)          # floor: the low edge's bolts into the cross beam: open slots from the edge, so the floor can stand off it
 
 
 def entry_floor(length=120.0, gap=60.0, rows_from=20.0, rows_to=50.0, stem_from=70.0):
@@ -127,7 +127,7 @@ def main():
         print(f"angle plate, pivot {ps:.2f} from beam A's centreline: beam B's end comes within {b_end_clearance(ps):.2f} of it "
               f"(A's face is at 10; the entry needs {10 + 2.63 + 20:.2f} for the keeper + cross floor)")
     _, side, rows, stem = entry_floor()
-    print(f"entry floor: low edge slotted d {EDGE_SLOT[0]}..{EDGE_SLOT[1]} at u 10/30/70/90; holes 10 in along the sides (from d 30) and the far end; "
+    print(f"entry floor: low edge: open slots from the edge to d {EDGE_SLOT[1]} at u 10/30/70/90; holes 10 in along the sides (from d 30) and the far end; "
           f"post rows at +-{LANE_X} from the centre, d {[r[1] for r in rows[:len(rows) // 2]]}; stem d {[p[1] for p in stem]}")
     print(f"entry plate: holes in a 2 x 3 grid: s 0 and {XB_S} from F's centreline, t {[p[1] for p in angle_plate(entry_ps)[1]]}")
     order = [files["angle_join_entry"]] * 2 + [files["entry_floor"]] + [files["angle_join"]] * 2 + [files["L_3"]] * 2
