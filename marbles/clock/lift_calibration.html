@@ -1,0 +1,319 @@
+<title>Lift calibration</title>
+<meta name="claude:search" content="A calculator and step-by-step calibration procedure for a four-bar pendulum marble lift. Enter the axle spacings, rig weight and drive link geometry; it solves the period, rest lean, real and effective tilt at the ends of the swing, the sliding beam's stroke and the hop margins, and fills those numbers into an ordered setup checklist with the reason behind each number. Drawn like a workshop setup sheet.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a workshop setup sheet
+   IDEA the machinist's setup card: numbers on the left, the part drawn at its two stops, then the ordered steps
+   PICTURE the linkage in the swing plane at both end stops, with the drive link and M's position
+   COLOUR white, ink #06222e, steel blue #2f6690 for structure, hot pink #e0246a for what must be set/checked
+   TYPE Space Grotesk + Inter
+   LAYOUT laptop: inputs 320px left, figures + drawing right, then the procedure full width; phone: title, figures, drawing, inputs, steps */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0b1a21);--ink:light-dark(#06222e,#e4f0f4);--mute:light-dark(#4d6570,#93aab4);--line:light-dark(#d5e1e6,#22404c);--panel:light-dark(#f2f7f9,#10252e);--steel:light-dark(#2f6690,#6fa8d6);--rig:light-dark(#9aa7ad,#6d7f87);--hot:light-dark(#e0246a,#ff5c93);--gold:light-dark(#b8860b,#e0b440)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1320px;margin:0 auto}
+h1{font:600 clamp(30px,4vw,44px)/1.05 "Space Grotesk",sans-serif;letter-spacing:-.02em;margin:0 0 6px}
+h2{font:600 24px/1.2 "Space Grotesk",sans-serif;margin:0 0 12px}
+h3{font:600 18px/1.25 "Space Grotesk",sans-serif;margin:0 0 6px}
+.lede{color:var(--mute);margin:0 0 14px;max-width:78ch}
+.assume{font-size:14px;border-left:3px solid var(--hot);background:var(--panel);padding:8px 12px;border-radius:6px;margin-bottom:18px;max-width:100ch}
+.main{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:900px){.main{grid-template-columns:330px minmax(0,1fr)}}
+form{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px;align-self:start}
+fieldset{border:0;padding:0;margin:0 0 12px}
+legend{font:600 15px "Space Grotesk",sans-serif;margin-bottom:4px}
+label{display:grid;grid-template-columns:minmax(0,1fr) 84px 28px;align-items:center;gap:8px;font-size:14px;padding:3px 0}
+label span:last-child{color:var(--mute);font-size:13px}
+input{font:16px Inter,sans-serif;width:100%;padding:5px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);text-align:right}
+input:focus{outline:2px solid var(--steel);outline-offset:1px}
+button{font:500 14px Inter,sans-serif;padding:9px 12px;min-height:40px;border-radius:8px;border:1px solid var(--steel);background:var(--bg);color:var(--steel);cursor:pointer;margin:4px 6px 0 0}
+button:hover{background:color-mix(in srgb,var(--steel) 10%,var(--bg))}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(11.5em,1fr));gap:10px 18px;margin-bottom:10px}
+.fg b{display:block;font:600 clamp(21px,2.1vw,27px)/1.1 "Space Grotesk",sans-serif;white-space:nowrap}
+.fg small{color:var(--mute);font-size:13px;display:block}
+.fg.hot b{color:var(--hot)}
+.fig{position:relative;min-height:430px;border:1px solid var(--line);border-radius:10px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font:13px Inter,sans-serif;fill:var(--mute);paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.warn{color:var(--hot);font-weight:600}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps>li{counter-increment:s;display:grid;grid-template-columns:44px minmax(0,1fr);gap:4px 12px;padding:16px 0;border-top:1px solid var(--line)}
+ol.steps>li::before{content:counter(s);font:600 28px/1 "Space Grotesk",sans-serif;color:var(--steel)}
+.do{margin:4px 0}
+.do b.v{color:var(--hot);white-space:nowrap}
+.why{color:var(--mute);font-size:15px;margin:6px 0 0}
+.cols{display:grid;grid-template-columns:minmax(0,1fr);gap:28px}
+@media(min-width:900px){.cols{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+.scroll{overflow-x:auto}
+@media(max-width:899px){.right{order:-1}}
+</style>
+
+<div class="band">
+  <h1>Lift calibration</h1>
+  <p class="lede">The four-bar pendulum lift: enter your geometry and the page solves the swing, and fills in the numbers in the setup procedure below. Every number in the steps comes from these inputs, and each step says what drives it.</p>
+  <p class="assume"><b>Assumed:</b> parallel-bar four-bar (equal SK8 spacing on all four bars), rig turned 45° to the swing, M driven by a <b>static link</b> from a fixed pivot at the top down to a pin on a crossbeam near M's bottom, M guided on a rod. Sieve pitch 30. If any of that isn't how yours is built, the steps' order still holds but the drive numbers won't.</p>
+  <div class="main">
+    <form id="f" autocomplete="off">
+      <fieldset><legend>Linkage (axle centres)</legend>
+        <label>Top axles apart<input id="top" type="number" step="5" value="440"><span>mm</span></label>
+        <label>Bottom (shelf) axles apart<input id="bot" type="number" step="5" value="380"><span>mm</span></label>
+        <label>SK8 spacing on each bar<input id="L" type="number" step="5" value="1055"><span>mm</span></label>
+        <label>Bar length<input id="bar" type="number" step="1" value="1219.2"><span>mm</span></label>
+        <label>Bar below bottom axle<input id="ob" type="number" step="1" value="30"><span>mm</span></label>
+      </fieldset>
+      <fieldset><legend>Rig</legend>
+        <label>Swing at rig bottom, ±<input id="amp" type="number" step="10" value="300"><span>mm</span></label>
+        <label>Rig height<input id="rh" type="number" step="10" value="1000"><span>mm</span></label>
+        <label>Shelf axles above rig bottom<input id="ha" type="number" step="5" value="35"><span>mm</span></label>
+        <label>Rig weight, loaded<input id="rm" type="number" step="0.1" value="3.44"><span>kg</span></label>
+        <label>Rig centre of mass height<input id="ch" type="number" step="10" value="500"><span>mm</span></label>
+        <label>Turned to the swing<input id="rot" type="number" step="5" value="45"><span>deg</span></label>
+      </fieldset>
+      <fieldset><legend>M drive (static link)</legend>
+        <label>Pin above the shelf axles<input id="pz" type="number" step="5" value="45"><span>mm</span></label>
+        <label>Pin sideways from rig centre<input id="py" type="number" step="5" value="0"><span>mm</span></label>
+        <label>Link length, pin to pivot<input id="ll" type="number" step="5" value="1055"><span>mm</span></label>
+        <label>Pivot offset from plumb, e<input id="e" type="number" step="0.5" value="57.3"><span>mm</span></label>
+        <label>Sieve pitch<input id="pitch" type="number" step="1" value="30"><span>mm</span></label>
+        <label>Wanted hop margin, each end<input id="mg" type="number" step="0.5" value="3"><span>mm</span></label>
+      </fieldset>
+      <button type="button" id="solveE">Set e for this margin</button>
+      <button type="button" id="reset">Reset</button>
+      <p class="why" id="msg"></p>
+    </form>
+    <div class="right">
+      <div class="figs" id="figs"></div>
+      <div class="fig" id="draw"></div>
+    </div>
+  </div>
+</div>
+
+<div class="band">
+  <h2>Setup procedure, in the order things depend on each other</h2>
+  <p class="lede">Start with everything that slides loose. Each step fixes something the later steps rely on. If you change an earlier step, redo every step after it (the table at the end says which).</p>
+  <ol class="steps" id="steps"></ol>
+</div>
+
+<div class="band cols">
+  <div>
+    <h2>If you change one thing</h2>
+    <div class="scroll"><table>
+      <thead><tr><th>You changed</th><th>Redo</th><th>Because</th></tr></thead>
+      <tbody>
+        <tr><td>Bar SK8 spacing</td><td>2, 4, 6, 7, 8, 9</td><td>Period, swing ends and stroke all scale with it.</td></tr>
+        <tr><td>Top axle spread</td><td>4, 6, 7, 8, 9</td><td>Changes the rest lean, how far M moves, and the tilt at the ends.</td></tr>
+        <tr><td>Ball load or anything bolted on the rig</td><td>4, then check 8</td><td>Moves the centre of mass, so the rest lean and both ends shift.</td></tr>
+        <tr><td>How far it swings</td><td>6, 8, 9</td><td>Stroke follows the swing: see the stroke-per-10-mm figure.</td></tr>
+        <tr><td>Link length or pivot offset</td><td>8, 9</td><td>They set where M is at each end.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div>
+    <h2>Where the numbers come from</h2>
+    <p class="why"><b>Hop margin</b> = (stroke − pitch) ÷ 2 at each end when M is centred. At one stop M's hole must sit the margin below the F hole the ball is leaving; at the other, the margin above the F hole it is going to. More margin forgives a smaller swing; it also makes each hop a slightly bigger drop.</p>
+    <p class="why"><b>Stroke</b> comes from the link's sideways offset e: as the rig swings, the link leans differently at each end, so M rides up at one end and down at the other. With equal-length link and bars the stroke is about 2·e·sin(bar angle); the page solves it exactly.</p>
+    <p class="why"><b>Spreading the top axles</b> makes the rig lean into the swing (real tilt) and adds to the push the balls feel, but it also takes away the rig's resistance to leaning: as the spread nears the tipping point, a few mm of weight moved sideways (balls loading, a bolt) leans the whole rig a lot. That's the "lean per mm" figure.</p>
+    <p class="why"><b>Effective downhill</b> is the slope the balls feel at the end of the swing: gravity minus the rig's own acceleration, measured in the rig. Along the sieves it is reduced by the 45° turn: tan(along) = tan(swing) · cos 45°.</p>
+    <p class="note why">Model: rigid bars 0.5 kg/m plus 0.1 kg at each bottom axle, rig as a uniform rod, no friction; the same model as tilt_link_sweep.py / bar48_sweep.py in the repo.</p>
+  </div>
+</div>
+
+<script>
+{
+const g = 9.81, KGM = 0.5, BLK = 0.10, RIG_BOT = 0.03;
+const $ = id => document.getElementById(id);
+const IDS = ["top","bot","L","bar","ob","amp","rh","ha","rm","ch","rot","pz","py","ll","e","pitch","mg"];
+const DEF = Object.fromEntries(IDS.map(k => [k, $(k).value]));
+const read = () => Object.fromEntries(IDS.map(k => [k, parseFloat($(k).value)]));
+const D = Math.PI / 180;
+const f1 = (v, d = 1) => (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(d);
+
+function bis(f, lo, hi, n = 60) {
+  let flo = f(lo);
+  for (let i = 0; i < n; i++) { const m = (lo + hi) / 2, fm = f(m); if ((fm > 0) === (flo > 0)) { lo = m; flo = fm; } else hi = m; }
+  return (lo + hi) / 2;
+}
+
+function model(p, comX = 0, ampOverride = null) {
+  const B = p.top / 2000, b = p.bot / 2000, L = p.L / 1000, ob = p.ob / 1000, beam = p.bar / 1000, ot = beam - L - ob;
+  const hatt = p.ha / 1000, rigH = p.rh / 1000, rigM = p.rm, comH = p.ch / 1000, Irig = rigM * rigH * rigH / 12;
+  if (!(L > 0) || ot < 0 || Math.abs(B - b) >= L || b <= 0) return {bad: "check the inputs (bar shorter than the SK8 spacing?)"};
+  const Lv = Math.sqrt(L * L - (B - b) ** 2), Zp = RIG_BOT + hatt + Lv, t0 = Math.asin((B - b) / L), m = KGM * beam;
+  const c = m * (L + ob - ot) / 2 + BLK * L, I = m * ((L + ob) ** 3 + ot ** 3) / (3 * beam) + BLK * L * L;
+  function pose(t1) {
+    const P1 = [-B + L * Math.sin(t1), Zp - L * Math.cos(t1)];
+    const dx = B - P1[0], dz = Zp - P1[1], d = Math.hypot(dx, dz), r = 2 * b;
+    const a = (r * r - L * L + d * d) / (2 * d), h2 = r * r - a * a;
+    if (!(h2 >= 0)) return null;
+    const h = Math.sqrt(h2), bx = P1[0] + a * dx / d, bz = P1[1] + a * dz / d, nx = -dz / d, nz = dx / d, guess = t1 - 2 * t0;
+    let best = null;
+    for (const s of [1, -1]) {
+      const P2 = [bx + s * h * nx, bz + s * h * nz], t2 = Math.atan2(P2[0] - B, Zp - P2[1]);
+      if (!best || Math.abs(t2 - guess) < Math.abs(best.t2 - guess)) best = {P2, t2};
+    }
+    const P2 = best.P2, phi = Math.atan2(P2[1] - P1[1], P2[0] - P1[0]);
+    return {P1, P2, t2: best.t2, phi, mid: [(P1[0] + P2[0]) / 2, (P1[1] + P2[1]) / 2]};
+  }
+  function point(t1, hh, xx = 0) {
+    const q = pose(t1); if (!q) return null;
+    const dd = hh - hatt, up = [-Math.sin(q.phi), Math.cos(q.phi)], ac = [Math.cos(q.phi), Math.sin(q.phi)];
+    return {x: q.mid[0] + dd * up[0] + xx * ac[0], z: q.mid[1] + dd * up[1] + xx * ac[1], phi: q.phi, t2: q.t2, q};
+  }
+  const U = t1 => { const q = point(t1, comH, comX); return q ? rigM * g * q.z - 2 * g * c * (Math.cos(t1) + Math.cos(q.t2)) : NaN; };
+  function M(t1, e = 1e-5) {
+    const a = point(t1 - e, comH, comX), q = point(t1 + e, comH, comX);
+    const vx = (q.x - a.x) / (2 * e), vz = (q.z - a.z) / (2 * e), w = (q.phi - a.phi) / (2 * e), w2 = (q.t2 - a.t2) / (2 * e);
+    return rigM * (vx * vx + vz * vz) + Irig * w * w + 2 * I * (1 + w2 * w2);
+  }
+  // rest: golden-section minimum of U
+  let lo = t0 - 0.4, hi = t0 + 0.4;
+  const gr = (Math.sqrt(5) - 1) / 2;
+  for (let i = 0; i < 80; i++) { const a = hi - gr * (hi - lo), bb = lo + gr * (hi - lo); if (U(a) < U(bb)) hi = bb; else lo = a; }
+  const tr = (lo + hi) / 2, e2 = 1e-4, k = (U(tr + e2) - 2 * U(tr) + U(tr - e2)) / (e2 * e2);
+  if (!(k > 0) || Math.abs(tr - t0) > 0.35) return {bad: "unstable: the rig falls over (top axles too far apart for this rig)"};
+  const A = (ampOverride ?? p.amp) / 1000, y0 = point(tr, 0).x;
+  const end = sgn => { const f = t => { const q = point(t, 0); return q ? sgn * (q.x - y0) - A : NaN; };
+    let t = tr, step = 0.01; for (let i = 0; i < 150; i++) { t += sgn * step; const v = f(t); if (!(v === v)) return null; if (v > 0) return bis(f, t - sgn * step, t); } return null; };
+  const qp = end(1), qm = end(-1);
+  if (qp === null || qm === null) return {bad: "the swing is bigger than this linkage can make"};
+  const quarter = qe => { const U0 = U(qe), N = 160; let T = 0;
+    for (let i = 0; i < N; i++) { const sm = (i + 0.5) / N * Math.PI / 2, q = tr + (qe - tr) * Math.sin(sm), dU = U0 - U(q);
+      if (!(dU > 0)) return NaN; T += Math.abs(qe - tr) * Math.cos(sm) * (Math.PI / 2 / N) / Math.sqrt(2 * dU / M(q)); } return T; };
+  const T = 2 * (quarter(qp) + quarter(qm));
+  if (!(T > 0)) return {bad: "unstable over the swing: the rig would tip at the ends"};
+  const ends = [qp, qm].map((qe, i) => {
+    const sgn = i ? -1 : 1, e = 1e-5, qdd = -(U(qe + e) - U(qe - e)) / (2 * e) / M(qe);
+    const eff = [0, 0.5, 1].map(f => {
+      const hh = f * rigH, a = point(qe - e, hh), q = point(qe + e, hh), phi = point(qe, hh).phi;
+      const ax = (q.x - a.x) / (2 * e) * qdd, az = (q.z - a.z) / (2 * e) * qdd, gx = -ax, gz = -g - az;
+      return sgn * Math.atan2(gx * Math.cos(phi) + gz * Math.sin(phi), -(-gx * Math.sin(phi) + gz * Math.cos(phi))) / D;
+    });
+    return {q: qe, tilt: -sgn * point(qe, 0).phi / D, eff, along: eff.map(x => Math.atan(Math.tan(x * D) * Math.cos(p.rot * D)) / D)};
+  });
+  // the static link: pin on M (rig frame: py across, pz above the shelf-axle midpoint), M slides along the rig's up axis
+  const pinW = (t1, s) => { const q = pose(t1), up = [-Math.sin(q.phi), Math.cos(q.phi)], ac = [Math.cos(q.phi), Math.sin(q.phi)];
+    const zz = p.pz / 1000 + s; return [q.mid[0] + p.py / 1000 * ac[0] + zz * up[0], q.mid[1] + p.py / 1000 * ac[1] + zz * up[1], up]; };
+  const ll = p.ll / 1000, ee = p.e / 1000, P0 = pinW(tr, 0), Q = [P0[0] + ee, P0[1] + Math.sqrt(Math.max(ll * ll - ee * ee, 0))];
+  const sOf = t1 => { const [x, z, up] = pinW(t1, 0), w = [x - Q[0], z - Q[1]], bq = up[0] * w[0] + up[1] * w[1], cq = w[0] * w[0] + w[1] * w[1] - ll * ll;
+    return -bq - Math.sqrt(Math.max(bq * bq - cq, 0)); };
+  const sp = sOf(qp) * 1000, sm = sOf(qm) * 1000;
+  return {T, tr, t0, qp, qm, k, lean: point(tr, 0).phi / D, ends, sp, sm, stroke: Math.abs(sp - sm), Zp, B, b, L, ot, ob, hatt, rigH, pose, point, Q, pinW, sOf, A};
+}
+
+function solveE(p, margin) {
+  const target = p.pitch + 2 * margin;
+  const f = e => { const r = model({...p, e}); return r.bad ? NaN : r.stroke - target; };
+  if (!(f(150) > 0)) return null;
+  return bis(f, 0.0, 150);
+}
+
+let R = null, P = null, t0ms = performance.now();
+const fig = (v, s, c = "") => `<div class="fg ${c}"><b>${v}</b><small>${s}</small></div>`;
+const V = (x) => `<b class="v">${x}</b>`;
+
+function update() {
+  P = read(); R = model(P);
+  const figs = $("figs");
+  if (R.bad) { figs.innerHTML = fig("—", R.bad, "hot"); $("steps").innerHTML = ""; drawRig(); return; }
+  const lean1 = model(P, 0.001); const leanPer = lean1.bad ? NaN : lean1.lean - R.lean;
+  const rP = model(P, 0, P.amp + 10), rM = model(P, 0, P.amp - 10);
+  const dStroke = (!rP.bad && !rM.bad) ? (rP.stroke - rM.stroke) / 2 : NaN;
+  const rE = model({...P, e: P.e + 1}); const dSdE = rE.bad ? NaN : rE.stroke - R.stroke;
+  // tipping point: widen the top until unstable
+  let tip = null; for (let t = P.top; t <= P.top + 400; t += 4) { const r = model({...P, top: t}); if (r.bad && /unstable/.test(r.bad)) { tip = t; break; } }
+  const margin = (R.stroke - P.pitch) / 2, mean = (R.sp + R.sm) / 2;
+  const [ep, em] = R.ends;
+  figs.innerHTML = [
+    fig(R.T.toFixed(2) + " s", "period, full swing and back"),
+    fig(`${f1(ep.tilt)}° / ${f1(em.tilt)}°`, "real tilt at the two ends (+ = outer end down)"),
+    fig(`${f1(ep.along[0])}° … ${f1(ep.along[2])}°`, "effective downhill along the sieves, rig bottom … top", "hot"),
+    fig(R.stroke.toFixed(1) + " mm", `M's stroke: ${f1(R.sp)} / ${f1(R.sm)} at the two ends (vs rest)`),
+    fig((margin >= 0 ? "" : "") + margin.toFixed(1) + " mm", `hop margin each end once M is centred (wanted ${P.mg})`, margin < P.mg ? "hot" : ""),
+    fig(f1(dStroke, 2) + " mm", "stroke change per 10 mm more swing"),
+    fig(isFinite(leanPer) ? f1(leanPer, 3) + "°" : "—", "rest lean per 1 mm of weight moved sideways"),
+    fig(tip ? tip.toFixed(0) + " mm" : "> " + (P.top + 400), "top spread where it tips over", tip && tip - P.top < 60 ? "hot" : "")
+  ].join("");
+  const eFor = solveE(P, P.mg);
+  const bLean = Math.atan(0.001 / (P.bot / 1000)) / D;
+  const steps = [
+    ["Make all four bars the same length",
+     `<p class="do">Lay the four bars side by side on a flat bench, SK8s up, on the same face. Push one spare 8 mm rod through all four top SK8s and another through all four bottom SK8s, with the bottom ones loose. Slide the bottom SK8s until their rod drops through freely, then tighten every SK8 screw. Only the first bar is measured: ${V(P.L + " mm")} axle centre to axle centre; the rods copy it to the others.</p>`,
+     `Front and back bars share an axle, so if they differ the axle twists and binds. Left and right differing by 1 mm tilts the rig by about ${f1(bLean, 2)}° (1 mm over the ${P.bot} mm shelf spacing) and makes the two ends of the swing behave differently. The length itself only sets the period.`],
+    ["Top axles: level, at the same height, centred, spread",
+     `<p class="do">Loosen both top KP08 pairs. Set the axles ${V(P.top + " mm")} apart, centre to centre (the one measurement here), each the same distance from the frame's centre mark. Bubble each axle level along its length, then lay a straightedge across both and level that too. Tighten.</p>`,
+     `The spread is the tilt knob: ${P.top} over ${P.bot} gives ${f1(ep.tilt)}° of real tilt at the ends and ${R.T.toFixed(2)} s. Equal spread (${P.bot}) gives none. ${tip ? `It tips over at about ${tip.toFixed(0)} mm.` : ""} Axles at different heights lean the rig at rest.`],
+    ["Shelf axles: symmetric about the rig",
+     `<p class="do">Slide the two bottom KP08s on the shelf beam until each is the same distance from where F tees off (count slot features or mirror with a scrap stick), ${V(P.bot + " mm")} apart. Tighten.</p>`,
+     `The shelf spacing and the top spread together decide how the rig leans and lifts. If the KP08s aren't centred on F, the rig hangs off-centre and the two ends differ.`],
+    ["Hang it and make F plumb at rest, with a typical ball load",
+     `<p class="do">Disconnect the static link. Load about the number of balls it normally carries. Let the rig settle at rest and put a level on F. If F leans, loosen the shelf beam's joint to F and slide the rig a few mm along the shelf beam; if the lean gets worse, go the other way. Tighten when F reads plumb. Then empty the column and look again.</p>`,
+     `F leans when the rig's weight isn't centred between the shelf axles. Here every 1 mm of weight off-centre leans F by ${isFinite(leanPer) ? f1(leanPer, 3) + "°" : "—"}. If F moves a lot between empty and full, the top is spread too close to the tipping point (${tip ? tip.toFixed(0) : "—"} mm): bring it in.`],
+    ["M slides free on its own",
+     `<p class="do">With the static link still off, loosen the guide rod's SK8s, slide M to the top and the bottom of its travel a few times so the rod finds its line, then tighten the rod with M at mid-travel. M must drop its whole travel under its own weight without sticking.</p>`,
+     `Any drag here steals swing every stroke and makes the two ends uneven; the drive steps below assume M goes exactly where the link puts it.`],
+    ["Mark the real swing ends and set stops there",
+     `<p class="do">Let it run (or swing it as it will run) and mark where the rig bottom reaches at each end. Clamp a stop block at each mark, or mark the frame and hold the rig there by hand. Every later step is done with the rig held against a stop. The calculator's swing input should match: ${V("±" + P.amp + " mm")}.</p>`,
+     `M's stroke follows the swing: ${f1(dStroke, 2)} mm of stroke per 10 mm more swing at the rig bottom. If the swing varies in use, the margin varies by half of that per 10 mm, at each end. That is the main reason it feels touchy: set the margin for the smallest swing it really makes.`],
+    ["Static link: set its top pivot sideways (sets the stroke)",
+     `<p class="do">Connect the link. With the rig at rest, hang a plumb line from the link's top pivot and slide the pivot sideways until the line passes ${V((eFor ?? P.e).toFixed(1) + " mm")} to the side of the pin's centre (the second measurement). Tighten.</p>`,
+     `${eFor !== null ? `That gives a ${(P.pitch + 2 * P.mg).toFixed(1)} mm stroke = pitch ${P.pitch} + 2 × margin ${P.mg}.` : "The wanted margin can't be reached with this link; use the largest offset you can and check the margin in step 8."} Each mm of offset changes the stroke by about ${isFinite(dSdE) ? dSdE.toFixed(2) : "—"} mm. Which side you offset only decides which end lifts.`],
+    ["Link length: centre M between the two ends (sets the phase)",
+     `<p class="do">Hold the rig against the stop where M is lowest. Change the link length (slide the pin along M's crossbeam slot or the top pivot up or down) until M's hole sits ${V(P.mg + " mm")} below the F hole the ball is leaving: a ${P.mg} mm drill bit just fits between the bottom edges. Move to the other stop: M's hole should sit the same ${V(P.mg + " mm")} above the F hole the ball goes to. If one end has more margin than the other, change the length by half the difference. If both are short, add offset (step 7) and repeat.</p>`,
+     `Lengthening the link lowers M about 1:1 at both ends; the offset spreads the two ends apart. With the numbers above M moves ${f1(R.sp)} / ${f1(R.sm)} mm from rest, so after centring each end has ${margin.toFixed(1)} mm of margin.`],
+    ["Hopper last",
+     `<p class="do">Hold the rig at the stop where loading happens. Slide the hopper's back plate along its beam until a ball rolled down the hopper passes straight into the sieve hole it feeds (or a 21 mm dowel goes through both holes square). Tighten.</p>`,
+     `The hopper only has to meet the right hole at that one stop, and where that hole is depends on everything above. Effective downhill along the sieves at the ends here: ${f1(ep.along[0])}° at the bottom to ${f1(ep.along[2])}° at the top, so the hopper's 45° slope still wins at the reverse end.`],
+  ];
+  $("steps").innerHTML = steps.map(([h, d, w]) => `<li><div><h3>${h}</h3>${d}<p class="why">${w}</p></div></li>`).join("");
+  drawRig();
+}
+
+function drawRig() {
+  const s = $("draw"), W = s.clientWidth, H = s.clientHeight;
+  if (!R || R.bad) { s.innerHTML = ""; return; }
+  const zTop = Math.max(R.Zp + R.ot, R.Q[1]) + 0.05, span = Math.max(0.5, R.B + 0.15, R.A + 0.15);
+  const k = Math.min((W - 40) / (2 * span), (H - 40) / zTop), cx = W / 2, by = H - 20;
+  const X = y => cx + y * k, Y = z => by - z * k;
+  const tt = (performance.now() - t0ms) / 1000, sn = Math.sin(2 * Math.PI * tt / R.T);
+  const tNow = sn >= 0 ? R.tr + (R.qp - R.tr) * sn : R.tr + (R.tr - R.qm) * sn;
+  const rig = (t1, ghost) => {
+    const q = R.pose(t1); if (!q) return "";
+    const up = [-Math.sin(q.phi), Math.cos(q.phi)], ac = [Math.cos(q.phi), Math.sin(q.phi)], d = 0.03;
+    const base = [q.mid[0] - R.hatt * up[0], q.mid[1] - R.hatt * up[1]];
+    const C = (u, v) => `${X(base[0] + u * ac[0] + v * up[0]).toFixed(1)},${Y(base[1] + u * ac[1] + v * up[1]).toFixed(1)}`;
+    let o = `<polygon points="${C(-d, 0)} ${C(d, 0)} ${C(d, R.rigH)} ${C(-d, R.rigH)}" fill="var(--rig)" fill-opacity="${ghost ? .12 : .4}" stroke="var(--rig)"/>`;
+    for (const [A, Pp] of [[[-R.B, R.Zp], q.P1], [[R.B, R.Zp], q.P2]]) {
+      const ux = (Pp[0] - A[0]) / R.L, uz = (Pp[1] - A[1]) / R.L;
+      o += `<line x1="${X(A[0] - ux * R.ot)}" y1="${Y(A[1] - uz * R.ot)}" x2="${X(Pp[0] + ux * R.ob)}" y2="${Y(Pp[1] + uz * R.ob)}" stroke="var(--steel)" stroke-width="${ghost ? 2 : 6}" stroke-opacity="${ghost ? .3 : 1}" stroke-linecap="round"/>`;
+    }
+    o += `<line x1="${X(q.P1[0])}" y1="${Y(q.P1[1])}" x2="${X(q.P2[0])}" y2="${Y(q.P2[1])}" stroke="#b5733a" stroke-width="${ghost ? 1.5 : 4}" stroke-opacity="${ghost ? .5 : 1}"/>`;
+    const sv = R.sOf(t1), pw = R.pinW(t1, sv);
+    o += `<line x1="${X(R.Q[0])}" y1="${Y(R.Q[1])}" x2="${X(pw[0])}" y2="${Y(pw[1])}" stroke="var(--gold)" stroke-width="${ghost ? 1 : 2.5}" stroke-opacity="${ghost ? .5 : 1}"/>`;
+    if (!ghost) o += `<circle cx="${X(pw[0])}" cy="${Y(pw[1])}" r="4" fill="var(--hot)"/>`;
+    return o;
+  };
+  let o = `<line x1="0" y1="${Y(0)}" x2="${W}" y2="${Y(0)}" stroke="var(--line)"/>`;
+  o += rig(R.qp, 1) + rig(R.qm, 1) + rig(tNow, 0);
+  o += [-R.B, R.B].map(y => `<circle cx="${X(y)}" cy="${Y(R.Zp)}" r="5" fill="var(--ink)"/>`).join("");
+  o += `<circle cx="${X(R.Q[0])}" cy="${Y(R.Q[1])}" r="4" fill="var(--gold)"/>`;
+  o += `<text x="12" y="20">side view in the swing plane · grey: the two stops · gold: static link · pink: M's pin (M ${f1(R.sOf(tNow) * 1000)} mm)</text>`;
+  s.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="The linkage swinging between its two stops">${o}</svg>`;
+}
+
+$("f").addEventListener("input", update);
+$("f").addEventListener("submit", e => e.preventDefault());
+$("solveE").onclick = () => { const e = solveE(read(), read().mg); if (e === null) { $("msg").textContent = "Not reachable with offsets up to 150 mm."; return; } $("e").value = e.toFixed(1); $("msg").textContent = ""; update(); };
+$("reset").onclick = () => { IDS.forEach(k => $(k).value = DEF[k]); $("msg").textContent = ""; update(); };
+const ro = new ResizeObserver(() => drawRig()); ro.observe($("draw"));
+const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function loop() { drawRig(); if (!still) requestAnimationFrame(loop); }
+update(); loop();
+window.__model = model;
+}
+</script>
