@@ -36,7 +36,7 @@ KP_L = 55; KP_J = 42; KP_A = 13; KP_H = 29; KP_H1 = 15; KP_BASE = 5;   // KP08: 
 KP_SIDE = -1;               // +1: the KP08 on M's +y face (through M's sieve), shaft out toward +x +y past a slot in F's
                             // keeper, M's keeper side left clear for the entry; -1: on M's keeper side (the old layout)
 SHAFT_ROT = KP_SIDE > 0 ? 45 : 225;   // shaft direction out of the bearing, degrees about z from +x
-SPACER = 0;                 // M5 spacers between M's keeper section and the KP08 (KP_SIDE -1): clearance for the left drop pocket
+SPACER = 5;                 // M5 spacers between M's keeper section and the KP08 (KP_SIDE -1): clearance for the left drop pocket
 FK_SLOT_W = KP_A + 4;       // F keeper's centre slot (for KP_SIDE +1): width, and up to the KP08's top at M highest + 3
 SHAFT_OUT = 80;             // from the bore centre to its outer end (CHECK)
 SHAFT_IN = 8;
@@ -44,18 +44,24 @@ SK8_D = 70;                 // SK8 centre along the shaft from the bore centre (
 LINK_SIDE = 1;               // which side of the shaft the link's SK8 base faces (+1 / -1) (CHECK)
 LINK_H = 160;               // how much of the link to draw
 
-// ---- ENTRY (v1, fixed to F): an elevated slanted floor above everything M carries, two drop pockets, two landings
+// ---- ENTRY (v2, fixed to F): balls queue on a RIGHT floor level with the KP08's top when M is down; the right pocket
+// fills first (drop hole in the floor over it); the overflow crosses LEFT over the gap the KP08 rises through (open only
+// when M is down: when M is up the KP08 stands in the gap) and drops into an enclosed LEFT pocket. Both pockets end in a
+// landing at their hole. Open above the KP08 (a ball caught on it is lifted and rolls off).
 show_entry = true;
 YK = -10 - T;               // M keeper's outer face
-POCKET = 20;                // pocket depth in front of the keeper: the floor's low edge stops this far out
-Y_EDGE = YK - POCKET;
-FLOOR_ANG = 30;
-Z_LOW = KP_L + STROKE / 2 + 3 + T / cos(FLOOR_ANG) + 0.4;   // floor top at its low edge: its underside clears the KP08 top at M highest by 3
-FLOOR_RUN = 30;             // floor / beams along the slope (the left beam must stay clear of the link's swing)
-LANE_IN = 10; LANE_OUT = 30.2;   // lane walls (|x|): 20.2 wide, centred on the holes at +-20; inner walls clear the KP08 (6.5) by 0.87
-WALL_IN_Y = YK - 13.4;      // the inner pocket walls stop here (clear of the shaft)
-LAND_ANG = 10;              // landings tilt this much down toward the keeper
-LAND_Z0 = 15 - STROKE / 2 - BALL / 2;   // landing top at the keeper: a ball on it is centred on the hole with M lowest
+GAP_X = KP_A / 2 + 1.5;     // the crossing gap's half-width (KP08 13 wide + 1.5 each side)
+LANE_IN = 10; LANE_OUT = 30.2;   // lane walls (|x|): 20.2 wide on the holes at +-20; inner walls clear the KP08 by 0.87
+POCKET = 20;                // pocket depth (y) in front of the keeper
+Z_Q = KP_L - STROKE / 2 + 0.5;   // right floor top at the crossing: level with the KP08's top when M is down (+0.5)
+Q_TILT_Y = 8; Q_TILT_X = 5; // right floor falls toward the keeper and toward the crossing
+Q_DEPTH = 50;               // right floor reaches this far out from the keeper
+LAND_ANG = 10;
+LAND_Z0 = 15 - STROKE / 2 - BALL / 2;   // landing top at the keeper: a ball on it is centred on its hole with M lowest
+SHAFT_SIDE_CLR = 2.3;       // the left pocket's far wall: this far from the shaft's sweep (needs SPACER >= 5)
+FW_SD = 4 + SHAFT_SIDE_CLR + T / 2;                          // its mid-plane from the shaft's centreline (plan)
+FW_T0 = (GAP_X + 1.5 - FW_SD * sqrt(0.5)) / sqrt(0.5);      // it starts along the shaft where it clears the crossing gap...
+FW_T1 = (LANE_OUT + T - FW_SD * sqrt(0.5)) / sqrt(0.5);     // ...and ends at the left pocket's outer wall
 module ext(len) difference() {
     translate([-10, -10, 0]) cube([20, 20, len]);
     for (r = [0, 90, 180, 270]) rotate([0, 0, r]) translate([7, -3, -1]) cube([4, 6, len + 2]);
@@ -94,23 +100,40 @@ module sk8_link(tilt = 0) translate(SK8_C) rotate([0, 0, SHAFT_ROT]) rotate([-LI
 module m_hardware(tilt = 0) { kp08(); shaft(); sk8_link(tilt); }
 
 module entry() {
-    fz = function (y) Z_LOW + (Y_EDGE - y) * tan(FLOOR_ANG);       // floor top
-    ye = Y_EDGE - FLOOR_RUN * cos(FLOOR_ANG);
-    // floor plate (under the beams) and the beams + centre divider on it, all along the slope
-    for (spec = [[-50, 50, -T, "sandybrown"], [-50, -30, 20, "#222"], [30, 50, 20, "#222"], [-LANE_IN, LANE_IN, 20, "#444"]])
-        color(spec[3]) translate([spec[0], Y_EDGE, Z_LOW]) rotate([-FLOOR_ANG, 0, 0]) translate([0, -FLOOR_RUN, min(0, spec[2])])
-            cube([spec[1] - spec[0], FLOOR_RUN, abs(spec[2])]);
-    for (sx = [-1, 1]) {
-        // pocket walls (fixed to F via the floor): outer full depth, inner short of the shaft
-        color("wheat") translate([sx > 0 ? LANE_OUT : -LANE_OUT - T, Y_EDGE, LAND_Z0 - 4]) cube([T, YK - 1 - Y_EDGE, Z_LOW - 3 - LAND_Z0 + 4]);
-        color("wheat") translate([sx > 0 ? LANE_IN - T : -LANE_IN, WALL_IN_Y, LAND_Z0 - 4]) cube([T, YK - 1 - WALL_IN_Y, Z_LOW - 3 - LAND_Z0 + 4]);
-        // landing, tilted down toward the keeper
-        color("peru") translate([sx > 0 ? LANE_IN : -LANE_OUT, YK - 1, LAND_Z0]) rotate([-LAND_ANG, 0, 0]) translate([0, -POCKET + 1, -T])
-            cube([LANE_OUT - LANE_IN, POCKET - 1, T]);
-        // a ball on the floor's edge and one on the landing
-        color("LightSteelBlue") translate([sx * 20, Y_EDGE - 6, Z_LOW + BALL / 2 + 2]) sphere(d = BALL, $fn = 24);
-        color("SteelBlue") translate([sx * 20, YK - 1 - BALL / 2, LAND_Z0 + BALL / 2 + 0.3]) sphere(d = BALL, $fn = 24);
+    y0 = YK - 1;                                         // everything fixed stops 1 off the moving keeper
+    // RIGHT floor (x GAP_X .. 50) with the drop hole over the right pocket and the gap side open at the keeper
+    color("sandybrown") translate([GAP_X, y0, Z_Q]) rotate([-Q_TILT_Y, 0, 0]) rotate([0, -Q_TILT_X, 0]) translate([0, -Q_DEPTH, -T]) difference() {
+        cube([50 - GAP_X, Q_DEPTH, T]);
+        translate([LANE_IN - GAP_X, Q_DEPTH - POCKET, -1]) cube([LANE_OUT - LANE_IN, POCKET + 1, T + 2]);
     }
+    // fence along the gap beyond the crossing window, and the far / outer fences (keep a second layer on)
+    color("wheat") translate([GAP_X, y0 - Q_DEPTH, Z_Q - 2]) cube([T, Q_DEPTH - POCKET - 2, 25]);
+    color("wheat", 0.6) translate([GAP_X, y0 - Q_DEPTH - T, Z_Q - 2]) cube([50 - GAP_X, T, 30]);
+    // right side plate on F's +x outer face, and two short crossbeams under the floor, end-bolted through it
+    color("BurlyWood") translate([50, y0 - Q_DEPTH - 5, Z_Q - 45]) cube([T, Q_DEPTH + 5 - y0 + 20, 80]);
+    for (yc = [y0 - POCKET - 14, y0 - Q_DEPTH + 10]) color("#222") translate([GAP_X + 0.5, yc - 10, Z_Q - T - 24]) cube([50 - GAP_X - 0.5, 20, 20]);
+    // RIGHT pocket: outer, far and inner walls down to the landing
+    color("wheat") translate([LANE_OUT, y0 - POCKET, LAND_Z0 - 4]) cube([T, POCKET, Z_Q - LAND_Z0 + 4]);
+    color("wheat") translate([LANE_IN, y0 - POCKET - T, LAND_Z0 - 4]) cube([LANE_OUT - LANE_IN + T, T, Z_Q - LAND_Z0 + 4]);
+    color("wheat") translate([LANE_IN - T, y0 - POCKET, LAND_Z0 - 4]) cube([T, POCKET, Z_Q - 1 - LAND_Z0 + 4]);
+    // LEFT pocket: outer wall (taller: an enclosure), inner wall whose top edge is the crossing's far support, far wall
+    // parallel to the shaft (between the ball and the shaft's sweep)
+    color("wheat") translate([-LANE_OUT - T, y0 - POCKET - 10, LAND_Z0 - 4]) cube([T, POCKET + 10, Z_Q + 25 - LAND_Z0 + 4]);
+    color("wheat") translate([-LANE_IN, y0 - 14, LAND_Z0 - 4]) cube([T, 14, Z_Q - 0.5 - LAND_Z0 + 4]);
+    sd = FW_SD;
+    color("wheat") translate([BORE[0] - sd * SDIR[1] * -1, BORE[1] + sd * SDIR[0] * -1, LAND_Z0 - 4])
+        rotate([0, 0, SHAFT_ROT]) translate([FW_T0, -T / 2, 0]) cube([FW_T1 - FW_T0, T, Z_Q + 25 - LAND_Z0 + 4]);
+    // left side plate on F's -x outer face and a short high crossbeam to the left pocket's outer wall
+    color("BurlyWood") translate([-50 - T, y0 - 40, Z_Q - 20]) cube([T, 40 - y0 + 20, 60]);
+    color("#222") translate([-50, y0 - 25, Z_Q + 2]) cube([50 - LANE_OUT - T, 20, 20]);
+    // landings
+    for (sx = [-1, 1]) color("peru") translate([sx > 0 ? LANE_IN : -LANE_OUT, y0, LAND_Z0]) rotate([-LAND_ANG, 0, 0]) translate([0, -POCKET, -T])
+        cube([LANE_OUT - LANE_IN, POCKET, T]);
+    // balls: queued on the right floor, stacked in the right pocket, one crossing, one on the left landing
+    for (q = [[20, y0 - BALL / 2 - 0.3, LAND_Z0 + BALL / 2 + 0.3], [20, y0 - BALL / 2 - 0.3, LAND_Z0 + 1.5 * BALL + 0.3],
+              [36, y0 - POCKET - 14, Z_Q + BALL / 2 + 1], [24, y0 - POCKET - 22, Z_Q + BALL / 2 + 2.5], [0, y0 - BALL / 2 - 0.5, Z_Q + 6],
+              [-20, y0 - BALL / 2 - 0.3, LAND_Z0 + BALL / 2 + 0.3]])
+        color("LightSteelBlue") translate(q) sphere(d = BALL, $fn = 24);
 }
 
 intersection() {
@@ -146,9 +169,8 @@ intersection() {
     }
     translate([-500, -500, -500]) cube([1000, 1000, 500 + cut_z]);
 }
-echo(str("entry: floor low edge top z ", Z_LOW, " at y ", Y_EDGE, ", far end z ", Z_LOW + FLOOR_RUN * sin(FLOOR_ANG),
-         " at y ", Y_EDGE - FLOOR_RUN * cos(FLOOR_ANG), "; landing top at the keeper z ", LAND_Z0, "; drop (ball centre) ",
-         Z_LOW + BALL / 2 - (LAND_Z0 + BALL / 2)));
+echo(str("entry v2: right floor top z ", Z_Q, " at the crossing (KP08 top with M down ", KP_L - STROKE / 2, ", M up ", KP_L + STROKE / 2,
+         "); crossing gap +-", GAP_X, "; landings z ", LAND_Z0, " at the keeper; drop from the floor ", Z_Q - LAND_Z0, " (ball centre)"));
 echo(str("KP08 bore z ", BORE[2], " (", BORE[2] - STROKE / 2, " .. ", BORE[2] + STROKE / 2, " over the stroke), shaft sweeps z ",
          BORE[2] - STROKE / 2 - 4, " .. ", BORE[2] + STROKE / 2 + 4, "; SK8 centre at x ", SK8_C[0], " y ", SK8_C[1],
          "; KP08 reaches y ", FACE + KP_SIDE * (SP + KP_H), " (spacers ", SP, ")", "; F keeper slot ", FK_SLOT_W, " wide up to z ", FK_SLOT_TOP, "; M keeper entry holes at z 15 (", 15 - STROKE / 2, " with M lowest)"));
