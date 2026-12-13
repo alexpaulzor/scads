@@ -1,83 +1,104 @@
-// The bottom of the lift rig as Claude understands it (2026-12-13), to plan the entry around. Every dimension marked
-// "CHECK" is a guess: correct it and re-render. Rig frame (it hangs turned 45 deg to the swing; that's ignored here):
-//   x across the rig (lanes at x = +-20), y through the layers (-y = M's keeper side, where the entry goes), z up from
-//   the bottom of the cross beam.
-// Names as Alex uses them now: F = the two 1 m side beams (fixed to the rig, standing on the cross beam);
-// M = the sliding centre spine (its double keeper with the centre-spine holes is on its -y face).
-// Layers (from the section confirmed for pendulum_bottom.py, names swapped to today's):
-//   M keeper  (71.8 wide)  on M's -y face          y -12.63 .. -10
-//   F sieves  (46 wide)    on F's -y faces         y  -2.63 ..   0    holes at x +-20
-//   M sieve   (71.8 wide)  on M's +y face          y  10    ..  12.63 holes at x +-20
-//   F keeper  (100 wide)   on F's +y faces         y  20    ..  22.63
+// The bottom of the lift rig (2026-12-13, v2), to plan the entry around. Guesses are marked CHECK.
+// Rig frame (the rig hangs turned 45 deg to the swing; the pendulum itself is not drawn):
+//   x across (lanes at x = +-20), y through the layers (-y = M's keeper side), z up, z = 0 at M's BOTTOM AT MID-STROKE.
+// Names: F = the two 1 m side beams (fixed to the rig); M = the sliding centre spine.
+// Layers (section confirmed for pendulum_bottom.py, today's names):
+//   M keeper (71.8)  on M's -y face  y -12.63 .. -10      F sieves (46)  on F's -y faces  y -2.63 .. 0   holes at x +-20
+//   M sieve (71.8)   on M's +y face  y  10 .. 12.63       F keeper (100) on F's +y faces  y 20 .. 22.63
+// M's bottom: a new CENTRE KEEPER section (one hole pair, the rest solid) with a KP08 bolted through it into M's -y
+// slot, its base turned so both bolts go into M, the bottoms of M, the keeper section and the KP08 flush. The KP08's
+// bearing is swivelled so its 8 mm shaft runs parallel to the pendulum axis (45 deg in this frame), out toward -x -y,
+// to the SK8 at the foot of the centre lift link (the static drive link).
+// Sieve phasing (M hole k at F hole k + 15 + s): the ball loads into M's lowest hole (z 15 at mid-stroke) when M is
+// lowest, rides up 34 and hops into F's hole at z 30, so F's sieve needs no hole below 30.
 //
-//   python3 marbles/clock/rig_bottom_render.py     -> marbles/views/rig_bottom.png (3 views)
+//   python3 marbles/clock/rig_bottom_render.py     -> marbles/views/rig_bottom.png
 
 s = 0;                      // M's position in its stroke, -17 .. +17 (0 = mid)
-show_keeper_m = true;       // false: hide M's keeper to see the sieves and balls behind it
+show_keeper_m = true;       // false: hide M's keeper (and centre section) to see behind it
+show_sweep = true;          // ghosts of the KP08 / shaft / SK8 / link over M's stroke and the swing
+cut_z = 1e3;                // draw only below this z (for a plan view)
 
-T = 2.63; BALL = 19.05; HOLE = 21.2; PITCH = 30;
-SHOW_H = 260;               // how much of the rig to draw (z)
+T = 2.63; BALL = 19.05; HOLE = 21.2; PITCH = 30; STROKE = 34;
+SHOW_H = 230;
+LINK_TILT = 16.52;          // the link turns this much either way vs the rig over the swing (380 / 380, 1055 SK8s, +-300)
 
-// ---- the cross beam F stands on (CHECK: length, which way it runs, where it sits in y)
-XB_L = 200;                 // "20 cm or so"
-XB_Y = 10;                  // its centreline in y (under F's beams, y 0..20)
-// ---- the rig's pivot pillow blocks on top of the cross beam (CHECK: x positions, how they're turned)
-PIV_X = [-80, 80];
-PIV_ROT = 45;               // bearing / shaft direction, degrees about z from +x (the pendulum axis, 45 deg to the rig)
-PIV_SHAFT = 70;             // 8 mm shaft length through each
-// ---- F (side beams)
-F_X = 40;                   // centres at x = +-40, y 0..20
-F_Z0 = 20;                  // standing on the cross beam
-// ---- M (spine) and its stroke
-M_Z0 = 45;                  // M's bottom end at mid-stroke (CHECK)
-STROKE = 34;
-// ---- the pillow block at M's bottom, on its keeper (-y) face (CHECK: height, which way the shaft points, its length)
-MKP_Z = M_Z0 + 15;          // bore centre, at mid-stroke
-MKP_ROT = 45;               // the bearing turned in its housing: shaft direction, degrees about z from +x
-MKP_SHAFT_IN = 10;          // shaft sticking out on the +x side of the bearing... (along its own axis)
-MKP_SHAFT_OUT = 50;         // ...and on the -x side
-// ---- sieve holes (CHECK: heights)
-F_HOLE0 = 60;               // F sieves' lowest hole centre
-M_HOLE0 = F_HOLE0 + 15;     // M sieve's lowest hole centre at mid-stroke (half a pitch up)
-M_KEEP_Z0 = M_Z0;           // M keeper's bottom edge (moves with M)
+// ---- cross beam that F stands on (CHECK)
+XB_L = 200;
+XB_Y = 10;                  // its centreline (y); 20 puts its -y face at y 10, so M can pass below its top
+XB_TOP = -22;               // its top (F stands on it); M's bottom reaches -17
+// ---- F
+F_X = 40;
+F_HOLE0 = 30;               // F sieves' lowest hole (see phasing above)
+// ---- M's bottom hardware
+CK_L = 90;                  // centre keeper section length (3 positions; the plain M keeper continues above it)
+KP_L = 55; KP_J = 42; KP_A = 13; KP_H = 29; KP_H1 = 15; KP_BASE = 5;   // KP08: length, bolt spacing, width, height, bore height, base
+SHAFT_ROT = 225;            // shaft direction out of the bearing, degrees about z from +x (toward -x -y)
+SHAFT_OUT = 55;             // from the bore centre to its outer end (CHECK)
+SHAFT_IN = 8;
+SK8_D = 40;                 // SK8 centre along the shaft from the bore centre (CHECK)
+LINK_SIDE = -1;              // which side of the shaft the link's SK8 base faces (+1 / -1) (CHECK)
+LINK_H = 160;               // how much of the link to draw
 
-module ext(len) difference() {                                    // 2020 along +z, from z 0
+module ext(len) difference() {
     translate([-10, -10, 0]) cube([20, 20, len]);
     for (r = [0, 90, 180, 270]) rotate([0, 0, r]) translate([7, -3, -1]) cube([4, 6, len + 2]);
 }
-module plate_xz(x0, x1, y0, z0, z1, holes = [], col = "tan", a = 1)
+module plate_xz(x0, x1, y0, z0, z1, holes = [], m5 = [], col = "tan", a = 1)
     color(col, a) difference() {
         translate([x0, y0, z0]) cube([x1 - x0, T, z1 - z0]);
         for (h = holes) translate([h[0], y0 - 1, h[1]]) rotate([-90, 0, 0]) cylinder(d = HOLE, h = T + 2, $fn = 48);
+        for (h = m5) translate([h[0], y0 - 1, h[1]]) rotate([-90, 0, 0]) cylinder(d = 5, h = T + 2, $fn = 16);
     }
-// KP08: base on a face, bore 15 off it. Drawn with its base on the plane y = 0 facing -y, bore along x, then placed.
-module kp08(shaft_rot = 0, sin_ = 10, sout = 50) {
+BORE = [0, -10 - T - KP_H1, KP_L / 2];          // KP08 bore centre (M at mid-stroke), M-relative
+SDIR = [cos(SHAFT_ROT), sin(SHAFT_ROT), 0];
+SK8_C = BORE + SK8_D * SDIR;
+LPERP = LINK_SIDE * [-SDIR[1], SDIR[0], 0];     // horizontal, square to the shaft: where the link sits beside the SK8
+// KP08 on M's -y face over the centre keeper: base 55 along z (both bolts into M), bore along x 15 off the base
+module kp08() {
     color("#555") difference() {
-        union() { translate([-27.5, -5, -7]) cube([55, 5, 14]); translate([0, -15, 0]) rotate([0, 90, 0]) cylinder(d = 26, h = 13, center = true, $fn = 32); }
-        translate([0, -15, 0]) rotate([0, 90, 0]) cylinder(d = 9, h = 20, center = true, $fn = 16);
-        for (x = [-21, 21]) translate([x, 1, 0]) rotate([90, 0, 0]) cylinder(d = 5, h = 8, $fn = 12);
+        union() {
+            translate([-KP_A / 2, -10 - T - KP_BASE, 0]) cube([KP_A, KP_BASE, KP_L]);
+            translate(BORE) rotate([0, 90, 0]) cylinder(d = 2 * (KP_H - KP_H1), h = KP_A, center = true, $fn = 32);
+            translate([-KP_A / 2, BORE[1], BORE[2] - 10]) cube([KP_A, KP_H1 - KP_BASE + 0.1 + 0, 20]);
+        }
+        translate(BORE) rotate([0, 90, 0]) cylinder(d = 9, h = 20, center = true, $fn = 16);
     }
-    color("silver") translate([0, -15, 0]) rotate([0, 0, shaft_rot]) translate([-sout, 0, 0]) rotate([0, 90, 0]) cylinder(d = 8, h = sin_ + sout, $fn = 16);
 }
+module shaft() color("silver") translate(BORE) rotate([0, 0, SHAFT_ROT]) translate([-SHAFT_IN, 0, 0]) rotate([0, 90, 0]) cylinder(d = 8, h = SHAFT_IN + SHAFT_OUT, $fn = 16);
+// SK8 clamping the shaft; its base on the link's face; the link (2020) beside it, turned by tilt (deg) in the swing plane
+module sk8_link(tilt = 0) translate(SK8_C) rotate([0, 0, SHAFT_ROT]) rotate([-LINK_SIDE * tilt, 0, 0]) {
+    color("#ccc") translate([-7, -21, -12.8]) rotate([0, 0, 0]) translate([0, 0, 0]) cube([14, 42, 32.8]) ;
+    color("#2f6690") translate([0, LINK_SIDE * 30, 0]) ext(LINK_H);
+}
+module m_hardware(tilt = 0) { kp08(); shaft(); sk8_link(tilt); }
 
-// cross beam + pivot blocks
-color("#222") translate([-XB_L / 2, XB_Y, 10]) rotate([0, 90, 0]) ext(XB_L);
-for (x = PIV_X) translate([x, XB_Y, 20]) rotate([0, 0, 0]) {
-    color("#555") translate([-6.5, -27.5, 0]) cube([13, 55, 28]);
-    color("silver") translate([0, 0, 15]) rotate([0, 0, PIV_ROT]) rotate([0, 90, 0]) translate([0, 0, -PIV_SHAFT / 2]) cylinder(d = 8, h = PIV_SHAFT, $fn = 16);
+intersection() {
+    union() {
+        // cross beam
+        color("#222") translate([-XB_L / 2, XB_Y, XB_TOP - 10]) rotate([0, 90, 0]) ext(XB_L);
+        // F
+        for (sx = [-1, 1]) color("#bbb") translate([sx * F_X, 10, XB_TOP]) ext(SHOW_H - XB_TOP);
+        for (sx = [-1, 1]) plate_xz(sx > 0 ? 4 : -50, sx > 0 ? 50 : -4, -T, XB_TOP, SHOW_H,
+                                    [for (k = [0 : 6]) [sx * 20, F_HOLE0 + PITCH * k]], [], "wheat");
+        plate_xz(-50, 50, 20, XB_TOP, SHOW_H, [], [], "LightCyan", 0.35);
+        // M, moving by s
+        translate([0, 0, s]) {
+            color("#ddd") ext(SHOW_H);
+            plate_xz(-35.9, 35.9, 10, 0, SHOW_H, [for (k = [0 : 6], x = [-20, 20]) [x, 15 + PITCH * k]], [], "tan");
+            if (show_keeper_m) {
+                plate_xz(-35.9, 35.9, -10 - T, 0, CK_L, [[-20, 15], [20, 15]], [[0, (KP_L - KP_J) / 2], [0, (KP_L + KP_J) / 2]], "peru");
+                plate_xz(-35.9, 35.9, -10 - T, CK_L, SHOW_H, [], [], "burlywood", 0.9);
+            }
+            m_hardware(0);
+        }
+        // the column: balls in F's holes; the loaded ball in M's lowest hole
+        for (x = [-20, 20], k = [0 : 5]) color("LightSteelBlue") translate([x, 5, F_HOLE0 + PITCH * k]) sphere(d = BALL, $fn = 24);
+        for (x = [-20, 20]) color("SteelBlue") translate([x, 5, 15 + s]) sphere(d = BALL, $fn = 24);
+        if (show_sweep) for (ss = [-STROKE / 2, STROKE / 2], tl = [-LINK_TILT, LINK_TILT]) translate([0, 0, ss]) color("Crimson", 0.18) m_hardware(tl);
+    }
+    translate([-500, -500, -500]) cube([1000, 1000, 500 + cut_z]);
 }
-// F: side beams, their sieves (-y) and keeper (+y)
-for (sx = [-1, 1]) color("#bbb") translate([sx * F_X, 10, F_Z0]) ext(SHOW_H - F_Z0);
-for (sx = [-1, 1]) plate_xz(sx > 0 ? 4 : -50, sx > 0 ? 50 : -4, -T, F_Z0, SHOW_H,
-                            [for (k = [0 : 6]) [sx * 20, F_HOLE0 + PITCH * k]], "wheat");
-plate_xz(-50, 50, 20, F_Z0 + 30, SHOW_H, [], "LightCyan", 0.35);
-// M: spine, sieve (+y), keeper (-y), its pillow block, all moving by s
-translate([0, 0, s]) {
-    color("#ddd") translate([0, 0, M_Z0]) ext(SHOW_H - M_Z0);
-    plate_xz(-35.9, 35.9, 10, M_Z0, SHOW_H, [for (k = [0 : 6], x = [-20, 20]) [x, M_HOLE0 + PITCH * k]], "tan");
-    if (show_keeper_m) plate_xz(-35.9, 35.9, -10 - T, M_KEEP_Z0 + 30, SHOW_H, [], "burlywood", 0.9);
-    translate([0, -10 - (show_keeper_m ? 0 : 0), MKP_Z]) kp08(MKP_ROT, MKP_SHAFT_IN, MKP_SHAFT_OUT);
-}
-// balls in F's holes (the column), one at the bottom
-for (x = [-20, 20], k = [0 : 5]) color("LightSteelBlue") translate([x, 5, F_HOLE0 + PITCH * k]) sphere(d = BALL, $fn = 24);
-echo(str("M bottom at z ", M_Z0 + s, ", M pillow block bore at z ", MKP_Z + s, " (M at ", s, ")"));
+echo(str("KP08 bore z ", BORE[2], " (", BORE[2] - STROKE / 2, " .. ", BORE[2] + STROKE / 2, " over the stroke), shaft sweeps z ",
+         BORE[2] - STROKE / 2 - 4, " .. ", BORE[2] + STROKE / 2 + 4, "; SK8 centre at x ", SK8_C[0], " y ", SK8_C[1],
+         "; KP08 reaches y ", -10 - T - KP_H, "; M keeper entry holes at z 15 (", 15 - STROKE / 2, " with M lowest)"));

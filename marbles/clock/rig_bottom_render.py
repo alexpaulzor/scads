@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
-"""Three views of rig_bottom.scad side by side (M at mid-stroke; the keeper-side view with M's keeper hidden).
+"""Views of rig_bottom.scad side by side: M's keeper side, the same with the keeper hidden, and a plan from above cut
+at z 60 (all with the sweep ghosts of the KP08 / shaft / SK8 / link).
     python3 marbles/clock/rig_bottom_render.py   # -> marbles/views/rig_bottom.png"""
 import subprocess, tempfile
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SCAD = HERE / "rig_bottom.scad"
 OUT = HERE.parent / "views" / "rig_bottom.png"
-VIEWS = [("from the keeper side (-y), M's keeper on", "-330,-620,300,0,0,110", "true"),
-         ("same, M's keeper hidden", "-330,-620,300,0,0,110", "false"),
-         ("from F's keeper side (+y)", "330,620,300,0,0,110", "true")]
+VIEWS = [("M's keeper side (-y)", "-300,-520,230,0,-20,50", {"show_keeper_m": "true"}),
+         ("same, M's keeper hidden", "-300,-520,230,0,-20,50", {"show_keeper_m": "false"}),
+         ("plan from above, cut at z 60", "0,-25,420,0,-25,0", {"cut_z": "60"})]
 with tempfile.TemporaryDirectory() as d:
     tiles = []
-    for i, (lab, cam, keep) in enumerate(VIEWS):
+    for i, (lab, cam, defs) in enumerate(VIEWS):
         png = Path(d) / f"v{i}.png"
-        subprocess.run(["xvfb-run", "-a", "openscad", "-o", str(png), f"--camera={cam}", "--imgsize=800,900", "--projection=p",
-                        "--colorscheme=Tomorrow", "-D", f"show_keeper_m={keep}", str(SCAD)], check=True, capture_output=True)
+        args = sum((["-D", f"{k}={v}"] for k, v in defs.items()), [])
+        r = subprocess.run(["xvfb-run", "-a", "openscad", "-o", str(png), f"--camera={cam}", "--imgsize=800,900", "--projection=p",
+                            "--colorscheme=Tomorrow", *args, str(SCAD)], check=True, capture_output=True, text=True)
+        if i == 0:
+            print(*[l for l in (r.stderr + r.stdout).splitlines() if "ECHO" in l])
         lp = Path(d) / f"l{i}.png"
         subprocess.run(["convert", str(png), "-gravity", "north", "-pointsize", "26", "-annotate", "+0+14", lab, str(lp)], check=True)
         tiles.append(str(lp))
