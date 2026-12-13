@@ -44,6 +44,18 @@ SK8_D = 70;                 // SK8 centre along the shaft from the bore centre (
 LINK_SIDE = 1;               // which side of the shaft the link's SK8 base faces (+1 / -1) (CHECK)
 LINK_H = 160;               // how much of the link to draw
 
+// ---- ENTRY (v1, fixed to F): an elevated slanted floor above everything M carries, two drop pockets, two landings
+show_entry = true;
+YK = -10 - T;               // M keeper's outer face
+POCKET = 20;                // pocket depth in front of the keeper: the floor's low edge stops this far out
+Y_EDGE = YK - POCKET;
+FLOOR_ANG = 30;
+Z_LOW = KP_L + STROKE / 2 + 3 + T / cos(FLOOR_ANG) + 0.4;   // floor top at its low edge: its underside clears the KP08 top at M highest by 3
+FLOOR_RUN = 30;             // floor / beams along the slope (the left beam must stay clear of the link's swing)
+LANE_IN = 10; LANE_OUT = 30.2;   // lane walls (|x|): 20.2 wide, centred on the holes at +-20; inner walls clear the KP08 (6.5) by 0.87
+WALL_IN_Y = YK - 13.4;      // the inner pocket walls stop here (clear of the shaft)
+LAND_ANG = 10;              // landings tilt this much down toward the keeper
+LAND_Z0 = 15 - STROKE / 2 - BALL / 2;   // landing top at the keeper: a ball on it is centred on the hole with M lowest
 module ext(len) difference() {
     translate([-10, -10, 0]) cube([20, 20, len]);
     for (r = [0, 90, 180, 270]) rotate([0, 0, r]) translate([7, -3, -1]) cube([4, 6, len + 2]);
@@ -81,8 +93,29 @@ module sk8_link(tilt = 0) translate(SK8_C) rotate([0, 0, SHAFT_ROT]) rotate([-LI
 }
 module m_hardware(tilt = 0) { kp08(); shaft(); sk8_link(tilt); }
 
+module entry() {
+    fz = function (y) Z_LOW + (Y_EDGE - y) * tan(FLOOR_ANG);       // floor top
+    ye = Y_EDGE - FLOOR_RUN * cos(FLOOR_ANG);
+    // floor plate (under the beams) and the beams + centre divider on it, all along the slope
+    for (spec = [[-50, 50, -T, "sandybrown"], [-50, -30, 20, "#222"], [30, 50, 20, "#222"], [-LANE_IN, LANE_IN, 20, "#444"]])
+        color(spec[3]) translate([spec[0], Y_EDGE, Z_LOW]) rotate([-FLOOR_ANG, 0, 0]) translate([0, -FLOOR_RUN, min(0, spec[2])])
+            cube([spec[1] - spec[0], FLOOR_RUN, abs(spec[2])]);
+    for (sx = [-1, 1]) {
+        // pocket walls (fixed to F via the floor): outer full depth, inner short of the shaft
+        color("wheat") translate([sx > 0 ? LANE_OUT : -LANE_OUT - T, Y_EDGE, LAND_Z0 - 4]) cube([T, YK - 1 - Y_EDGE, Z_LOW - 3 - LAND_Z0 + 4]);
+        color("wheat") translate([sx > 0 ? LANE_IN - T : -LANE_IN, WALL_IN_Y, LAND_Z0 - 4]) cube([T, YK - 1 - WALL_IN_Y, Z_LOW - 3 - LAND_Z0 + 4]);
+        // landing, tilted down toward the keeper
+        color("peru") translate([sx > 0 ? LANE_IN : -LANE_OUT, YK - 1, LAND_Z0]) rotate([-LAND_ANG, 0, 0]) translate([0, -POCKET + 1, -T])
+            cube([LANE_OUT - LANE_IN, POCKET - 1, T]);
+        // a ball on the floor's edge and one on the landing
+        color("LightSteelBlue") translate([sx * 20, Y_EDGE - 6, Z_LOW + BALL / 2 + 2]) sphere(d = BALL, $fn = 24);
+        color("SteelBlue") translate([sx * 20, YK - 1 - BALL / 2, LAND_Z0 + BALL / 2 + 0.3]) sphere(d = BALL, $fn = 24);
+    }
+}
+
 intersection() {
     union() {
+        if (show_entry) entry();
         // cross beam
         color("#222") translate([-XB_L / 2, XB_Y, XB_TOP - 10]) rotate([0, 90, 0]) ext(XB_L);
         // F
@@ -113,6 +146,9 @@ intersection() {
     }
     translate([-500, -500, -500]) cube([1000, 1000, 500 + cut_z]);
 }
+echo(str("entry: floor low edge top z ", Z_LOW, " at y ", Y_EDGE, ", far end z ", Z_LOW + FLOOR_RUN * sin(FLOOR_ANG),
+         " at y ", Y_EDGE - FLOOR_RUN * cos(FLOOR_ANG), "; landing top at the keeper z ", LAND_Z0, "; drop (ball centre) ",
+         Z_LOW + BALL / 2 - (LAND_Z0 + BALL / 2)));
 echo(str("KP08 bore z ", BORE[2], " (", BORE[2] - STROKE / 2, " .. ", BORE[2] + STROKE / 2, " over the stroke), shaft sweeps z ",
          BORE[2] - STROKE / 2 - 4, " .. ", BORE[2] + STROKE / 2 + 4, "; SK8 centre at x ", SK8_C[0], " y ", SK8_C[1],
          "; KP08 reaches y ", FACE + KP_SIDE * (SP + KP_H), " (spacers ", SP, ")", "; F keeper slot ", FK_SLOT_W, " wide up to z ", FK_SLOT_TOP, "; M keeper entry holes at z 15 (", 15 - STROKE / 2, " with M lowest)"));
