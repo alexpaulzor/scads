@@ -16,6 +16,9 @@ VIEWS = [("entry v2, from the keeper side, M down", "-330,-560,330,0,-40,30", {"
          ("same, M up (KP08 closes the crossing)", "-330,-560,330,0,-40,30", {"s": "17", "show_sweep": "false"}),
          ("plan from above, cut at z 70, M down", "-10,-45,470,-10,-45,0", {"cut_z": "70", "s": "-17"}),
          ("right rail end-on: floor overhang props it off the side plate", "30,-330,40,30,-60,30", {"s": "-17", "show_sweep": "false"})]
+LEGEND = [("#2a9d8f", "2020"), ("#e76f51", "1515"), ("#e9c46a", "side plates"), ("#8ab17d", "back walls"),
+          ("#b5838d", "floor"), ("#6d597a", "L brackets"), ("#264653", "M5"), ("#c9a227", "M5 T-nut"),
+          ("#9aa5b1", "M3"), ("#ffd166", "M3 T-nut")]
 def render(views, out):
   with tempfile.TemporaryDirectory() as d:
     tiles = []
@@ -29,7 +32,17 @@ def render(views, out):
         lp = Path(d) / f"l{i}.png"
         subprocess.run(["convert", str(png), "-gravity", "north", "-pointsize", "26", "-annotate", "+0+14", lab, str(lp)], check=True)
         tiles.append(str(lp))
-    subprocess.run(["convert", *tiles, "+append", str(out)], check=True)
+    row = Path(d) / "row.png"
+    subprocess.run(["convert", *tiles, "+append", str(row)], check=True)
+    # legend strip: one swatch per part type (colours as in rig_bottom.scad)
+    leg = ["-size", "2400x60", "xc:#f8f8f8", "-pointsize", "24"]
+    x = 30
+    for col, lab in LEGEND:
+        leg += ["-fill", col, "-draw", f"rectangle {x},16 {x + 28},44", "-fill", "black", "-annotate", f"+{x + 36}+40", lab]
+        x += 70 + 13 * len(lab)
+    lp = Path(d) / "legend.png"
+    subprocess.run(["convert", *leg, str(lp)], check=True)
+    subprocess.run(["convert", str(row), str(lp), "-gravity", "west", "-background", "#f8f8f8", "-append", str(out)], check=True)
   print(out)
 render(VIEWS, OUT)
 render(VIEWS_X, OUT_X)

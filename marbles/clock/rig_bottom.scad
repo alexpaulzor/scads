@@ -141,6 +141,9 @@ module sk8_link(tilt = 0) translate(SK8_C) rotate([0, 0, SHAFT_ROT]) rotate([-LI
 }
 module m_hardware(tilt = 0) { kp08(); shaft(); sk8_link(tilt); }
 
+// ---- part-type colours (legend in the renders)
+C_2020 = "#2a9d8f";  C_1515 = "#e76f51";  C_SIDE = "#e9c46a";  C_BACK = "#8ab17d";  C_FLOOR = "#b5838d";
+C_BRKT = "#6d597a";  C_M5 = "#264653";    C_M3 = "#9aa5b1";    C_NUT5 = "#c9a227"; C_NUT3 = "#ffd166";
 // ---- extrusions
 module ext15(len) difference() {
     translate([-7.5, -7.5, 0]) cube([15, 15, len]);
@@ -154,11 +157,11 @@ module orient(P, n, sl) multmatrix([[cross(sl, n)[0], sl[0], n[0], P[0]], [cross
                                     [cross(sl, n)[2], sl[2], n[2], P[2]], [0, 0, 0, 1]]) children();
 module fst(P, n, sl, Ep = [0, 0, 0], Eb = [0, 0, 0], m = 3, L = 8, tp = T, nut = true) {
     hd = m == 5 ? [9.5, 2.75] : [5.7, 1.65];
-    translate(explode * (Ep + 25 * n)) orient(P, n, sl) color("#8a8f99") {
+    translate(explode * (Ep + 25 * n)) orient(P, n, sl) color(m == 5 ? C_M5 : C_M3) {
         translate([0, 0, tp]) cylinder(d = hd[0], h = hd[1], $fn = 20);
         translate([0, 0, tp - L]) cylinder(d = m, h = L, $fn = 12);
     }
-    if (nut) translate(explode * (Eb + 9 * n)) orient(P, n, sl) color("#c9a227")
+    if (nut) translate(explode * (Eb + 9 * n)) orient(P, n, sl) color(m == 5 ? C_NUT5 : C_NUT3)
         if (m == 5) translate([-3, -5, -4.5]) cube([6, 10, 3.5]); else translate([-2, -3.5, -3.2]) cube([4, 7, 2.5]);
     if (explode > 0) color("#d62828") {
         A = P + explode * (Ep + 25 * n) + (tp - L) * n;
@@ -170,7 +173,7 @@ module fst(P, n, sl, Ep = [0, 0, 0], Eb = [0, 0, 0], m = 3, L = 8, tp = T, nut =
 // a screw in a beam's END thread with its head captured in another beam's slot: P on the slotted beam's face, n into
 // the threaded beam; Et: the threaded beam's explode vector
 module fst_slot(P, n, sl, Et = [0, 0, 0], Eh = [0, 0, 0]) {
-    translate(explode * Et) orient(P, n, sl) color("#8a8f99") {
+    translate(explode * Et) orient(P, n, sl) color(C_M3) {
         translate([0, 0, -3.5]) cylinder(d = 5.7, h = 1.65, $fn = 20);
         translate([0, 0, -2]) cylinder(d = 3, h = 10, $fn = 12);
     }
@@ -185,7 +188,7 @@ module dashed(a, b, dash = 2.5, gap = 2, d = 0.7) {
 }
 // L bracket (1515): corner at the origin, one leg up +z on the plane x = 0..-3... drawn as two 15-wide legs:
 // leg A along -x (lies on z -3..0), leg B along -z (lies on x -3..0)... both in the frame given
-module lbracket() color("#7d8597") difference() {
+module lbracket() color(C_BRKT) difference() {
     union() { translate([-17, -7.5, -3]) cube([17, 15, 3]); translate([-3, -7.5, -17]) cube([3, 15, 17]); }
     translate([-10, 0, -4]) cylinder(d = 3.4, h = 5, $fn = 12);
     translate([-4, 0, -10]) rotate([0, 90, 0]) cylinder(d = 3.4, h = 5, $fn = 12);
@@ -242,17 +245,17 @@ module entry() {
     EGF = [-25, 0, 85]; EFF = [0, -30, 85]; ELB = [0, 0, -45]; EBR = [0, 0, -80]; ESK = 25;
     // ===== RIGHT: floor, rail and fence beams (rail frame, rolled with the floor)
     SF() RF() {
-        ex(ERAIL) color("#333") translate([-7.5, -R2_Y0, 7.5]) rotate([90, 0, 0]) ext15(R2_L);
+        ex(ERAIL) color(C_1515) translate([-7.5, -R2_Y0, 7.5]) rotate([90, 0, 0]) ext15(R2_L);
         // floor: flat on the rail, overhanging its outer face by R2_OV; open over the right pocket; slots across
         // over the rail's top slot; holes for the M3s up into the fence beams
-        ex(EFL) color("sandybrown") floor_rf();
+        ex(EFL) color(C_FLOOR) floor_rf();
         for (yy = FLOOR_SLOTS_Y) fst([-7.5, yy, RH], [0, 0, 1], [0, 1, 0], EFL, ERAIL);
         // far fence: 1515 x 50 across the floor's far end, end-screwed through the side plate
-        ex(EFF) color("#333") translate([R2_OV, FF_Y0 + 7.5, RH + T + 7.5]) rotate([0, -90, 0]) ext15(FB_L);
+        ex(EFF) color(C_1515) translate([R2_OV, FF_Y0 + 7.5, RH + T + 7.5]) rotate([0, -90, 0]) ext15(FB_L);
         fst([R2_OV, FF_Y0 + 7.5, RH + T + 7.5], [1, 0, 0], [0, 1, 0], ER, EFF, nut = false);
         // gap fence: 1515 x 50 along the gap edge beyond the crossing window; its far end screwed (head in the far
         // fence's slot), plus M3s up through the floor
-        ex(EGF) color("#333") translate([GF_X0 + 7.5, FF_Y0 + 15, RH + T + 7.5]) rotate([-90, 0, 0]) ext15(FB_L);
+        ex(EGF) color(C_1515) translate([GF_X0 + 7.5, FF_Y0 + 15, RH + T + 7.5]) rotate([-90, 0, 0]) ext15(FB_L);
         fst_slot([GF_X0 + 7.5, FF_Y0 + 15, RH + T + 7.5], [0, 1, 0], [1, 0, 0], EGF, EFF);
         for (yy = [FF_Y0 + 15 + 12, FF_Y0 + 15 + FB_L - 12]) fst([GF_X0 + 7.5, yy, RH + T], [0, 0, -1], [0, 1, 0], EFL, EGF, tp = T);
         for (xx = [R2_XL + 10, R2_XL + 35]) fst([xx, FF_Y0 + 7.5, RH + T], [0, 0, -1], [1, 0, 0], EFL, EFF, tp = T);
@@ -261,24 +264,24 @@ module entry() {
     SF() for (yy = [R2_PIV[1], R2_PIV[1] - (R2_L - 20)]) fst([50, yy, R2_PIV[2]], [1, 0, 0], [0, 1, 0], ER, ERAIL);
     // right side plate on F's +x outer face: M5 x 2 into F's slot (y 10), x 2 into the post; M3 pivot + arc slot into
     // the rail; M3 into the far fence's end
-    ex(ER) color("BurlyWood") side_plate_r();
+    ex(ER) color(C_SIDE) side_plate_r();
     for (yy = [10, YP0 - 10], z = [SP_Z0 + 10, RP_Z1 - 10]) fst([50, yy, z], [1, 0, 0], [0, 0, 1], ER, m = 5);
     // right post (2020 x 100)
-    color("#222") translate([30, YP0 - 20, RP_Z0]) cube([20, 20, 100]);
+    color(C_2020) translate([30, YP0 - 20, RP_Z0]) cube([20, 20, 100]);
     // right back wall: M5 x 2 into the post's back face; its bottom edge on the landing beam
-    ex(EB) color("wheat") back_wall_r();
+    ex(EB) color(C_BACK) back_wall_r();
     for (z = [BW_Z0 + 10, RP_Z1 - 10]) fst([40, YP0 - 20, z], [0, -1, 0], [0, 0, 1], EB, m = 5);
     // ===== LEFT: side plate, post (2020 x 100), back wall
-    color("#222") translate([-50, YP0 - 20, POST_Z0]) cube([20, 20, POST_Z1 - POST_Z0]);
-    ex(EL) color("BurlyWood") side_plate_l();
+    color(C_2020) translate([-50, YP0 - 20, POST_Z0]) cube([20, 20, POST_Z1 - POST_Z0]);
+    ex(EL) color(C_SIDE) side_plate_l();
     for (yy = [10, YP0 - 10], z = [SP_Z0 + 10, POST_Z1 - 10]) fst([-50, yy, z], [-1, 0, 0], [0, 0, 1], EL, m = 5);
     // left back wall: M5 x 2 into the post's back face; open notch at its inner end where the shaft sweeps
-    ex(EB) color("wheat") back_wall_l();
+    ex(EB) color(C_BACK) back_wall_l();
     for (z = [BW_Z0 + 10, POST_Z1 - 10]) fst([-40, YP0 - 20, z], [0, -1, 0], [0, 0, 1], EB, m = 5);
     // ===== BOTH: landing beams, their L brackets to the posts, the inner skirts
     for (sx = [-1, 1]) LF() {
         xc = sx * (LB_X0 + 7.5);
-        ex(ELB) color("#333") translate([xc, 0, -7.5]) rotate([90, 0, 0]) ext15(LB_L);
+        ex(ELB) color(C_1515) translate([xc, 0, -7.5]) rotate([90, 0, 0]) ext15(LB_L);
         // L bracket: one leg up the post's inner face (x = +-30), one under the beam
         ex(EBR) translate([sx * 30, LBR_Y, -15]) mirror([sx < 0 ? 1 : 0, 0, 0]) lbracket();
         fst([sx * 30, LBR_Y, -15 - 10], [-sx, 0, 0], [0, 0, 1], EBR, [0, 0, 0], m = 3, tp = 3);
