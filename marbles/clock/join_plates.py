@@ -91,6 +91,8 @@ LANE_X = 8.56                      # entry-end post rows, each side of the centr
                                    # sits at 19.5 from the centre, one touching a post at 20.6, one on the beam at 20.475
 
 
+NOTCH_R = 8.0                      # floor: half-circle notch in the low edge at each lane centre: the ball sits on its two edges,
+                                   # centred on the lane (and the hole), 9.525 - sqrt(9.525^2 - 8^2) = 4.35 lower than on the flat
 EDGE_SLOT = (-5.0, 15.0)          # floor: the low edge's bolts into the cross beam: open slots from the edge, so the floor can stand off it
 
 
@@ -105,12 +107,14 @@ def entry_floor(length=120.0, gap=60.0, rows_from=20.0, rows_to=60.0, centre_fro
     g = box(0, 0, w, length)
     side = [(u, 30.0 + PITCH * i) for u in (HALF, w - HALF) for i in range(int((length - HALF - 30.0) // PITCH) + 1)]
     ends = [(HALF + PITCH * i, length - HALF) for i in range(int((w - HALF) // PITCH) + 1) if abs(HALF + PITCH * i - w / 2) > 1]
-    low = [HALF + PITCH * i for i in range(int((w - HALF) // PITCH) + 1)]                          # slots at the low edge, centre too
+    lanes = (w / 2 - 20.0, w / 2 + 20.0)
+    low = [u for u in (HALF + PITCH * i for i in range(int((w - HALF) // PITCH) + 1)) if min(abs(u - l) for l in lanes) > 1]   # not in the lanes
     rows = [(w / 2 + sx * LANE_X, d) for sx in (-1, 1) for d in [rows_from + 10.0 * i for i in range(int((rows_to - rows_from) // 10.0) + 1)]]
     stem = [(w / 2, centre_from + 10.0 * i) for i in range(20) if centre_from + 10.0 * i <= length - 15.0]   # every 10, half a pitch off the post columns
     pts = sorted(set(side + ends + rows + stem))
     slots = [LineString([(u, EDGE_SLOT[0]), (u, EDGE_SLOT[1])]).buffer(M5 / 2, 24) for u in low]
-    return rounded(g).difference(unary_union([holes(pts)] + slots)), side + ends, rows, stem
+    notches = [Point(l, 0.0).buffer(NOTCH_R, 128) for l in lanes]
+    return rounded(g).difference(unary_union([holes(pts)] + slots + notches)), side + ends, rows, stem
 
 
 def main():
@@ -130,7 +134,7 @@ def main():
         print(f"angle plate, pivot {ps:.2f} from beam A's centreline: beam B's end comes within {b_end_clearance(ps):.2f} of it "
               f"(A's face is at 10; the entry needs {10 + 2.63 + 20:.2f} for the keeper + cross floor)")
     _, side, rows, stem = entry_floor()
-    print(f"entry floor: low edge: open slots from the edge to d {EDGE_SLOT[1]} at u 10/30/50/70/90; holes 10 in along the sides (from d 30) and the far end; "
+    print(f"entry floor: low edge: open slots from the edge to d {EDGE_SLOT[1]} at u 10/50/90, half-circle notches r {NOTCH_R} at the lanes (u 30/70); holes 10 in along the sides (from d 30) and the far end; "
           f"post rows at +-{LANE_X} from the centre, d {[r[1] for r in rows[:len(rows) // 2]]}; centre column (checkerboard, every 10) d {[p[1] for p in stem]}")
     print(f"entry plate: holes in a 2 x 3 grid: s 0 and {XB_S} from F's centreline, t {[p[1] for p in angle_plate(entry_ps)[1]]}")
     order = [files["angle_join_entry"]] * 2 + [files["entry_floor"]] + [files["angle_join"]] * 2 + [files["L_3"]] * 2
