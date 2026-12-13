@@ -56,11 +56,13 @@ POCKET = 20;                // pocket depth (y) in front of the keeper
 Z_Q = KP_L - STROKE / 2 + 0.5;   // right floor top at the crossing: level with the KP08's top when M is down (+0.5)
 Q_TILT_Y = 8; Q_TILT_X = 5; // right floor falls toward the keeper and toward the crossing
 Q_DEPTH = 50;               // right floor reaches this far out from the keeper
+FENCE_H = 30;               // gap / far fences stand this far above the right floor's top surface
+// right side plate (outer fence) top: FENCE_H above the floor's highest corner (outer far corner)
+SIDE_TOP = (50 - GAP_X) * sin(Q_TILT_X) + Q_DEPTH * sin(Q_TILT_Y) + FENCE_H;
 LAND_ANG = 10;
 LAND_Z0 = 15 - STROKE / 2 - BALL / 2;   // landing top at the keeper: a ball on it is centred on its hole with M lowest
 YP0 = YK - 1;               // the left post's front face (1 off the moving keeper); its back face 20 further out
 POST_Z0 = LAND_Z0 - 6; POST_Z1 = Z_Q + 25;   // the post's ends
-NOTCH_Z = BORE[2] + STROKE / 2 + 4 + 3;      // walls notched below this where the shaft sweeps (its top + 3)
 BW_NOTCH = 4;               // back wall: notch this far in from the KP08-side wall
 KW_NOTCH = 7;               // KP08-side wall: notch this far in from the back wall
 module ext(len) difference() {
@@ -76,6 +78,7 @@ module plate_xz(x0, x1, y0, z0, z1, holes = [], m5 = [], col = "tan", a = 1)
 FACE = KP_SIDE > 0 ? 10 + T : -10 - T;          // the face the KP08 base sits on (over the sieve or the keeper section)
 SP = KP_SIDE < 0 ? SPACER : 0;
 BORE = [0, FACE + KP_SIDE * (SP + KP_H1), KP_L / 2];   // KP08 bore centre (M at mid-stroke), M-relative
+NOTCH_Z = BORE[2] + STROKE / 2 + 4 + 3;      // walls notched below this where the shaft sweeps (its top + 3)
 FK_SLOT_TOP = KP_L + STROKE / 2 + 3;
 SDIR = [cos(SHAFT_ROT), sin(SHAFT_ROT), 0];
 SK8_C = BORE + SK8_D * SDIR;
@@ -103,15 +106,18 @@ module m_hardware(tilt = 0) { kp08(); shaft(); sk8_link(tilt); }
 module entry() {
     y0 = YK - 1;                                         // everything fixed stops 1 off the moving keeper
     // RIGHT floor (x GAP_X .. 50) with the drop hole over the right pocket and the gap side open at the keeper
-    color("sandybrown") translate([GAP_X, y0, Z_Q]) rotate([-Q_TILT_Y, 0, 0]) rotate([0, -Q_TILT_X, 0]) translate([0, -Q_DEPTH, -T]) difference() {
-        cube([50 - GAP_X, Q_DEPTH, T]);
-        translate([LANE_IN - GAP_X, Q_DEPTH - POCKET, -1]) cube([LANE_OUT - LANE_IN, POCKET + 1, T + 2]);
+    // ...in the floor's own (tilted) frame, with the gap-side and far fences standing FENCE_H above its top surface
+    translate([GAP_X, y0, Z_Q]) rotate([-Q_TILT_Y, 0, 0]) rotate([0, -Q_TILT_X, 0]) {
+        color("sandybrown") translate([0, -Q_DEPTH, -T]) difference() {
+            cube([50 - GAP_X, Q_DEPTH, T]);
+            translate([LANE_IN - GAP_X, Q_DEPTH - POCKET, -1]) cube([LANE_OUT - LANE_IN, POCKET + 1, T + 2]);
+        }
+        // fence along the gap beyond the crossing window, and the far fence (keep a second layer on)
+        color("wheat") translate([0, -Q_DEPTH, -T]) cube([T, Q_DEPTH - POCKET - 2, T + FENCE_H]);
+        color("wheat", 0.6) translate([0, -Q_DEPTH - T, -T]) cube([50 - GAP_X, T, T + FENCE_H]);
     }
-    // fence along the gap beyond the crossing window, and the far / outer fences (keep a second layer on)
-    color("wheat") translate([GAP_X, y0 - Q_DEPTH, Z_Q - 2]) cube([T, Q_DEPTH - POCKET - 2, 25]);
-    color("wheat", 0.6) translate([GAP_X, y0 - Q_DEPTH - T, Z_Q - 2]) cube([50 - GAP_X, T, 30]);
     // right side plate on F's +x outer face, and two short crossbeams under the floor, end-bolted through it
-    color("BurlyWood") translate([50, y0 - Q_DEPTH - 5, Z_Q - 45]) cube([T, Q_DEPTH + 5 - y0 + 20, 80]);
+    color("BurlyWood") translate([50, y0 - Q_DEPTH - 5, Z_Q - 45]) cube([T, Q_DEPTH + 5 - y0 + 20, 45 + SIDE_TOP]);
     for (yc = [y0 - POCKET - 14, y0 - Q_DEPTH + 10]) color("#222") translate([GAP_X + 0.5, yc - 10, Z_Q - T - 24]) cube([50 - GAP_X - 0.5, 20, 20]);
     // RIGHT pocket: outer, far and inner walls down to the landing
     color("wheat") translate([LANE_OUT, y0 - POCKET, LAND_Z0 - 4]) cube([T, POCKET, Z_Q - LAND_Z0 + 4]);
