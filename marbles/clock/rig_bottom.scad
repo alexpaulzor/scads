@@ -33,7 +33,10 @@ F_HOLE0 = 30;               // F sieves' lowest hole (see phasing above)
 // ---- M's bottom hardware
 CK_L = 90;                  // centre keeper section length (3 positions; the plain M keeper continues above it)
 KP_L = 55; KP_J = 42; KP_A = 13; KP_H = 29; KP_H1 = 15; KP_BASE = 5;   // KP08: length, bolt spacing, width, height, bore height, base
-SHAFT_ROT = 225;            // shaft direction out of the bearing, degrees about z from +x (toward -x -y)
+KP_SIDE = 1;                // +1: the KP08 on M's +y face (through M's sieve), shaft out toward +x +y past a slot in F's
+                            // keeper, M's keeper side left clear for the entry; -1: on M's keeper side (the old layout)
+SHAFT_ROT = KP_SIDE > 0 ? 45 : 225;   // shaft direction out of the bearing, degrees about z from +x
+FK_SLOT_W = KP_A + 4;       // F keeper's centre slot (for KP_SIDE +1): width, and up to the KP08's top at M highest + 3
 SHAFT_OUT = 55;             // from the bore centre to its outer end (CHECK)
 SHAFT_IN = 8;
 SK8_D = 40;                 // SK8 centre along the shaft from the bore centre (CHECK)
@@ -50,7 +53,9 @@ module plate_xz(x0, x1, y0, z0, z1, holes = [], m5 = [], col = "tan", a = 1)
         for (h = holes) translate([h[0], y0 - 1, h[1]]) rotate([-90, 0, 0]) cylinder(d = HOLE, h = T + 2, $fn = 48);
         for (h = m5) translate([h[0], y0 - 1, h[1]]) rotate([-90, 0, 0]) cylinder(d = 5, h = T + 2, $fn = 16);
     }
-BORE = [0, -10 - T - KP_H1, KP_L / 2];          // KP08 bore centre (M at mid-stroke), M-relative
+FACE = KP_SIDE > 0 ? 10 + T : -10 - T;          // the face the KP08 base sits on (over the sieve or the keeper section)
+BORE = [0, FACE + KP_SIDE * KP_H1, KP_L / 2];   // KP08 bore centre (M at mid-stroke), M-relative
+FK_SLOT_TOP = KP_L + STROKE / 2 + 3;
 SDIR = [cos(SHAFT_ROT), sin(SHAFT_ROT), 0];
 SK8_C = BORE + SK8_D * SDIR;
 LPERP = LINK_SIDE * [-SDIR[1], SDIR[0], 0];     // horizontal, square to the shaft: where the link sits beside the SK8
@@ -58,9 +63,9 @@ LPERP = LINK_SIDE * [-SDIR[1], SDIR[0], 0];     // horizontal, square to the sha
 module kp08() {
     color("#555") difference() {
         union() {
-            translate([-KP_A / 2, -10 - T - KP_BASE, 0]) cube([KP_A, KP_BASE, KP_L]);
+            translate([-KP_A / 2, KP_SIDE > 0 ? FACE : FACE - KP_BASE, 0]) cube([KP_A, KP_BASE, KP_L]);
             translate(BORE) rotate([0, 90, 0]) cylinder(d = 2 * (KP_H - KP_H1), h = KP_A, center = true, $fn = 32);
-            translate([-KP_A / 2, BORE[1], BORE[2] - 10]) cube([KP_A, KP_H1 - KP_BASE + 0.1 + 0, 20]);
+            translate([-KP_A / 2, KP_SIDE > 0 ? FACE + KP_BASE - 0.1 : BORE[1], BORE[2] - 10]) cube([KP_A, KP_H1 - KP_BASE + 0.1, 20]);
         }
         translate(BORE) rotate([0, 90, 0]) cylinder(d = 9, h = 20, center = true, $fn = 16);
     }
@@ -81,13 +86,18 @@ intersection() {
         for (sx = [-1, 1]) color("#bbb") translate([sx * F_X, 10, XB_TOP]) ext(SHOW_H - XB_TOP);
         for (sx = [-1, 1]) plate_xz(sx > 0 ? 4 : -50, sx > 0 ? 50 : -4, -T, XB_TOP, SHOW_H,
                                     [for (k = [0 : 6]) [sx * 20, F_HOLE0 + PITCH * k]], [], "wheat");
-        plate_xz(-50, 50, 20, XB_TOP, SHOW_H, [], [], "LightCyan", 0.35);
+        if (KP_SIDE > 0) color("LightCyan", 0.35) difference() {               // F keeper with the centre slot
+            translate([-50, 20, XB_TOP]) cube([100, T, SHOW_H - XB_TOP]);
+            translate([-FK_SLOT_W / 2, 19, XB_TOP - 1]) cube([FK_SLOT_W, T + 2, FK_SLOT_TOP - XB_TOP + 1]);
+        } else plate_xz(-50, 50, 20, XB_TOP, SHOW_H, [], [], "LightCyan", 0.35);
         // M, moving by s
         translate([0, 0, s]) {
             color("#ddd") ext(SHOW_H);
-            plate_xz(-35.9, 35.9, 10, 0, SHOW_H, [for (k = [0 : 6], x = [-20, 20]) [x, 15 + PITCH * k]], [], "tan");
+            plate_xz(-35.9, 35.9, 10, 0, SHOW_H, [for (k = [0 : 6], x = [-20, 20]) [x, 15 + PITCH * k]],
+                     KP_SIDE > 0 ? [[0, (KP_L - KP_J) / 2], [0, (KP_L + KP_J) / 2]] : [], "tan");
             if (show_keeper_m) {
-                plate_xz(-35.9, 35.9, -10 - T, 0, CK_L, [[-20, 15], [20, 15]], [[0, (KP_L - KP_J) / 2], [0, (KP_L + KP_J) / 2]], "peru");
+                plate_xz(-35.9, 35.9, -10 - T, 0, CK_L, [[-20, 15], [20, 15]],
+                         KP_SIDE > 0 ? [] : [[0, (KP_L - KP_J) / 2], [0, (KP_L + KP_J) / 2]], "peru");
                 plate_xz(-35.9, 35.9, -10 - T, CK_L, SHOW_H, [], [], "burlywood", 0.9);
             }
             m_hardware(0);
@@ -101,4 +111,4 @@ intersection() {
 }
 echo(str("KP08 bore z ", BORE[2], " (", BORE[2] - STROKE / 2, " .. ", BORE[2] + STROKE / 2, " over the stroke), shaft sweeps z ",
          BORE[2] - STROKE / 2 - 4, " .. ", BORE[2] + STROKE / 2 + 4, "; SK8 centre at x ", SK8_C[0], " y ", SK8_C[1],
-         "; KP08 reaches y ", -10 - T - KP_H, "; M keeper entry holes at z 15 (", 15 - STROKE / 2, " with M lowest)"));
+         "; KP08 reaches y ", FACE + KP_SIDE * KP_H, "; F keeper slot ", FK_SLOT_W, " wide up to z ", FK_SLOT_TOP, "; M keeper entry holes at z 15 (", 15 - STROKE / 2, " with M lowest)"));
