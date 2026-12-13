@@ -7,13 +7,19 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SCAD = HERE / "rig_bottom.scad"
 OUT = HERE.parent / "views" / "rig_bottom.png"
+OUT_X = HERE.parent / "views" / "rig_bottom_exploded.png"
+EXX = {"explode": "1", "show_sweep": "false", "s": "-17", "show_rig": "false", "show_link": "false"}
+VIEWS_X = [("exploded, from the front-left", "0,-55,25,62,0,-35,1000", EXX),
+           ("exploded, from the front-right", "0,-55,25,62,0,35,1000", EXX),
+           ("exploded, from below front-right", "0,-55,20,118,0,30,1000", EXX)]
 VIEWS = [("entry v2, from the keeper side, M down", "-330,-560,330,0,-40,30", {"s": "-17", "show_sweep": "false"}),
          ("same, M up (KP08 closes the crossing)", "-330,-560,330,0,-40,30", {"s": "17", "show_sweep": "false"}),
          ("plan from above, cut at z 70, M down", "-10,-45,470,-10,-45,0", {"cut_z": "70", "s": "-17"}),
          ("right rail end-on: floor overhang props it off the side plate", "38,-300,30,38,-60,30", {"s": "-17", "show_sweep": "false"})]
-with tempfile.TemporaryDirectory() as d:
+def render(views, out):
+  with tempfile.TemporaryDirectory() as d:
     tiles = []
-    for i, (lab, cam, defs) in enumerate(VIEWS):
+    for i, (lab, cam, defs) in enumerate(views):
         png = Path(d) / f"v{i}.png"
         args = sum((["-D", f"{k}={v}"] for k, v in defs.items()), [])
         r = subprocess.run(["xvfb-run", "-a", "openscad", "-o", str(png), f"--camera={cam}", "--imgsize=800,900", "--projection=p",
@@ -23,5 +29,7 @@ with tempfile.TemporaryDirectory() as d:
         lp = Path(d) / f"l{i}.png"
         subprocess.run(["convert", str(png), "-gravity", "north", "-pointsize", "26", "-annotate", "+0+14", lab, str(lp)], check=True)
         tiles.append(str(lp))
-    subprocess.run(["convert", *tiles, "+append", str(OUT)], check=True)
-print(OUT)
+    subprocess.run(["convert", *tiles, "+append", str(out)], check=True)
+  print(out)
+render(VIEWS, OUT)
+render(VIEWS_X, OUT_X)
