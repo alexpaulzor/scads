@@ -58,10 +58,11 @@ Q_TILT_Y = 8; Q_TILT_X = 5; // right floor falls toward the keeper and toward th
 Q_DEPTH = 50;               // right floor reaches this far out from the keeper
 LAND_ANG = 10;
 LAND_Z0 = 15 - STROKE / 2 - BALL / 2;   // landing top at the keeper: a ball on it is centred on its hole with M lowest
-SHAFT_SIDE_CLR = 2.3;       // the left pocket's far wall: this far from the shaft's sweep (needs SPACER >= 5)
-FW_SD = 4 + SHAFT_SIDE_CLR + T / 2;                          // its mid-plane from the shaft's centreline (plan)
-FW_T0 = (GAP_X + 1.5 - FW_SD * sqrt(0.5)) / sqrt(0.5);      // it starts along the shaft where it clears the crossing gap...
-FW_T1 = (LANE_OUT + T - FW_SD * sqrt(0.5)) / sqrt(0.5);     // ...and ends at the left pocket's outer wall
+YP0 = YK - 1;               // the left post's front face (1 off the moving keeper); its back face 20 further out
+POST_Z0 = LAND_Z0 - 6; POST_Z1 = Z_Q + 25;   // the post's ends
+NOTCH_Z = BORE[2] + STROKE / 2 + 4 + 3;      // walls notched below this where the shaft sweeps (its top + 3)
+BW_NOTCH = 4;               // back wall: notch this far in from the KP08-side wall
+KW_NOTCH = 7;               // KP08-side wall: notch this far in from the back wall
 module ext(len) difference() {
     translate([-10, -10, 0]) cube([20, 20, len]);
     for (r = [0, 90, 180, 270]) rotate([0, 0, r]) translate([7, -3, -1]) cube([4, 6, len + 2]);
@@ -116,16 +117,20 @@ module entry() {
     color("wheat") translate([LANE_OUT, y0 - POCKET, LAND_Z0 - 4]) cube([T, POCKET, Z_Q - LAND_Z0 + 4]);
     color("wheat") translate([LANE_IN, y0 - POCKET - T, LAND_Z0 - 4]) cube([LANE_OUT - LANE_IN + T, T, Z_Q - LAND_Z0 + 4]);
     color("wheat") translate([LANE_IN - T, y0 - POCKET, LAND_Z0 - 4]) cube([T, POCKET, Z_Q - 1 - LAND_Z0 + 4]);
-    // LEFT pocket: outer wall (taller: an enclosure), inner wall whose top edge is the crossing's far support, far wall
-    // parallel to the shaft (between the ball and the shaft's sweep)
-    color("wheat") translate([-LANE_OUT - T, y0 - POCKET - 10, LAND_Z0 - 4]) cube([T, POCKET + 10, Z_Q + 25 - LAND_Z0 + 4]);
-    color("wheat") translate([-LANE_IN, y0 - 14, LAND_Z0 - 4]) cube([T, 14, Z_Q - 0.5 - LAND_Z0 + 4]);
-    sd = FW_SD;
-    color("wheat") translate([BORE[0] - sd * SDIR[1] * -1, BORE[1] + sd * SDIR[0] * -1, LAND_Z0 - 4])
-        rotate([0, 0, SHAFT_ROT]) translate([FW_T0, -T / 2, 0]) cube([FW_T1 - FW_T0, T, Z_Q + 25 - LAND_Z0 + 4]);
-    // left side plate on F's -x outer face and a short high crossbeam to the left pocket's outer wall
-    color("BurlyWood") translate([-50 - T, y0 - 40, Z_Q - 20]) cube([T, 40 - y0 + 20, 60]);
-    color("#222") translate([-50, y0 - 25, Z_Q + 2]) cube([50 - LANE_OUT - T, 20, 20]);
+    // LEFT pocket: a short vertical 2020 POST in line with F (x -50..-30) just out from the keeper; its +x face is the lane's
+    // outer wall (lane x -30..-10, 20 wide on the hole at -20); the BACK WALL bolts to its back (-y) face and runs to the
+    // KP08-side wall; both walls are notched where the shaft sweeps by. A straight plate on the post's and F's outer
+    // faces (x -50) ties the post to F.
+    color("#222") translate([-50, YP0 - 20, POST_Z0]) cube([20, 20, POST_Z1 - POST_Z0]);
+    color("BurlyWood") translate([-50 - T, YP0 - 20, POST_Z0]) cube([T, 20 - (YP0 - 20) + 0.1, POST_Z1 - POST_Z0]);
+    color("wheat") difference() {
+        translate([-50, YP0 - 20 - T, LAND_Z0 - 4]) cube([50 - LANE_IN + T, T, POST_Z1 - LAND_Z0 + 4]);
+        translate([-LANE_IN - BW_NOTCH, YP0 - 20 - T - 1, LAND_Z0 - 5]) cube([BW_NOTCH + T + 1, T + 2, NOTCH_Z - LAND_Z0 + 5]);
+    }
+    color("wheat") difference() {
+        translate([-LANE_IN, YP0 - 20, LAND_Z0 - 4]) cube([T, 20 + (y0 - YP0) + 1, Z_Q - 0.5 - LAND_Z0 + 4]);
+        translate([-LANE_IN - 1, YP0 - 20 - 1, LAND_Z0 - 5]) cube([T + 2, KW_NOTCH + 1, NOTCH_Z - LAND_Z0 + 5]);
+    }
     // landings
     for (sx = [-1, 1]) color("peru") translate([sx > 0 ? LANE_IN : -LANE_OUT, y0, LAND_Z0]) rotate([-LAND_ANG, 0, 0]) translate([0, -POCKET, -T])
         cube([LANE_OUT - LANE_IN, POCKET, T]);
