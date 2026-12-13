@@ -10,7 +10,7 @@ OUT = HERE.parent / "views" / "rig_bottom.png"
 VIEWS = [("entry v2, from the keeper side, M down", "-330,-560,330,0,-40,30", {"s": "-17", "show_sweep": "false"}),
          ("same, M up (KP08 closes the crossing)", "-330,-560,330,0,-40,30", {"s": "17", "show_sweep": "false"}),
          ("plan from above, cut at z 70, M down", "-10,-45,470,-10,-45,0", {"cut_z": "70", "s": "-17"}),
-         ("right floor on its sloped rail + shim, from the front", "200,-480,60,25,-60,20", {"s": "-17", "show_sweep": "false"})]
+         ("right rail end-on: floor overhang props it off the side plate", "38,-300,30,38,-60,30", {"s": "-17", "show_sweep": "false"})]
 with tempfile.TemporaryDirectory() as d:
     tiles = []
     for i, (lab, cam, defs) in enumerate(VIEWS):

@@ -54,23 +54,28 @@ GAP_X = KP_A / 2 + 1.5;     // the crossing gap's half-width (KP08 13 wide + 1.5
 LANE_IN = 10; LANE_OUT = 30.2;   // lane walls (|x|): 20.2 wide on the holes at +-20; inner walls clear the KP08 by 0.87
 POCKET = 20;                // pocket depth (y) in front of the keeper
 Z_Q = KP_L - STROKE / 2 + 0.5;   // right floor top at the crossing: level with the KP08's top when M is down (+0.5)
-// RIGHT floor support: a short 2020 RAIL in line with F (x 30..50), sloped Q_TILT_Y (down toward the keeper), bolted to the
-// inside of the right side plate (pivot hole near the keeper + an arc slot at its far end, to set the slope). The floor
-// bolts down onto its top slot through slots running across (x), so it can be slid out past the rail's inner edge; a
-// ply SHIM strip under the floor's outer edge (on the rail's outer top edge) makes the floor fall toward the crossing
-// by atan(T / 20) = 7.5 deg when the bolts are tightened (floor on the shim + the rail's inner top edge).
+// RIGHT floor support: a short 2020 RAIL inside the right side plate (in line with F, x 30..50), sloped Q_TILT_Y (down
+// toward the keeper; side plate pivot hole near the keeper + an arc slot at its far end into the rail's side slot). The
+// floor bolts FLAT onto the rail's top slot through slots running across (x), so it can be set to overhang the rail's
+// OUTER face by R2_OV: that edge bears on the side plate above the rail, so tightening the side bolt pulls the rail's
+// bottom edge against the plate and props a triangle open at its top: rail + floor roll down toward the crossing by
+// Q_TILT_X = atan(R2_OV / 20) (1.75 -> 5 deg, 2.63 -> 7.5 deg).
 Q_TILT_Y = 8;
-Q_TILT_X = atan(T / 20);    // from the shim
+Q_TILT_X = 5;
+R2_OV = 20 * tan(Q_TILT_X); // floor overhang past the rail's outer face for that roll
 R2_Y0 = POCKET + T + 1;     // rail starts this far out from y0 (clear of the right pocket's far wall)
 R2_L = 60;                  // rail length
 Q_DEPTH = R2_Y0 + R2_L + 1; // right floor reaches this far out from the keeper
 FL_SLOT = 6;                // floor slots: +- this across (x) about the rail's top slot
 R2_ARC = 4;                 // side plate arc slot: +- this many degrees of slope
 FENCE_H = 30;               // gap / far fences stand this far above the right floor's top surface
-// right side plate (outer fence) top: FENCE_H above the floor's highest corner (outer far corner)
-SIDE_TOP = (50 - GAP_X) * tan(Q_TILT_X) + Q_DEPTH * sin(Q_TILT_Y) + FENCE_H;
-Z2 = (30 - GAP_X) * tan(Q_TILT_X) - T / cos(Q_TILT_X);   // rail top (sloped frame, from the floor's crossing point)
-R2_PIV = [40, -R2_Y0 - 10, Z2 - 10];                    // side plate pivot hole into the rail's side slot (sloped frame)
+// rail frame (inside the sloped frame): origin on the rail's outer bottom edge (the pivot line on the side plate),
+// rolled Q_TILT_X; rail x -20..0, z 0..20; floor x R2_XL..R2_OV, z 20..20+T
+R2_XL = (GAP_X - 50 + (20 + T) * sin(Q_TILT_X)) / cos(Q_TILT_X);   // floor's inner edge, top corner at x GAP_X
+R2_ZP = -(R2_XL * sin(Q_TILT_X) + (20 + T) * cos(Q_TILT_X));       // pivot line z (sloped frame; floor's top inner edge = 0)
+function rfx(xg) = (xg - 50 + (20 + T / 2) * sin(Q_TILT_X)) / cos(Q_TILT_X);   // a sloped-frame x on the floor -> rail frame x
+SIDE_TOP = (R2_OV - R2_XL) * sin(Q_TILT_X) + Q_DEPTH * sin(Q_TILT_Y) + FENCE_H;   // side plate top over Z_Q
+R2_PIV = [50, -R2_Y0 - 10, R2_ZP + 10];                 // side plate pivot hole into the rail's side slot (sloped frame)
 LAND_ANG = 10;
 LAND_Z0 = 15 - STROKE / 2 - BALL / 2;   // landing top at the keeper: a ball on it is centred on its hole with M lowest
 YP0 = YK - 1;               // the left post's front face (1 off the moving keeper); its back face 20 further out
@@ -118,30 +123,29 @@ module m_hardware(tilt = 0) { kp08(); shaft(); sk8_link(tilt); }
 
 module entry() {
     y0 = YK - 1;                                         // everything fixed stops 1 off the moving keeper
-    // RIGHT floor (x GAP_X .. 50) with the drop hole over the right pocket and the gap side open at the keeper
-    // ...in the floor's own (tilted) frame, with the gap-side and far fences standing FENCE_H above its top surface
-    translate([GAP_X, y0, Z_Q]) rotate([-Q_TILT_Y, 0, 0]) rotate([0, -Q_TILT_X, 0]) {
-        color("sandybrown") translate([0, -Q_DEPTH, -T]) difference() {
-            cube([50 - GAP_X, Q_DEPTH, T]);
-            translate([LANE_IN - GAP_X, Q_DEPTH - POCKET, -1]) cube([LANE_OUT - LANE_IN, POCKET + 1, T + 2]);
-            for (yy = [Q_DEPTH - R2_Y0 - 12, Q_DEPTH - R2_Y0 - R2_L + 12]) hull() for (du = [-FL_SLOT, FL_SLOT])
-                translate([(40 - GAP_X) / cos(Q_TILT_X) + du, yy, -1]) cylinder(d = 5, h = T + 2, $fn = 16);
+    // RIGHT side, in the sloped frame (Y tilt) at the floor's inner edge by the keeper
+    translate([0, y0, Z_Q]) rotate([-Q_TILT_Y, 0, 0]) {
+        // rail frame: rolled about the rail's outer bottom edge
+        translate([50, 0, R2_ZP]) rotate([0, -Q_TILT_X, 0]) {
+            color("#222") translate([-10, -R2_Y0, 10]) rotate([90, 0, 0]) ext(R2_L);
+            // floor, flat on the rail, overhanging its outer face by R2_OV; drop hole over the right pocket; slots
+            color("sandybrown") translate([R2_XL, -Q_DEPTH, 20]) difference() {
+                cube([R2_OV - R2_XL, Q_DEPTH, T]);
+                translate([rfx(LANE_IN) - R2_XL, Q_DEPTH - POCKET, -1]) cube([rfx(LANE_OUT) - rfx(LANE_IN), POCKET + 1, T + 2]);
+                for (yy = [Q_DEPTH - R2_Y0 - 12, Q_DEPTH - R2_Y0 - R2_L + 12]) hull() for (du = [-FL_SLOT, FL_SLOT])
+                    translate([-10 - R2_XL + du, yy, -1]) cylinder(d = 5, h = T + 2, $fn = 16);
+            }
+            // far fence (keeps a second layer on)
+            color("wheat", 0.6) translate([R2_XL, -Q_DEPTH - T, 20]) cube([R2_OV - R2_XL, T, T + FENCE_H]);
         }
-        // fence along the gap beyond the crossing window, and the far fence (keep a second layer on)
-        color("wheat", 0.6) translate([0, -Q_DEPTH - T, -T]) cube([50 - GAP_X, T, T + FENCE_H]);
-    }
-    // the sloped frame (Y tilt only) at the floor's crossing point: rail, shim, and the side plate's holes into the rail
-    translate([GAP_X, y0, Z_Q]) rotate([-Q_TILT_Y, 0, 0]) {
-        color("#222") translate([40 - GAP_X, -R2_Y0, Z2 - 10]) rotate([90, 0, 0]) ext(R2_L);
-        color("peru") translate([44 - GAP_X, -R2_Y0 - R2_L, Z2]) cube([6, R2_L, T]);
         // gap fence beyond the crossing window: VERTICAL (x GAP_X .. +T) so it can't lean into the KP08's path
-        color("wheat") translate([0, -Q_DEPTH, -T - 1]) cube([T, Q_DEPTH - POCKET - 2, T + 1 + FENCE_H]);
+        color("wheat") translate([GAP_X, -Q_DEPTH, -T - 1]) cube([T, Q_DEPTH - POCKET - 2, T + 1 + FENCE_H]);
     }
     // right side plate on F's +x outer face: 2 bolts into F's slot (y 10), the pivot hole + arc slot into the rail
     color("BurlyWood") difference() {
         translate([50, y0 - Q_DEPTH - 5, Z_Q - 45]) cube([T, Q_DEPTH + 5 - y0 + 20, 45 + SIDE_TOP]);
         for (z = [Z_Q - 35, Z_Q + 15]) translate([49, 10, z]) rotate([0, 90, 0]) cylinder(d = 5, h = T + 2, $fn = 16);
-        translate([GAP_X, y0, Z_Q]) rotate([-Q_TILT_Y, 0, 0]) translate([49 - GAP_X, 0, 0]) {
+        translate([0, y0, Z_Q]) rotate([-Q_TILT_Y, 0, 0]) translate([49, 0, 0]) {
             translate([0, R2_PIV[1], R2_PIV[2]]) rotate([0, 90, 0]) cylinder(d = 5, h = T + 2, $fn = 16);
             for (a = [-R2_ARC : 1 : R2_ARC - 1]) hull() for (b = [a, a + 1])
                 translate([0, R2_PIV[1], R2_PIV[2]]) rotate([b, 0, 0]) translate([0, -(R2_L - 20), 0]) rotate([0, 90, 0]) cylinder(d = 5, h = T + 2, $fn = 16);
@@ -216,4 +220,4 @@ echo(str("entry v2: right floor top z ", Z_Q, " at the crossing (KP08 top with M
          "); crossing gap +-", GAP_X, "; landings z ", LAND_Z0, " at the keeper; drop from the floor ", Z_Q - LAND_Z0, " (ball centre)"));
 echo(str("KP08 bore z ", BORE[2], " (", BORE[2] - STROKE / 2, " .. ", BORE[2] + STROKE / 2, " over the stroke), shaft sweeps z ",
          BORE[2] - STROKE / 2 - 4, " .. ", BORE[2] + STROKE / 2 + 4, "; SK8 centre at x ", SK8_C[0], " y ", SK8_C[1],
-         "; KP08 reaches y ", FACE + KP_SIDE * (SP + KP_H), " (spacers ", SP, ")", "; F keeper slot ", FK_SLOT_W, " wide up to z ", FK_SLOT_TOP, "; right floor tilt x ", Q_TILT_X, ", rail top z ", Z_Q + Z2, " at the keeper end; right inner wall notched to y ", RW_NOTCH_Y, "; M keeper entry holes at z 15 (", 15 - STROKE / 2, " with M lowest)"));
+         "; KP08 reaches y ", FACE + KP_SIDE * (SP + KP_H), " (spacers ", SP, ")", "; F keeper slot ", FK_SLOT_W, " wide up to z ", FK_SLOT_TOP, "; right floor roll ", Q_TILT_X, " from a ", R2_OV, " overhang past the rail; right inner wall notched to y ", RW_NOTCH_Y, "; M keeper entry holes at z 15 (", 15 - STROKE / 2, " with M lowest)"));
