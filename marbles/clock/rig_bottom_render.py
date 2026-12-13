@@ -7,9 +7,9 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 SCAD = HERE / "rig_bottom.scad"
 OUT = HERE.parent / "views" / "rig_bottom.png"
-VIEWS = [("F's keeper side (+y): KP08, shaft, link", "300,520,230,0,20,50", {"show_keeper_m": "true"}),
-         ("M's keeper side (-y): clear for the entry", "-300,-520,230,0,-20,50", {"show_keeper_m": "true"}),
-         ("plan from above, cut at z 60", "0,15,420,0,15,0", {"cut_z": "60"})]
+VIEWS = [("M's keeper side, keeper on", "-300,-520,230,0,-20,50", {"show_keeper_m": "true"}),
+         ("keeper hidden; green: drop pockets", "-300,-520,230,0,-20,50", {"show_keeper_m": "false"}),
+         ("plan from above, cut at z 60", "0,-30,420,0,-30,0", {"cut_z": "60"})]
 with tempfile.TemporaryDirectory() as d:
     tiles = []
     for i, (lab, cam, defs) in enumerate(VIEWS):
