@@ -132,8 +132,8 @@ module entry() {
     }
     // the sloped frame (Y tilt only) at the floor's crossing point: rail, shim, and the side plate's holes into the rail
     translate([GAP_X, y0, Z_Q]) rotate([-Q_TILT_Y, 0, 0]) {
-        color("#222") translate([40, -R2_Y0, Z2 - 10]) rotate([90, 0, 0]) ext(R2_L);
-        color("peru") translate([44, -R2_Y0 - R2_L, Z2]) cube([6, R2_L, T]);
+        color("#222") translate([40 - GAP_X, -R2_Y0, Z2 - 10]) rotate([90, 0, 0]) ext(R2_L);
+        color("peru") translate([44 - GAP_X, -R2_Y0 - R2_L, Z2]) cube([6, R2_L, T]);
         // gap fence beyond the crossing window: VERTICAL (x GAP_X .. +T) so it can't lean into the KP08's path
         color("wheat") translate([0, -Q_DEPTH, -T - 1]) cube([T, Q_DEPTH - POCKET - 2, T + 1 + FENCE_H]);
     }
