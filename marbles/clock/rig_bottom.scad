@@ -36,12 +36,12 @@ KP_L = 55; KP_J = 42; KP_A = 13; KP_H = 29; KP_H1 = 15; KP_BASE = 5;   // KP08: 
 KP_SIDE = -1;               // +1: the KP08 on M's +y face (through M's sieve), shaft out toward +x +y past a slot in F's
                             // keeper, M's keeper side left clear for the entry; -1: on M's keeper side (the old layout)
 SHAFT_ROT = KP_SIDE > 0 ? 45 : 225;   // shaft direction out of the bearing, degrees about z from +x
-SPACER = 10;                // M5 spacers between M's keeper section and the KP08 (KP_SIDE -1): clearance for the left drop pocket
+SPACER = 0;                 // M5 spacers between M's keeper section and the KP08 (KP_SIDE -1): clearance for the left drop pocket
 FK_SLOT_W = KP_A + 4;       // F keeper's centre slot (for KP_SIDE +1): width, and up to the KP08's top at M highest + 3
-SHAFT_OUT = 55;             // from the bore centre to its outer end (CHECK)
+SHAFT_OUT = 80;             // from the bore centre to its outer end (CHECK)
 SHAFT_IN = 8;
-SK8_D = 40;                 // SK8 centre along the shaft from the bore centre (CHECK)
-LINK_SIDE = -1;              // which side of the shaft the link's SK8 base faces (+1 / -1) (CHECK)
+SK8_D = 70;                 // SK8 centre along the shaft from the bore centre (CHECK)
+LINK_SIDE = 1;               // which side of the shaft the link's SK8 base faces (+1 / -1) (CHECK)
 LINK_H = 160;               // how much of the link to draw
 
 module ext(len) difference() {
