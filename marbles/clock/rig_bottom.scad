@@ -89,17 +89,17 @@ SIDE_TOP = (R2_OV - R2_XL) * sin(Q_TILT_X) + Q_DEPTH * sin(Q_TILT_Y) + FENCE_H; 
 R2_PIV = [50, -R2_Y0 - 10, R2_ZP + RH / 2];             // side plate pivot hole into the rail's side slot (sloped frame)
 LAND_ANG = 10;
 LAND_Z0 = 15 - STROKE / 2 - BALL / 2;   // landing top at the keeper: a ball on it is centred on its hole with M lowest
-// LANDING BEAMS: a 1515 x 50 per pocket, tilted LAND_ANG, its top IS the landing (x 10..25 / -25..-10, the ball at +-20
-// sits on it, 10 in from the beam's inner edge, so no inner wall), from 1 off the keeper outward; held by an L bracket
-// under it to its 2020 post's inner face (the bracket's single screw in the post lets it swivel to the tilt)
-LB_X0 = LANE_IN; LB_L = 50;
-LBR_Y = -10;                // L bracket along the landing beam (landing frame y)
+// LANDING PEGS: the ball's landing is an M5 x 15 screwed into each post's inner-face slot (x +-30, the slot at the post's
+// centre y), left standing out into the lane; its top at LAND_Z0, so a ball on it is centred on M's hole with M lowest.
+// (Alternative: an L bracket on the post face as a shelf.)
+PEG_L = 15; PEG_IN = 6;     // screw length; how much of it is inside the slot (lip + T-nut)
+PEG_Z = LAND_Z0 - 9.5 / 2;  // peg axis height: the ball rests on the screw head (9.5 dia), its top at LAND_Z0
 YP0 = YK - 1;               // the posts' front faces (1 off the moving keeper); back faces 20 further out
-POST_Z0 = -45; POST_Z1 = POST_Z0 + 100;   // left post (2020 x 100): low enough for the landing beam's bracket
+POST_Z0 = -25; POST_Z1 = POST_Z0 + 100;   // left post (2020 x 100): its slot reaches below the landing peg
 // right post (2020 x 100) under the floor's keeper end; its -x face is the lane wall; the floor rests on its top
 RP_Z1 = Z_Q + (30 - GAP_X) * tan(Q_TILT_X) - T / cos(Q_TILT_X) - 0.5; RP_Z0 = RP_Z1 - 100;
 SP_Z0 = XB_TOP;             // side plates' bottom (on the black cross beam's top)
-BW_Z0 = LAND_Z0 + 20 * sin(LAND_ANG);   // back walls' bottom edge: on the landing beam's top where it passes
+BW_Z0 = LAND_Z0 - 6;        // back walls' bottom edge: below the landing peg, so a ball can't roll out under
 explode = 0;                // 0 .. 1: pull the entry's parts apart
 module ex(v) translate(explode * v) children();
 module ext(len) difference() {
@@ -292,14 +292,14 @@ module entry() {
     // left back wall: M5 x 2 into the post's back face; open notch at its inner end where the shaft sweeps
     ex(EB) color(C_BACK) back_wall_l();
     for (z = [BW_Z0 + 10, POST_Z1 - 10]) fst([-40, YP0 - 20, z], [0, -1, 0], [0, 0, 1], EB, m = 5);
-    // ===== BOTH: landing beams, their L brackets to the posts, the inner skirts
-    for (sx = [-1, 1]) LF() {
-        xc = sx * (LB_X0 + 7.5);
-        ex(ELB) color(C_1515) translate([xc, 0, -7.5]) rotate([90, 0, 0]) ext15(LB_L);
-        // L bracket: one leg up the post's inner face (x = +-30), one under the beam
-        ex(EBR) translate([sx * 30, LBR_Y, -15]) mirror([sx < 0 ? 1 : 0, 0, 0]) lbracket();
-        fst([sx * 30, LBR_Y, -15 - 10], [-sx, 0, 0], [0, 0, 1], EBR, [0, 0, 0], m = 3, tp = 3);
-        fst([xc, LBR_Y, -15], [0, 0, -1], [0, 1, 0], EBR, ELB, m = 3, tp = 3);
+    // ===== BOTH: landing pegs (M5 x 15 into the posts' inner-face slots, the head at the tip, in the lane)
+    for (sx = [-1, 1]) {
+        P = [sx * 30, YP0 - 10, PEG_Z];
+        color(C_M5) {
+            translate(P + [-sx * (PEG_L - PEG_IN), 0, 0]) rotate([0, sx * 90, 0]) cylinder(d = 5, h = PEG_L, $fn = 12);
+            translate(P + [-sx * (PEG_L - PEG_IN), 0, 0]) rotate([0, -sx * 90, 0]) cylinder(d = 9.5, h = 2.75, $fn = 20);
+        }
+        color(C_NUT5) translate(P + [sx * 4.5, 0, 0]) cube([3.5, 6, 10], center = true);
     }
     // balls: queued on the right floor, stacked in the right pocket, one crossing, one on the left landing beam
     if (explode == 0) for (q = [[20, y0 - BALL / 2 - 0.3, LAND_Z0 + BALL / 2 + 0.3], [20, y0 - BALL / 2 - 0.3, LAND_Z0 + 1.5 * BALL + 0.3],
@@ -348,4 +348,4 @@ echo(str("entry v2: right floor top z ", Z_Q, " at the crossing (KP08 top with M
          "); crossing gap +-", GAP_X, "; landings z ", LAND_Z0, " at the keeper; drop from the floor ", Z_Q - LAND_Z0, " (ball centre)"));
 echo(str("KP08 bore z ", BORE[2], " (", BORE[2] - STROKE / 2, " .. ", BORE[2] + STROKE / 2, " over the stroke), shaft sweeps z ",
          BORE[2] - STROKE / 2 - 4, " .. ", BORE[2] + STROKE / 2 + 4, "; SK8 centre at x ", SK8_C[0], " y ", SK8_C[1],
-         "; KP08 reaches y ", FACE + KP_SIDE * (SP + KP_H), " (spacers ", SP, ")", "; F keeper slot ", FK_SLOT_W, " wide up to z ", FK_SLOT_TOP, "; right floor roll ", Q_TILT_X, " from a ", R2_OV, " overhang past the rail; right post z ", RP_Z0, " .. ", RP_Z1, "; M keeper entry holes at z 15 (", 15 - STROKE / 2, " with M lowest)"));
+         "; KP08 reaches y ", FACE + KP_SIDE * (SP + KP_H), " (spacers ", SP, ")", "; F keeper slot ", FK_SLOT_W, " wide up to z ", FK_SLOT_TOP, "; landing pegs: M5 axis z ", PEG_Z, ", reaching x +-", 30 - (PEG_L - PEG_IN) - 2.75, "; right floor roll ", Q_TILT_X, " from a ", R2_OV, " overhang past the rail; right post z ", RP_Z0, " .. ", RP_Z1, "; M keeper entry holes at z 15 (", 15 - STROKE / 2, " with M lowest)"));
