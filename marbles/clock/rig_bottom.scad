@@ -75,11 +75,13 @@ R2_OV = RH * tan(Q_TILT_X); // floor overhang past the rail's outer face for tha
 R2_Y0 = POCKET + T + 1;     // rail starts this far out from y0 (clear of the right back wall)
 R2_L = 50;                  // rail length (a stock 50)
 FB_L = 50;                  // fence beams (1515 x 50)
-Q_DEPTH = POCKET + 2 + FB_L + 15;   // floor depth: crossing window, then the gap fence (50), then the far fence (15)
+Q_DEPTH = POCKET + 5 + FB_L + 15;   // floor depth: crossing window, then the gap fence beam (50), then the far fence beam (15)
 FL_SLOT = 3;                // floor slots: +- this across (x) about the rail's top slot (overhang 0 .. 3 -> roll 0 .. 11 deg)
 R2_ARC = 4;                 // side plate arc slot: +- this many degrees of slope
 FENCE_H = 30;               // side plate stands this far above the floor's highest corner
-GF_IN = 2;                  // gap fence beam: this far in from the floor's inner edge (it leans 5 deg toward the gap)
+GF_IN = T + 0.3;            // gap fence beam (under the floor): this far in from the floor's inner edge, room for the gap wall
+GW_X = GAP_X + 0.1;         // gap wall panel (vertical, in the floor's notch): its inner face x (sloped frame)
+GW_SCREW_Y = [-40, -65];    // gap wall screws (sloped-frame y): out past the KP08 (it reaches y -46.6), heads face it
 // rail frame (inside the sloped frame): origin on the rail's outer bottom edge (the pivot line on the side plate),
 // rolled Q_TILT_X; rail x -15..0, z 0..15; floor x R2_XL..R2_OV, z RH..RH+T
 R2_XL = (GAP_X - 50 + (RH + T) * sin(Q_TILT_X)) / cos(Q_TILT_X);   // floor's inner edge, top corner at x GAP_X
@@ -148,7 +150,7 @@ module m_hardware(tilt = 0) { kp08(); shaft(); sk8_link(tilt); }
 
 // ---- part-type colours (legend in the renders)
 C_2020 = "#2a9d8f";  C_1515 = "#e76f51";  C_SIDE = "#e9c46a";  C_BACK = "#8ab17d";  C_FLOOR = "#b5838d";
-C_CK = "#f4a3c0";  C_BRKT = "#6d597a";  C_M5 = "#264653";    C_M3 = "#9aa5b1";    C_NUT5 = "#c9a227"; C_NUT3 = "#ffd166";
+C_CK = "#f4a3c0";  C_WALL = "#a8dadc";  C_BRKT = "#6d597a";  C_M5 = "#264653";    C_M3 = "#9aa5b1";    C_NUT5 = "#c9a227"; C_NUT3 = "#ffd166";
 // ---- extrusions
 module ext15(len) difference() {
     translate([-7.5, -7.5, 0]) cube([15, 15, len]);
@@ -212,7 +214,17 @@ module floor_rf() translate([R2_XL, -Q_DEPTH, RH]) difference() {
             translate([-7.5 - R2_XL + du, Q_DEPTH + yy, -1]) cylinder(d = 3, h = T + 2, $fn = 16);
         for (h = [[GF_IN + 7.5, 15 + FB_L - 12], [GF_IN + 7.5, 15 + 12], [10, 7.5], [35, 7.5]])
             translate([h[0], h[1], -1]) cylinder(d = 3, h = T + 2, $fn = 12);
+        translate([-1, -1, -1]) cube([GF_IN + 1, Q_DEPTH - POCKET + 2, T + 2]);   // notch for the gap wall (through to the pocket opening)
     }
+// fence WALLS: small ply panels screwed to the side slots of the fence beams under the floor, standing FENCE_H above it
+module gap_wall_sf() difference() {                    // sloped frame, vertical
+    translate([GW_X, -Q_DEPTH, -RH - T - 3]) cube([T, Q_DEPTH - POCKET - 5, RH + T + 3 + FENCE_H]);
+    for (yy = GW_SCREW_Y) translate([GW_X - 1, yy, -T - 7.5]) rotate([0, 90, 0]) cylinder(d = 3, h = T + 2, $fn = 12);
+}
+module far_wall_rf() difference() {                    // rail frame, on the far beam's outer face
+    translate([R2_XL, FF_Y0 - T, 0]) cube([-R2_XL, T, RH + T + FENCE_H]);
+    for (xx = [R2_XL + 12, -12]) translate([xx, FF_Y0 - T - 1, RH - 7.5]) rotate([-90, 0, 0]) cylinder(d = 3, h = T + 2, $fn = 12);
+}
 module side_plate_r() difference() {
         translate([50, (YK - 1) - Q_DEPTH - 20, SP_Z0]) cube([T, Q_DEPTH + 20 - (YK - 1) + 20, Z_Q + SIDE_TOP - SP_Z0]);
         for (yy = [10, YP0 - 10], z = [SP_Z0 + 10, RP_Z1 - 10]) translate([51, yy, z]) rotate([0, 90, 0]) cylinder(d = 5, h = 20, center = true, $fn = 16);
@@ -221,7 +233,7 @@ module side_plate_r() difference() {
             for (a = [-R2_ARC : 1 : R2_ARC - 1]) hull() for (b = [a, a + 1])
                 translate([0, R2_PIV[1], R2_PIV[2]]) rotate([b, 0, 0]) translate([0, -(R2_L - 20), 0]) rotate([0, 90, 0]) cylinder(d = 3, h = T + 2, $fn = 16);
         }
-        SF() RF() translate([-1, FF_Y0 + 7.5, RH + T + 7.5]) rotate([0, 90, 0]) cylinder(d = 3, h = T + 4, $fn = 12);
+        SF() RF() translate([-1, FF_Y0 + 7.5, RH - 7.5]) rotate([0, 90, 0]) cylinder(d = 3, h = T + 4, $fn = 12);   // far fence beam end
     }
 module back_wall_r() difference() {
         translate([LANE_IN, YP0 - 20 - T, BW_Z0]) cube([50 - LANE_IN, T, RP_Z1 - BW_Z0]);
@@ -251,12 +263,14 @@ module flat(name) projection(cut = true) {
     if (name == "back_wall_r") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, -(YP0 - 20 - T / 2)]]) back_wall_r();
     if (name == "back_wall_l") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, -(YP0 - 20 - T / 2)]]) back_wall_l();
     if (name == "floor") translate([0, 0, -RH - T / 2]) floor_rf();
+    if (name == "gap_wall") multmatrix([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, -GW_X - T / 2]]) gap_wall_sf();
+    if (name == "far_wall") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, -FF_Y0 + T / 2]]) far_wall_rf();
     if (name == "centre_keeper") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 10 + T / 2]]) centre_keeper();
 }
 module entry() {
     y0 = YK - 1;                                         // everything fixed stops 1 off the moving keeper
     ER = [60, 0, 0]; EL = [-60, 0, 0]; EB = [0, -45, 0]; ERAIL = [25, 0, -10]; EFL = [0, 0, 45];
-    EGF = [-25, 0, 85]; EFF = [0, -30, 85]; ELB = [0, 0, -45]; EBR = [0, 0, -80]; ESK = 25;
+    EGF = [-25, 0, -40]; EFF = [0, -30, -40]; EGW = [-55, 0, 30]; EFW = [0, -70, 30]; ELB = [0, 0, -45]; EBR = [0, 0, -80]; ESK = 25;
     // ===== RIGHT: floor, rail and fence beams (rail frame, rolled with the floor)
     SF() RF() {
         ex(ERAIL) color(C_1515) translate([-7.5, -R2_Y0, 7.5]) rotate([90, 0, 0]) ext15(R2_L);
@@ -264,15 +278,24 @@ module entry() {
         // over the rail's top slot; holes for the M3s up into the fence beams
         ex(EFL) color(C_FLOOR) floor_rf();
         for (yy = FLOOR_SLOTS_Y) fst([-7.5, yy, RH], [0, 0, 1], [0, 1, 0], EFL, ERAIL);
-        // far fence: 1515 x 50 across the floor's far end, end-screwed through the side plate
-        ex(EFF) color(C_1515) translate([R2_OV, FF_Y0 + 7.5, RH + T + 7.5]) rotate([0, -90, 0]) ext15(FB_L);
-        fst([R2_OV, FF_Y0 + 7.5, RH + T + 7.5], [1, 0, 0], [0, 1, 0], ER, EFF, nut = false);
-        // gap fence: 1515 x 50 along the gap edge beyond the crossing window; its far end screwed (head in the far
-        // fence's slot), plus M3s up through the floor
-        ex(EGF) color(C_1515) translate([GF_X0 + 7.5, FF_Y0 + 15, RH + T + 7.5]) rotate([-90, 0, 0]) ext15(FB_L);
-        fst_slot([GF_X0 + 7.5, FF_Y0 + 15, RH + T + 7.5], [0, 1, 0], [1, 0, 0], EGF, EFF);
-        for (yy = [FF_Y0 + 15 + 12, FF_Y0 + 15 + FB_L - 12]) fst([GF_X0 + 7.5, yy, RH + T], [0, 0, -1], [0, 1, 0], EFL, EGF, tp = T);
-        for (xx = [R2_XL + 10, R2_XL + 35]) fst([xx, FF_Y0 + 7.5, RH + T], [0, 0, -1], [1, 0, 0], EFL, EFF, tp = T);
+        // far fence beam: 1515 x 50 UNDER the floor's far end, end-screwed through the side plate (M3)
+        ex(EFF) color(C_1515) translate([0, FF_Y0 + 7.5, RH - 7.5]) rotate([0, -90, 0]) ext15(FB_L);
+        fst([0, FF_Y0 + 7.5, RH - 7.5], [1, 0, 0], [0, 1, 0], ER, EFF, nut = false);
+        // gap fence beam: 1515 x 50 UNDER the floor's inner edge beyond the crossing window; its far end screwed (head
+        // in the far beam's slot)
+        ex(EGF) color(C_1515) translate([GF_X0 + 7.5, FF_Y0 + 15, RH - 7.5]) rotate([-90, 0, 0]) ext15(FB_L);
+        fst_slot([GF_X0 + 7.5, FF_Y0 + 15, RH - 7.5], [0, 1, 0], [1, 0, 0], EGF, EFF);
+        // floor M3s down into both beams' top slots
+        for (yy = [FF_Y0 + 15 + 12, FF_Y0 + 15 + FB_L - 12]) fst([GF_X0 + 7.5, yy, RH], [0, 0, 1], [0, 1, 0], EFL, EGF);
+        for (xx = [R2_XL + 10, R2_XL + 35]) fst([xx, FF_Y0 + 7.5, RH], [0, 0, 1], [1, 0, 0], EFL, EFF);
+        // far wall on the far beam's outer face
+        ex(EFW) color(C_WALL) far_wall_rf();
+        for (xx = [R2_XL + 12, -12]) fst([xx, FF_Y0, RH - 7.5], [0, -1, 0], [1, 0, 0], EFW, EFF);
+    }
+    // gap wall: vertical, in the floor's notch, screwed into the gap beam's inner side slot (heads toward the gap)
+    SF() {
+        ex(EGW) color(C_WALL) gap_wall_sf();
+        for (yy = GW_SCREW_Y) fst([GW_X + T, yy, -T - 7.5], [-1, 0, 0], [0, 1, 0], EGW, EGF);
     }
     // side plate M3s into the rail's side slot (pivot, arc slot)
     SF() for (yy = [R2_PIV[1], R2_PIV[1] - (R2_L - 20)]) fst([50, yy, R2_PIV[2]], [1, 0, 0], [0, 1, 0], ER, ERAIL);

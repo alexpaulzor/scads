@@ -21,7 +21,7 @@ from laser_parts import gcode  # noqa: E402,F401
 import quickplate  # noqa: E402
 
 SCAD = HERE / "rig_bottom.scad"
-PARTS = ["side_plate_r", "side_plate_l", "back_wall_r", "back_wall_l", "floor", "centre_keeper"]
+PARTS = ["side_plate_r", "side_plate_l", "back_wall_r", "back_wall_l", "floor", "gap_wall", "far_wall", "centre_keeper"]
 
 
 def flat(name, d):

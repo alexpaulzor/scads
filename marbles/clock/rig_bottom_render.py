@@ -16,7 +16,7 @@ VIEWS = [("entry v2, from the keeper side, M down", "-330,-560,330,0,-40,30", {"
          ("same, M up (KP08 closes the crossing)", "-330,-560,330,0,-40,30", {"s": "17", "show_sweep": "false"}),
          ("plan from above, cut at z 70, M down", "-10,-45,470,-10,-45,0", {"cut_z": "70", "s": "-17"}),
          ("right rail end-on: floor overhang props it off the side plate", "30,-330,40,30,-60,30", {"s": "-17", "show_sweep": "false"})]
-LEGEND = [("#2a9d8f", "2020"), ("#f4a3c0", "centre keeper"), ("#e76f51", "1515"), ("#e9c46a", "side plates"), ("#8ab17d", "back walls"),
+LEGEND = [("#2a9d8f", "2020"), ("#f4a3c0", "centre keeper"), ("#e76f51", "1515"), ("#e9c46a", "side plates"), ("#8ab17d", "back walls"), ("#a8dadc", "fence walls"),
           ("#b5838d", "floor"), ("#264653", "M5"), ("#c9a227", "M5 T-nut"),
           ("#9aa5b1", "M3"), ("#ffd166", "M3 T-nut")]
 def render(views, out):
