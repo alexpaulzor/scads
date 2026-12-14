@@ -58,7 +58,15 @@ LINK_H = 160;               // how much of the link to draw
 // when M is down: when M is up the KP08 stands in the gap) and drops into an enclosed LEFT pocket. Both pockets end in a
 // landing at their hole. Open above the KP08 (a ball caught on it is lifted and rolls off).
 show_entry = true;
-YK = -10 - T;               // M keeper's outer face
+// KEEPER LAYERS: M's keeper (and its centre section) as 1 or 2 layers of ply3. With 2, M's keeper face is T further out,
+// the KP08 (same spacers) and the whole entry sit T further out too: the side plates' holes into F are slots F_SLOT long
+// toward F, so the SAME cut parts fit either way (single: bolt at the slot's front end; double: T along it).
+KEEPER_LAYERS = 1;
+KT = KEEPER_LAYERS * T;     // keeper thickness
+DY = -(KEEPER_LAYERS - 1) * T;   // the entry's shift (y) from its single-layer position
+F_SLOT = 3.5;               // side plates' slots into F: this much longer than the hole, toward F
+RELIEF = 24;                // a 2nd layer's marble holes (relief): keeps the full ~19 deg passing angle of one layer
+YK = -10 - KT;              // M keeper's outer face
 GAP_X = KP_A / 2 + 1.5;     // the crossing gap's half-width (KP08 13 wide + 1.5 each side)
 LANE_IN = 10; LANE_OUT = 30;     // lane walls (|x|): 20 wide on the holes at +-20 (the posts' faces); inner walls clear the KP08 by 0.87
 POCKET = 20;                // pocket depth (y) in front of the keeper
@@ -115,7 +123,7 @@ module plate_xz(x0, x1, y0, z0, z1, holes = [], m5 = [], col = "tan", a = 1)
         for (h = holes) translate([h[0], y0 - 1, h[1]]) rotate([-90, 0, 0]) cylinder(d = HOLE, h = T + 2, $fn = 48);
         for (h = m5) translate([h[0], y0 - 1, h[1]]) rotate([-90, 0, 0]) cylinder(d = 5, h = T + 2, $fn = 16);
     }
-FACE = KP_SIDE > 0 ? 10 + T : -10 - T;          // the face the KP08 base sits on (over the sieve or the keeper section)
+FACE = KP_SIDE > 0 ? 10 + T : -10 - KT;          // the face the KP08 base sits on (over the sieve or the keeper section)
 SP = KP_SIDE < 0 ? SPACER : 0;
 BORE = [0, FACE + KP_SIDE * (SP + KP_H1), KP_Z0 + KP_L / 2];   // KP08 bore centre (M at mid-stroke), M-relative
 BW_NOTCH = 4;                                 // left back wall stops this far short of x -10 (the shaft sweeps by)
@@ -230,8 +238,11 @@ module far_wall_rf() difference() {                    // rail frame, on the far
     for (xx = [R2_XL + 12, -12]) translate([xx, FF_Y0 - T - 1, RH - 7.5]) rotate([-90, 0, 0]) cylinder(d = 3, h = T + 2, $fn = 12);
 }
 module side_plate_r() difference() {
-        translate([50, (YK - 1) - Q_DEPTH - 20, SP_Z0]) cube([T, Q_DEPTH + 20 - (YK - 1) + 20, Z_Q + SIDE_TOP - SP_Z0]);
-        for (yy = [10, YP0 - 10], z = [SP_Z0 + 10, RP_Z1 - 10]) translate([51, yy, z]) rotate([0, 90, 0]) cylinder(d = 5, h = 20, center = true, $fn = 16);
+        translate([50, (YK - 1) - Q_DEPTH - 20, SP_Z0]) cube([T, Q_DEPTH + 20 - (YK - 1) + 20 + DY, Z_Q + SIDE_TOP - SP_Z0]);
+        for (z = [SP_Z0 + 10, RP_Z1 - 10]) {
+            translate([51, YP0 - 10, z]) rotate([0, 90, 0]) cylinder(d = 5, h = 20, center = true, $fn = 16);
+            hull() for (yy = [10 + DY, 10 + DY + F_SLOT]) translate([51, yy, z]) rotate([0, 90, 0]) cylinder(d = 5, h = 20, center = true, $fn = 16);   // slot into F
+        }
         SF() translate([49, 0, 0]) {
             translate([0, R2_PIV[1], R2_PIV[2]]) rotate([0, 90, 0]) cylinder(d = 3, h = T + 2, $fn = 16);
             for (a = [-R2_ARC : 1 : R2_ARC - 1]) hull() for (b = [a, a + 1])
@@ -244,8 +255,11 @@ module back_wall_r() difference() {
         for (z = [BW_Z0 + 10, RP_Z1 - 10]) translate([40, YP0 - 20 - T - 1, z]) rotate([-90, 0, 0]) cylinder(d = 5, h = T + 2, $fn = 16);
     }
 module side_plate_l() difference() {
-        translate([-50 - T, YP0 - 20, SP_Z0]) cube([T, 20 - (YP0 - 20) + 0.1, POST_Z1 - SP_Z0]);
-        for (yy = [10, YP0 - 10], z = [SP_Z0 + 10, POST_Z1 - 10]) translate([-51, yy, z]) rotate([0, 90, 0]) cylinder(d = 5, h = 20, center = true, $fn = 16);
+        translate([-50 - T, YP0 - 20, SP_Z0]) cube([T, 20 - (YP0 - 20) + 0.1 + DY, POST_Z1 - SP_Z0]);
+        for (z = [SP_Z0 + 10, POST_Z1 - 10]) {
+            translate([-51, YP0 - 10, z]) rotate([0, 90, 0]) cylinder(d = 5, h = 20, center = true, $fn = 16);
+            hull() for (yy = [10 + DY, 10 + DY + F_SLOT]) translate([-51, yy, z]) rotate([0, 90, 0]) cylinder(d = 5, h = 20, center = true, $fn = 16);   // slot into F
+        }
     }
 module back_wall_l() difference() {
         translate([-50, YP0 - 20 - T, BW_Z0]) cube([50 - LANE_IN - BW_NOTCH, T, POST_Z1 - BW_Z0]);   // stops BW_NOTCH short of x -10 (the shaft)
@@ -254,10 +268,15 @@ module back_wall_l() difference() {
 // CENTRE KEEPER SECTION (on M's keeper face, moves with M): one marble hole pair (z 15), solid down to CK_Z0; the KP08's
 // lower bolt a round M5 (its T-nut flush with M's bottom), the upper a slot; one more M5 into M's slot above the KP08
 module centre_keeper() difference() {
-    translate([-35.9, -10 - T, CK_Z0]) cube([71.8, T, CK_L - CK_Z0]);
-    for (x = [-20, 20]) translate([x, -10 - T - 1, 15]) rotate([-90, 0, 0]) cylinder(d = HOLE, h = T + 2, $fn = 64);
-    for (z = [KP_BOLTS[0], CK_L - 12]) translate([0, -10 - T - 1, z]) rotate([-90, 0, 0]) cylinder(d = 5, h = T + 2, $fn = 24);
-    hull() for (dz = [-CK_SLOT, CK_SLOT]) translate([0, -10 - T - 1, KP_BOLTS[1] + dz]) rotate([-90, 0, 0]) cylinder(d = 5, h = T + 2, $fn = 24);
+    centre_keeper_layer(1);
+}
+// layer k (1 = on M; 2 = outside it, with RELIEF holes for the marbles, same bolt holes)
+module centre_keeper_layer(k) difference() {
+    y = -10 - k * T;
+    translate([-35.9, y, CK_Z0]) cube([71.8, T, CK_L - CK_Z0]);
+    for (x = [-20, 20]) translate([x, y - 1, 15]) rotate([-90, 0, 0]) cylinder(d = k == 1 ? HOLE : RELIEF, h = T + 2, $fn = 64);
+    for (z = [KP_BOLTS[0], CK_L - 12]) translate([0, y - 1, z]) rotate([-90, 0, 0]) cylinder(d = 5, h = T + 2, $fn = 24);
+    hull() for (dz = [-CK_SLOT, CK_SLOT]) translate([0, y - 1, KP_BOLTS[1] + dz]) rotate([-90, 0, 0]) cylinder(d = 5, h = T + 2, $fn = 24);
 }
 // ---- the rig around the entry (F fixed; M moving: its body, its keeper side, its hardware)
 module f_group() {
@@ -274,7 +293,7 @@ module m_body() {
     plate_xz(-35.9, 35.9, 10, 0, SHOW_H, [for (k = [0 : 6], x = [-20, 20]) [x, 15 + PITCH * k]],
              KP_SIDE > 0 ? [for (z = KP_BOLTS) [0, z]] : [], "tan");
 }
-module m_keeper() { color(C_CK) centre_keeper(); plate_xz(-35.9, 35.9, -10 - T, CK_L, SHOW_H, [], [], "burlywood", 0.9); }
+module m_keeper() { color(C_CK) for (k = [1 : KEEPER_LAYERS]) centre_keeper_layer(k); plate_xz(-35.9, 35.9, -10 - KT, CK_L, SHOW_H, [], [], "burlywood", 0.9); }
 module posts() {
     translate([30, YP0 - 20, RP_Z0]) cube([20, 20, 100]);
     translate([-50, YP0 - 20, POST_Z0]) cube([20, 20, POST_Z1 - POST_Z0]);
@@ -299,6 +318,7 @@ module flat(name) projection(cut = true) {
     if (name == "gap_wall") multmatrix([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, -GW_X - T / 2]]) gap_wall_sf();
     if (name == "far_wall") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, -FF_Y0 + T / 2]]) far_wall_rf();
     if (name == "centre_keeper") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 10 + T / 2]]) centre_keeper();
+    if (name == "centre_keeper_2") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 10 + 1.5 * T]]) centre_keeper_layer(2);
 }
 module entry() {
     y0 = YK - 1;                                         // everything fixed stops 1 off the moving keeper
@@ -377,7 +397,7 @@ if (part != "") flat(part); else intersection() {
         // the column: balls in F's holes; the loaded ball in M's lowest hole
         for (x = [-20, 20], k = [0 : 5]) color("LightSteelBlue") translate([x, 5, F_HOLE0 + PITCH * k]) sphere(d = BALL, $fn = 24);
         for (x = [-20, 20]) color("SteelBlue") translate([x, 5, 15 + s]) sphere(d = BALL, $fn = 24);
-        if (KP_SIDE < 0) for (x = [-20, 20]) color("LimeGreen", 0.25) translate([x, -10 - T - BALL / 2 - 1, -12]) cylinder(d = BALL, h = 110, $fn = 32);   // drop pockets
+        if (KP_SIDE < 0) for (x = [-20, 20]) color("LimeGreen", 0.25) translate([x, -10 - KT - BALL / 2 - 1, -12]) cylinder(d = BALL, h = 110, $fn = 32);   // drop pockets
         }
         if (show_sweep) for (ss = [-STROKE / 2, STROKE / 2], tl = [-LINK_TILT, LINK_TILT]) translate([0, 0, ss]) color("Crimson", 0.18) m_hardware(tl);
     }

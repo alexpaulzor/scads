@@ -41,8 +41,8 @@ def flat(name, d):
         dia = 2 * math.sqrt(h.area / math.pi)
         if circ < 1.06 and dia < 6.5:                          # a round hole: make it a true M3 / M5
             cut.append(Point(c.x, c.y).buffer((5.0 if dia > 4 else 3.0) / 2, 48))
-        elif circ < 1.06 and abs(dia - 21.2) < 0.5:            # a marble hole
-            cut.append(Point(c.x, c.y).buffer(21.2 / 2, 96))
+        elif circ < 1.06 and min(abs(dia - 21.2), abs(dia - 24)) < 0.5:   # a marble hole / a 2nd layer's relief
+            cut.append(Point(c.x, c.y).buffer((21.2 if abs(dia - 21.2) < 0.5 else 24.0) / 2, 96))
         else:
             cut.append(h)
     g = outer.difference(unary_union(cut)) if cut else outer
@@ -70,6 +70,14 @@ def main():
     for old in gdir.glob("rig_bottom_*"):
         old.unlink()
     for p in quickplate.plate([files[k] for k in PARTS], (300, 290), "ply3", gdir, "rig_bottom", verbose=False):
+        print(p)
+    # the 2nd layer of the centre keeper section (for KEEPER_LAYERS = 2): RELIEF marble holes, same bolt holes
+    with tempfile.TemporaryDirectory() as d:
+        g2 = flat("centre_keeper_2", d)
+    f2 = quickplate.save_part(pdir / "centre_keeper_2.json", g2, name="centre_keeper_2")
+    b = g2.bounds
+    print(f"centre_keeper_2 {b[2] - b[0]:6.2f} x {b[3] - b[1]:6.2f}   holes {len(g2.interiors):2d}")
+    for p in quickplate.plate([f2], (300, 290), "ply3", gdir, "rig_bottom_layer2", verbose=False):
         print(p)
     import matplotlib
     matplotlib.use("Agg")
