@@ -15,6 +15,7 @@
 //   python3 marbles/clock/rig_bottom_render.py     -> marbles/views/rig_bottom.png
 
 s = 0;                      // M's position in its stroke, -17 .. +17 (0 = mid)
+tilt = 0;                   // the link's tilt vs the rig (deg, +-LINK_TILT over the swing)
 show_keeper_m = true;       // false: hide M's keeper (and centre section) to see behind it
 show_sweep = true;
 show_rig = true;            // false: hide F, M, the keepers and the cross beam (exploded parts views)
@@ -207,8 +208,9 @@ FLOOR_SLOTS_Y = [-R2_Y0 - 12, -R2_Y0 - R2_L + 12];                              
 GF_X0 = R2_XL + GF_IN;                                                               // gap fence beam's inner side (RF x)
 FF_Y0 = -Q_DEPTH;                                                                    // far fence beam's outer side (RF y)
 // ---- the ply parts (assembled position)
+FL_TRIM = 0.5;              // floor's keeper edge trimmed back: its high outer corner leans 0.34 toward the keeper (slope + roll)
 module floor_rf() translate([R2_XL, -Q_DEPTH, RH]) difference() {
-        cube([R2_OV - R2_XL, Q_DEPTH, T]);
+        cube([R2_OV - R2_XL, Q_DEPTH - FL_TRIM, T]);
         translate([-1, Q_DEPTH - POCKET, -1]) cube([rfx(LANE_OUT) - R2_XL + 1, POCKET + 1, T + 2]);
         for (yy = FLOOR_SLOTS_Y) hull() for (du = [-FL_SLOT, FL_SLOT])
             translate([-7.5 - R2_XL + du, Q_DEPTH + yy, -1]) cylinder(d = 3, h = T + 2, $fn = 16);
@@ -220,6 +222,8 @@ module floor_rf() translate([R2_XL, -Q_DEPTH, RH]) difference() {
 module gap_wall_sf() difference() {                    // sloped frame, vertical
     translate([GW_X, -Q_DEPTH, -RH - T - 3]) cube([T, Q_DEPTH - POCKET - 5, RH + T + 3 + FENCE_H]);
     for (yy = GW_SCREW_Y) translate([GW_X - 1, yy, -T - 7.5]) rotate([0, 90, 0]) cylinder(d = 3, h = T + 2, $fn = 12);
+    // notch at its far bottom corner for the far fence beam passing under the floor (+0.5 all round)
+    RF() translate([-FB_L - 0.5, FF_Y0 - 0.5, -0.5]) cube([FB_L + 1, 15 + 1, RH + 0.5]);
 }
 module far_wall_rf() difference() {                    // rail frame, on the far beam's outer face
     translate([R2_XL, FF_Y0 - T, 0]) cube([-R2_XL, T, RH + T + FENCE_H]);
@@ -255,6 +259,29 @@ module centre_keeper() difference() {
     for (z = [KP_BOLTS[0], CK_L - 12]) translate([0, -10 - T - 1, z]) rotate([-90, 0, 0]) cylinder(d = 5, h = T + 2, $fn = 24);
     hull() for (dz = [-CK_SLOT, CK_SLOT]) translate([0, -10 - T - 1, KP_BOLTS[1] + dz]) rotate([-90, 0, 0]) cylinder(d = 5, h = T + 2, $fn = 24);
 }
+// ---- the rig around the entry (F fixed; M moving: its body, its keeper side, its hardware)
+module f_group() {
+        for (sx = [-1, 1]) color("#bbb") translate([sx * F_X, 10, XB_TOP]) ext(SHOW_H - XB_TOP);
+        for (sx = [-1, 1]) plate_xz(sx > 0 ? 4 : -50, sx > 0 ? 50 : -4, -T, XB_TOP, SHOW_H,
+                                    [for (k = [0 : 6]) [sx * 20, F_HOLE0 + PITCH * k]], [], "wheat");
+        if (KP_SIDE > 0) color("LightCyan", 0.35) difference() {               // F keeper with the centre slot
+            translate([-50, 20, XB_TOP]) cube([100, T, SHOW_H - XB_TOP]);
+            translate([-FK_SLOT_W / 2, 19, XB_TOP - 1]) cube([FK_SLOT_W, T + 2, FK_SLOT_TOP - XB_TOP + 1]);
+        } else plate_xz(-50, 50, 20, XB_TOP, SHOW_H, [], [], "LightCyan", 0.35);
+}
+module m_body() {
+    color("#ddd") ext(SHOW_H);
+    plate_xz(-35.9, 35.9, 10, 0, SHOW_H, [for (k = [0 : 6], x = [-20, 20]) [x, 15 + PITCH * k]],
+             KP_SIDE > 0 ? [for (z = KP_BOLTS) [0, z]] : [], "tan");
+}
+module m_keeper() { color(C_CK) centre_keeper(); plate_xz(-35.9, 35.9, -10 - T, CK_L, SHOW_H, [], [], "burlywood", 0.9); }
+module posts() {
+    translate([30, YP0 - 20, RP_Z0]) cube([20, 20, 100]);
+    translate([-50, YP0 - 20, POST_Z0]) cube([20, 20, POST_Z1 - POST_Z0]);
+}
+// sections at sec_z for 2D plots (part = "sec_entry" | "sec_posts" | "sec_f" | "sec_m_body" | "sec_m_keeper" | "sec_m_hw")
+sec_z = 12;
+show_balls = true;
 // flat for cutting (cut at mid-thickness): part = "side_plate_r" | "side_plate_l" | "back_wall_r" | "back_wall_l" | "floor"
 part = "";
 module flat(name) projection(cut = true) {
@@ -263,6 +290,12 @@ module flat(name) projection(cut = true) {
     if (name == "back_wall_r") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, -(YP0 - 20 - T / 2)]]) back_wall_r();
     if (name == "back_wall_l") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, -(YP0 - 20 - T / 2)]]) back_wall_l();
     if (name == "floor") translate([0, 0, -RH - T / 2]) floor_rf();
+    if (name == "sec_entry") translate([0, 0, -sec_z]) entry();
+    if (name == "sec_posts") translate([0, 0, -sec_z]) posts();
+    if (name == "sec_f") translate([0, 0, -sec_z]) f_group();
+    if (name == "sec_m_body") translate([0, 0, s - sec_z]) m_body();
+    if (name == "sec_m_keeper") translate([0, 0, s - sec_z]) m_keeper();
+    if (name == "sec_m_hw") translate([0, 0, s - sec_z]) m_hardware(tilt);
     if (name == "gap_wall") multmatrix([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, -GW_X - T / 2]]) gap_wall_sf();
     if (name == "far_wall") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, -FF_Y0 + T / 2]]) far_wall_rf();
     if (name == "centre_keeper") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 10 + T / 2]]) centre_keeper();
@@ -325,7 +358,7 @@ module entry() {
         color(C_NUT5) translate(P + [sx * 4.5, 0, 0]) cube([3.5, 6, 10], center = true);
     }
     // balls: queued on the right floor, stacked in the right pocket, one crossing, one on the left landing beam
-    if (explode == 0) for (q = [[20, y0 - BALL / 2 - 0.3, LAND_Z0 + BALL / 2 + 0.3], [20, y0 - BALL / 2 - 0.3, LAND_Z0 + 1.5 * BALL + 0.3],
+    if (explode == 0 && show_balls) for (q = [[20, y0 - BALL / 2 - 0.3, LAND_Z0 + BALL / 2 + 0.3], [20, y0 - BALL / 2 - 0.3, LAND_Z0 + 1.5 * BALL + 0.3],
               [36, y0 - POCKET - 14, Z_Q + BALL / 2 + 3], [28, y0 - POCKET - 22, Z_Q + BALL / 2 + 4.5], [0, y0 - BALL / 2 - 0.5, Z_Q + 6],
               [-20, y0 - BALL / 2 - 0.3, LAND_Z0 + BALL / 2 + 0.3]])
         color("LightSteelBlue") translate(q) sphere(d = BALL, $fn = 24);
@@ -337,26 +370,9 @@ if (part != "") flat(part); else intersection() {
         if (show_rig) {
         // cross beam
         color("#222") translate([-XB_L / 2, XB_Y, XB_TOP - 10]) rotate([0, 90, 0]) ext(XB_L);
-        // F
-        for (sx = [-1, 1]) color("#bbb") translate([sx * F_X, 10, XB_TOP]) ext(SHOW_H - XB_TOP);
-        for (sx = [-1, 1]) plate_xz(sx > 0 ? 4 : -50, sx > 0 ? 50 : -4, -T, XB_TOP, SHOW_H,
-                                    [for (k = [0 : 6]) [sx * 20, F_HOLE0 + PITCH * k]], [], "wheat");
-        if (KP_SIDE > 0) color("LightCyan", 0.35) difference() {               // F keeper with the centre slot
-            translate([-50, 20, XB_TOP]) cube([100, T, SHOW_H - XB_TOP]);
-            translate([-FK_SLOT_W / 2, 19, XB_TOP - 1]) cube([FK_SLOT_W, T + 2, FK_SLOT_TOP - XB_TOP + 1]);
-        } else plate_xz(-50, 50, 20, XB_TOP, SHOW_H, [], [], "LightCyan", 0.35);
-        // M, moving by s
-        translate([0, 0, s]) {
-            color("#ddd") ext(SHOW_H);
-            plate_xz(-35.9, 35.9, 10, 0, SHOW_H, [for (k = [0 : 6], x = [-20, 20]) [x, 15 + PITCH * k]],
-                     KP_SIDE > 0 ? [for (z = KP_BOLTS) [0, z]] : [], "tan");
-            if (show_keeper_m) {
-                color(C_CK) centre_keeper();
-                plate_xz(-35.9, 35.9, -10 - T, CK_L, SHOW_H, [], [], "burlywood", 0.9);
-            }
-            m_hardware(0);
-        }
-        } else translate([0, 0, s]) m_hardware(0);
+        f_group();
+        translate([0, 0, s]) { m_body(); if (show_keeper_m) m_keeper(); m_hardware(tilt); }
+        } else translate([0, 0, s]) m_hardware(tilt);
         if (show_rig) {
         // the column: balls in F's holes; the loaded ball in M's lowest hole
         for (x = [-20, 20], k = [0 : 5]) color("LightSteelBlue") translate([x, 5, F_HOLE0 + PITCH * k]) sphere(d = BALL, $fn = 24);
