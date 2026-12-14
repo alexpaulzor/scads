@@ -21,7 +21,7 @@ from laser_parts import gcode  # noqa: E402,F401
 import quickplate  # noqa: E402
 
 SCAD = HERE / "rig_bottom.scad"
-PARTS = ["side_plate_r", "side_plate_l", "back_wall_r", "back_wall_l", "floor"]
+PARTS = ["side_plate_r", "side_plate_l", "back_wall_r", "back_wall_l", "floor", "centre_keeper"]
 
 
 def flat(name, d):
@@ -41,6 +41,8 @@ def flat(name, d):
         dia = 2 * math.sqrt(h.area / math.pi)
         if circ < 1.06 and dia < 6.5:                          # a round hole: make it a true M3 / M5
             cut.append(Point(c.x, c.y).buffer((5.0 if dia > 4 else 3.0) / 2, 48))
+        elif circ < 1.06 and abs(dia - 21.2) < 0.5:            # a marble hole
+            cut.append(Point(c.x, c.y).buffer(21.2 / 2, 96))
         else:
             cut.append(h)
     g = outer.difference(unary_union(cut)) if cut else outer
