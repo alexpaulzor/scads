@@ -48,6 +48,37 @@ bottom is at −1.5, its housing bottom at 12 (beyond y −22.6), the shaft bott
 - **Keep out:** on the left, the SK8 hangs over x −34…−64, y −67…−97 (lowest 7.8), so anything out there stays below
   about 5.
 
+### A-up is modelled: `ENTRY = "v4"` in rig_bottom.scad
+
+A preview of the parts is ready but not meant for cutting yet. Run `python3 marbles/clock/rig_bottom_parts.py --entry v4`
+→ `gcode/rig_bottom_v4_preview_106x231_ply3.gcode`. The renders are at `views/rig_bottom_v4_assembled.png`
+(`rig_bottom_motion.py --entry v4`).
+
+**The parts**
+- **Side plates:** two of the same part, flipped. Each has M5 slots into F, M5 into its post, and M3 into the crossbeam's end.
+- **One 1515×100 crossbeam:** exactly fills the side plates' 100 mm span. It has one screw in each end thread, so it can
+  roll to the floor's 10° and then lock.
+- **Floor:** 60×19.6, screwed down into the crossbeam.
+- **Posts:** two 2020×50, which are also the lanes' outer walls.
+- **Back wall:** one piece across, bolted to both posts, notched under the KP08 housing and the shaft.
+- **Lane guides:** two M3 screws per lane at x ±8.4, standing up through the floor.
+- **Centre keeper section:** its KP08 holes are 20 higher.
+
+**Checks** (overlap volume, output deleted before each run)
+- Clear of the KP08, shaft, SK8, link, M's keeper and M's body at both stroke ends and both link tilts.
+- M's keeper is 1.0 from the posts.
+- The fixed parts only touch each other.
+- The thinnest wood is 3.5, in the floor at the front lane guide. That guide has to stay 5 off the keeper because,
+  standing square to the 10° floor, it leans 1.7 toward it.
+
+**Lesson: no centre divider under the KP08.**
+- A Λ of screws can't centre the ball on the hole: it leaves x 15…20.5 where ±1 is needed.
+- Fixing that opens a pocket where a ball perches on the screw tops, and the KP08 base comes down on it.
+- A 2020 with screw heads, or a fin, has the same crush or trap problem.
+
+So the middle (|x| < 10) takes **no drops**. If one stream has to feed both lanes, it splits **before** the entry
+(Q9, Q10).
+
 ## B in numbers
 
 - **F's keeper (fixed)** gets a **slot** at station 0 on each lane. The slot is 21.2 wide, starts at the tray floor,
@@ -102,5 +133,8 @@ Q1 decides this.
 6. **Centre divider:** screw heads in a 1515 (your idea), or a ply ridge? How tall: 8 or 12?
 7. A **photo or section of the column's bottom**: in my model the F sieve plates reach x 4, where M's 2020 is. I don't
    understand how it clears, and the column works, so I haven't touched it.
+9. How do balls **arrive**? One stream or two, and from where (straight down from a chute, rolling in)? A-up's middle
+   can't take drops.
+10. Are **both lanes** needed, or would one lane be enough for now?
 8. Where should the **append-only log** live long-term? It's at `marbles/clock/makeitso.log.md`, outside git, and is
    lost when this cloud container is reclaimed.
