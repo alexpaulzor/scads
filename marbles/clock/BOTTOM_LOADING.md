@@ -133,8 +133,8 @@ Q1 decides this.
 6. **Centre divider:** screw heads in a 1515 (your idea), or a ply ridge? How tall: 8 or 12?
 7. A **photo or section of the column's bottom**: in my model the F sieve plates reach x 4, where M's 2020 is. I don't
    understand how it clears, and the column works, so I haven't touched it.
+8. Where should the **append-only log** live long-term? It's at `marbles/clock/makeitso.log.md`, outside git, and is
+   lost when this cloud container is reclaimed.
 9. How do balls **arrive**? One stream or two, and from where (straight down from a chute, rolling in)? A-up's middle
    can't take drops.
 10. Are **both lanes** needed, or would one lane be enough for now?
-8. Where should the **append-only log** live long-term? It's at `marbles/clock/makeitso.log.md`, outside git, and is
-   lost when this cloud container is reclaimed.
