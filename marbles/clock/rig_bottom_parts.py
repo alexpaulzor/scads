@@ -21,12 +21,15 @@ from laser_parts import gcode  # noqa: E402,F401
 import quickplate  # noqa: E402
 
 SCAD = HERE / "rig_bottom.scad"
-PARTS = ["side_plate_r", "side_plate_l", "back_wall_r", "back_wall_l", "floor", "gap_wall", "far_wall", "centre_keeper"]
+ENTRY = "v4" if "--entry" in sys.argv and sys.argv[sys.argv.index("--entry") + 1] == "v4" else "v3"
+PARTS = (["v4_side_plate", "v4_side_plate", "v4_back_wall", "v4_floor", "centre_keeper"] if ENTRY == "v4" else
+         ["side_plate_r", "side_plate_l", "back_wall_r", "back_wall_l", "floor", "gap_wall", "far_wall", "centre_keeper"])
+STEM = "rig_bottom_v4_preview" if ENTRY == "v4" else "rig_bottom"
 
 
 def flat(name, d):
     svg = Path(d) / f"{name}.svg"
-    subprocess.run(["openscad", "-D", f'part="{name}"', "-o", str(svg), str(SCAD)], check=True, capture_output=True)
+    subprocess.run(["openscad", "-D", f'part="{name}"', "-D", f'ENTRY="{ENTRY}"', "-o", str(svg), str(SCAD)], check=True, capture_output=True)
     txt = svg.read_text()
     rings = []
     for sub in re.findall(r"M([^M]*)", re.search(r'd="([^"]*)"', txt, re.S).group(1)):
@@ -53,12 +56,12 @@ def flat(name, d):
 
 
 def main():
-    pdir = HERE.parent / "parts" / "rig_bottom"
+    pdir = HERE.parent / "parts" / ("rig_bottom_v4" if ENTRY == "v4" else "rig_bottom")
     pdir.mkdir(parents=True, exist_ok=True)
     for old in pdir.glob("*.json"):
         old.unlink()
     with tempfile.TemporaryDirectory() as d:
-        parts = {k: flat(k, d) for k in PARTS}
+        parts = {k: flat(k, d) for k in dict.fromkeys(PARTS)}
     files = {}
     for k, g in parts.items():
         files[k] = quickplate.save_part(pdir / f"{k}.json", g, name=k)
@@ -67,18 +70,26 @@ def main():
         web = min(a.distance(c) for i, a in enumerate(rings) for c in rings[i + 1:]) if len(rings) > 1 else float("nan")
         print(f"{k:13s} {b[2] - b[0]:6.2f} x {b[3] - b[1]:6.2f}   holes {len(g.interiors):2d}   thinnest wood {web:.2f}")
     gdir = HERE.parent / "gcode"
-    for old in gdir.glob("rig_bottom_*"):
+    for old in gdir.glob(f"{STEM}_[0-9]*"):
         old.unlink()
-    for p in quickplate.plate([files[k] for k in PARTS], (300, 290), "ply3", gdir, "rig_bottom", verbose=False):
+    for p in quickplate.plate([files[k] for k in PARTS], (300, 290), "ply3", gdir, STEM, verbose=False):
         print(p)
+    if ENTRY == "v4":
+        return plot(parts, "rig_bottom_v4_parts.png")
     # the 2nd layer of the centre keeper section (for KEEPER_LAYERS = 2): RELIEF marble holes, same bolt holes
     with tempfile.TemporaryDirectory() as d:
         g2 = flat("centre_keeper_2", d)
     f2 = quickplate.save_part(pdir / "centre_keeper_2.json", g2, name="centre_keeper_2")
     b = g2.bounds
     print(f"centre_keeper_2 {b[2] - b[0]:6.2f} x {b[3] - b[1]:6.2f}   holes {len(g2.interiors):2d}")
+    for old in gdir.glob("rig_bottom_layer2_*"):
+        old.unlink()
     for p in quickplate.plate([f2], (300, 290), "ply3", gdir, "rig_bottom_layer2", verbose=False):
         print(p)
+    plot(parts, "rig_bottom_parts.png")
+
+
+def plot(parts, name):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -90,7 +101,7 @@ def main():
         ax.set_title(k)
         ax.set_aspect("equal")
     fig.tight_layout()
-    out = HERE.parent / "views" / "rig_bottom_parts.png"
+    out = HERE.parent / "views" / name
     fig.savefig(out, dpi=110)
     print(out)
 

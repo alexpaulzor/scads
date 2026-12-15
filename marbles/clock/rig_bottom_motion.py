@@ -27,7 +27,9 @@ SCAD = HERE / "rig_bottom.scad"
 VIEWS = HERE.parent / "views"
 STROKE, LINK_TILT = 34.0, 16.52
 SEC_Z = 12.0
-BASE = {"show_sweep": "false"}
+ENTRY = "v4" if "--entry" in sys.argv and sys.argv[sys.argv.index("--entry") + 1] == "v4" else "v3"
+BASE = {"show_sweep": "false", "ENTRY": f'"{ENTRY}"'}
+SUF = "_v4" if ENTRY == "v4" else ""
 CAMS = {   # gimbal cameras: translate x,y,z, rot x,y,z, distance
     "front-left": "0,-40,20,62,0,-35,620",
     "front-right": "0,-40,20,62,0,35,620",
@@ -56,7 +58,7 @@ def state(phase):
 
 def section(group, s, tilt, d):
     svg = Path(d) / f"{group}_{s:.2f}.svg"
-    subprocess.run(["openscad", "-D", f'part="{group}"', "-D", f"s={s:.3f}", "-D", f"tilt={tilt:.3f}", "-D", f"sec_z={SEC_Z}",
+    subprocess.run(["openscad", "-D", f'part="{group}"', "-D", f"s={s:.3f}", "-D", f"tilt={tilt:.3f}", "-D", f"sec_z={SEC_Z}", "-D", f'ENTRY="{ENTRY}"',
                     "-D", "show_balls=false", "-o", str(svg), str(SCAD)], capture_output=True)
     if not svg.exists():          # nothing of this group at sec_z (e.g. M's body is above the cut when M is up)
         return []
@@ -138,7 +140,7 @@ def main():
             row = d / f"row{len(rows)}.png"
             subprocess.run(["convert", *tiles, str(secr), "+append", str(row)], check=True)
             rows.append(str(row))
-        out = VIEWS / "rig_bottom_assembled.png"
+        out = VIEWS / f"rig_bottom{SUF}_assembled.png"
         subprocess.run(["convert", *rows, "-append", str(out)], check=True)
         print(out)
         if "--still" in sys.argv:
@@ -160,7 +162,7 @@ def main():
         with ThreadPoolExecutor(4) as ex:
             res = list(ex.map(make, range(n)))
         print(f"over the swing: keeper gap min {min(r[1] for r in res):.2f}, hardware gap min {min(r[2] for r in res):.2f}")
-        gif = VIEWS / "rig_bottom_motion.gif"
+        gif = VIEWS / f"rig_bottom{SUF}_motion.gif"
         subprocess.run(["convert", "-delay", "12", "-loop", "0", *[r[0] for r in res], "-layers", "Optimize", str(gif)], check=True)
         print(gif)
 

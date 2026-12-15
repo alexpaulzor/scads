@@ -39,7 +39,11 @@ CK_Z0 = 15 - PITCH;         // ...and its bottom: solid, one hole pitch below it
 TNUT_L = 10;                // M5 2020 T-nut length
 CK_SLOT = 1.5;              // KP08 upper bolt: a slot +- this along M (z) for the bolt spacing
 KP_L = 55; KP_J = 42; KP_A = 13; KP_H = 29; KP_H1 = 15; KP_BASE = 5;   // KP08: length, bolt spacing, width, height, bore height, base
-KP_Z0 = TNUT_L / 2 - (KP_L - KP_J) / 2;   // KP08 base bottom (M-relative): lower bolt TNUT_L / 2 up, so its T-nut is flush with M's bottom
+// ENTRY: "v3" = the split feeder around the KP08 (cut 12-14); "v4" = A-up (BOTTOM_LOADING.md): the KP08 bolted KP_UP
+// higher on M, one straight two-lane floor under it on a rolled 1515 x 100 crossbeam
+ENTRY = "v3";
+KP_UP = ENTRY == "v4" ? 20 : 0;   // KP08 raised on M's slot (v4)
+KP_Z0 = TNUT_L / 2 - (KP_L - KP_J) / 2 + KP_UP;   // KP08 base bottom (M-relative); v3: its lower T-nut flush with M's bottom
 KP_BOLTS = [KP_Z0 + (KP_L - KP_J) / 2, KP_Z0 + (KP_L + KP_J) / 2];   // KP08 bolt heights (M-relative)
 KP_SIDE = -1;               // +1: the KP08 on M's +y face (through M's sieve), shaft out toward +x +y past a slot in F's
                             // keeper, M's keeper side left clear for the entry; -1: on M's keeper side (the old layout)
@@ -301,6 +305,58 @@ module posts() {
 // sections at sec_z for 2D plots (part = "sec_entry" | "sec_posts" | "sec_f" | "sec_m_body" | "sec_m_keeper" | "sec_m_hw")
 sec_z = 12;
 show_balls = true;
+// ================= ENTRY v4 (A-up): one straight two-lane floor under the raised KP08 =================
+// Frames: LF (the floor's frame: origin at the keeper end of the floor's top, y0 = YK - 1, rolled LAND_ANG toward M).
+V4_W = 60;                  // floor width, between the posts' inner faces (x -30 .. 30)
+V4_D = 19.6;                // floor depth, keeper (1 off) to the back wall (its back-bottom corner leans 0.46 out at 10°)
+V4_POST_L = 50;             // posts: 2020 x 50, standing on the crossbeam
+V4_WALL_Y = YP0 - 20;       // back wall's front face = the posts' back faces
+V4_FENCE = [[8.4, -5], [8.4, -14]];   // lane guides (x >= 0 half; mirrored), LF x, y: the lanes' inner edges at x +-9.9, two screws each, the first 5 off the keeper (square to the 10° floor, their tops lean 1.7 toward it). The middle (|x| < 10, under the KP08) takes no drops: split upstream.
+V4_FENCE_H = 10;            // screw tops this far above the floor (under the KP08 base)
+V4_XB_Y = -V4_D / 2;        // crossbeam centre (LF y), under the floor
+V4_WALL_H = 45;             // back wall: this far above the floor's back edge, outside its centre notch
+KP_HOUSE_R0 = KP_H - KP_H1;  // KP08 housing radius
+KH_BOT = BORE[2] - KP_HOUSE_R0 - STROKE / 2;   // the KP08 housing's bottom at M-lowest (rig z)
+KP_BASE_BOT = KP_Z0 - STROKE / 2;               // the KP08 base's bottom at M-lowest (rig z)
+V4_POST_Z0 = LAND_Z0 - T + V4_D * sin(LAND_ANG);   // posts' bottom: on the crossbeam (its high side)
+V4_NOTCH = [-10.5, 8.5];    // back wall's centre notch (x), under the KP08 housing and round the shaft
+module v4_floor_lf() difference() {
+    translate([-V4_W / 2, -V4_D, -T]) cube([V4_W, V4_D, T]);
+    for (sx = [-1, 1], f = V4_FENCE) translate([sx * f[0], f[1], -T - 1]) cylinder(d = 3, h = T + 2, $fn = 12);
+    for (x = [-20, 20]) translate([x, V4_XB_Y, -T - 1]) cylinder(d = 3, h = T + 2, $fn = 12);   // M3 into the crossbeam
+}
+module v4_back_wall() difference() {
+    z0 = V4_POST_Z0; z1 = LAND_Z0 + V4_D * sin(LAND_ANG) + V4_WALL_H;
+    translate([-50, V4_WALL_Y - T, z0]) cube([100, T, z1 - z0]);
+    translate([V4_NOTCH[0], V4_WALL_Y - T - 1, KH_BOT - 1]) cube([V4_NOTCH[1] - V4_NOTCH[0], T + 2, 200]);
+    for (x = [-40, 40], z = [z0 + 10, z0 + V4_POST_L - 10]) translate([x, V4_WALL_Y - T - 1, z]) rotate([-90, 0, 0]) cylinder(d = 5, h = T + 2, $fn = 16);
+}
+module v4_side_plate(sx) difference() {
+    xf = sx > 0 ? 50 : -50 - T;
+    z0 = -40; z1 = V4_POST_Z0 + V4_POST_L;
+    translate([xf, V4_WALL_Y, z0]) cube([T, 20 - V4_WALL_Y + DY, z1 - z0]);
+    for (z = [V4_POST_Z0 + 10, V4_POST_Z0 + V4_POST_L - 10]) {
+        translate([sx * 51, YP0 - 10, z]) rotate([0, 90, 0]) cylinder(d = 5, h = 20, center = true, $fn = 16);       // post
+        hull() for (yy = [10 + DY, 10 + DY + F_SLOT]) translate([sx * 51, yy, z]) rotate([0, 90, 0]) cylinder(d = 5, h = 20, center = true, $fn = 16);   // F slot
+    }
+    LF() translate([sx * 49, V4_XB_Y, -T - 7.5]) rotate([0, 90, 0]) cylinder(d = 3, h = 20, center = true, $fn = 12);   // crossbeam end
+}
+module entry_v4() {
+    // crossbeam (1515 x 100, rolled with the floor), the floor, the Λ fence of screws
+    LF() {
+        color(C_1515) translate([-50, V4_XB_Y, -T - 7.5]) rotate([0, 90, 0]) ext15(100);
+        color(C_FLOOR) v4_floor_lf();
+        color(C_M3) for (sx = [-1, 1], f = V4_FENCE) translate([sx * f[0], f[1], -T - 3]) cylinder(d = 3, h = T + 3 + V4_FENCE_H, $fn = 12);
+    }
+    // posts (2020 x 50) on the crossbeam, side plates, the back wall across
+    for (sx = [-1, 1]) {
+        color(C_2020) translate([sx > 0 ? 30 : -50, YP0 - 20, V4_POST_Z0]) cube([20, 20, V4_POST_L]);
+        color(C_SIDE) v4_side_plate(sx);
+    }
+    color(C_BACK) v4_back_wall();
+    if (show_balls) for (q = [[20, YK - 1 - BALL / 2 - 0.3, LAND_Z0 + BALL / 2 + 0.3], [-20, YK - 1 - BALL / 2 - 0.3, LAND_Z0 + BALL / 2 + 0.3]])
+        color("LightSteelBlue") translate(q) sphere(d = BALL, $fn = 24);
+}
 // flat for cutting (cut at mid-thickness): part = "side_plate_r" | "side_plate_l" | "back_wall_r" | "back_wall_l" | "floor"
 part = "";
 module flat(name) projection(cut = true) {
@@ -309,12 +365,15 @@ module flat(name) projection(cut = true) {
     if (name == "back_wall_r") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, -(YP0 - 20 - T / 2)]]) back_wall_r();
     if (name == "back_wall_l") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, -(YP0 - 20 - T / 2)]]) back_wall_l();
     if (name == "floor") translate([0, 0, -RH - T / 2]) floor_rf();
-    if (name == "sec_entry") translate([0, 0, -sec_z]) entry();
+    if (name == "sec_entry") translate([0, 0, -sec_z]) { if (ENTRY == "v4") entry_v4(); else entry(); }
     if (name == "sec_posts") translate([0, 0, -sec_z]) posts();
     if (name == "sec_f") translate([0, 0, -sec_z]) f_group();
     if (name == "sec_m_body") translate([0, 0, s - sec_z]) m_body();
     if (name == "sec_m_keeper") translate([0, 0, s - sec_z]) m_keeper();
     if (name == "sec_m_hw") translate([0, 0, s - sec_z]) m_hardware(tilt);
+    if (name == "v4_floor") translate([0, 0, T / 2]) v4_floor_lf();
+    if (name == "v4_back_wall") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, -(V4_WALL_Y - T / 2)]]) v4_back_wall();
+    if (name == "v4_side_plate") multmatrix([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, -50 - T / 2]]) v4_side_plate(1);
     if (name == "gap_wall") multmatrix([[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, -GW_X - T / 2]]) gap_wall_sf();
     if (name == "far_wall") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, -FF_Y0 + T / 2]]) far_wall_rf();
     if (name == "centre_keeper") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, 10 + T / 2]]) centre_keeper();
@@ -386,7 +445,7 @@ module entry() {
 
 if (part != "") flat(part); else intersection() {
     union() {
-        if (show_entry) entry();
+        if (show_entry) { if (ENTRY == "v4") entry_v4(); else entry(); }
         if (show_rig) {
         // cross beam
         color("#222") translate([-XB_L / 2, XB_Y, XB_TOP - 10]) rotate([0, 90, 0]) ext(XB_L);
