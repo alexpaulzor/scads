@@ -130,7 +130,7 @@ Q1 decides this.
 4. Is anything on the **+y (F keeper) side** at the bottom: the guide post, the link, wiring?
 5. Where are the **shelf rails** relative to F's feet: z of their top, and which x and y they cover? How far below
    station 0 is clear? This decides whether the tray can hang lower or mount to the shelf rails (G).
-6. **Centre divider:** screw heads in a 1515 (your idea), or a ply ridge? How tall: 8 or 12?
+6. ~~Centre divider: screw heads in a 1515, or a ply ridge?~~ Superseded: no divider can sit under the KP08 (see the lesson above). The split has to happen upstream (Q9).
 7. A **photo or section of the column's bottom**: in my model the F sieve plates reach x 4, where M's 2020 is. I don't
    understand how it clears, and the column works, so I haven't touched it.
 8. Where should the **append-only log** live long-term? It's at `marbles/clock/makeitso.log.md`, outside git, and is
