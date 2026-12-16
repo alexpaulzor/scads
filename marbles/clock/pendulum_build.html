@@ -1,0 +1,216 @@
+<title>Pendulum lift build</title>
+<meta name="claude:search" content="A printable build worksheet for a marble clock's pendulum lift: parts to sort and cut, a layer-by-layer plan of each plywood strip, and the assembly and adjustment steps in order, with boxes to tick and blanks to write measurements in. Like a shop traveler or setup sheet.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111416);--ink:light-dark(#15181b,#e6e9ec);--mute:light-dark(#5b636b,#9aa3ab);--line:light-dark(#c9ced3,#3a4146);--acc:light-dark(#0b5d63,#5cc3c9);--a:light-dark(#d9b77e,#8a6a3a);--b:light-dark(#9ec3c6,#2f6266);--n:light-dark(#0b5d63,#5cc3c9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip;margin:0}
+main{max-width:900px;margin:0 auto;padding-block:20px 40px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+h1{font-size:30px;line-height:1.1;margin:0 0 4px}
+h2{font-size:20px;margin:28px 0 8px;padding-top:8px;border-top:2px solid var(--ink)}
+h3{font-size:16px;margin:16px 0 4px}
+p{margin:4px 0}
+.mute{color:var(--mute)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:6px 0}
+th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600}
+.box{display:inline-block;width:14px;height:14px;border:1.5px solid var(--ink);border-radius:2px;vertical-align:-2px;margin-right:6px;flex:none}
+.blank{display:inline-block;min-width:4.5em;border-bottom:1px solid var(--ink);margin:0 3px}
+.blank.w{min-width:9em}
+ul.ck{list-style:none;padding:0;margin:4px 0}
+ul.ck li{display:flex;gap:2px;padding:3px 0}
+.step{break-inside:avoid;padding:8px 0;border-bottom:1px solid var(--line)}
+.step>b:first-child{color:var(--acc)}
+.why{color:var(--mute);font-size:13.5px}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px 16px;margin:10px 0;padding:10px 12px;border:1.5px solid var(--ink);border-radius:4px}
+.key div b{display:block;font-size:18px}
+.key div span{font-size:12.5px;color:var(--mute)}
+.strip{break-inside:avoid;margin:10px 0 14px}
+.lay{display:flex;align-items:center;gap:6px;margin:2px 0}
+.lay>i{font-style:normal;width:18px;font-weight:600;flex:none}
+.bar{position:relative;flex:1;height:26px}
+.seg{position:absolute;top:0;bottom:0;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:600;overflow:hidden;white-space:nowrap}
+.seg.e{background:var(--a)}.seg.s{background:repeating-linear-gradient(45deg,var(--a) 0 5px,transparent 5px 8px)}.seg.n{background:var(--b)}.seg.c{background:transparent;border-style:dashed}
+.ruler{position:relative;height:16px;margin-left:24px;font-size:10.5px;color:var(--mute)}
+.ruler span{position:absolute;transform:translateX(-50%)}
+.legend{font-size:13px;display:flex;flex-wrap:wrap;gap:4px 14px;margin:4px 0}
+.legend span::before{content:"";display:inline-block;width:14px;height:10px;border:1.5px solid var(--ink);margin-right:5px;vertical-align:-1px;background:var(--c)}
+figure{margin:8px 0;break-inside:avoid}figure img{width:100%;border:1px solid var(--line);background:#fff}
+figcaption{font-size:12.5px;color:var(--mute)}
+.notes div{height:28px;border-bottom:1px solid var(--line)}
+#place{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 18px;font-size:13.5px}
+#place>div{break-inside:avoid}#place p{margin:6px 0 0}#place ul.ck li{padding:1px 0}
+#steps{columns:2 330px;column-gap:24px}#steps h3{break-after:avoid;column-span:none}
+figure.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px}
+@media print{
+ :root{color-scheme:light}
+ body{font-size:11.5pt;background:#fff;color:#000}
+ main{max-width:none;padding:0}
+ h2{break-after:avoid}
+ @page{margin:14mm 12mm}
+}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:2px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+
+<main>
+<h1>Pendulum lift build</h1>
+<p class="mute">Two‑layer ply3 column on the v4 entry. Plan from the 2026‑12‑16 parts photos; bolt alignment is checked by <code>pendulum_inventory.py</code>. Started <span class="blank w"></span></p>
+
+<div class="key">
+ <div><b>32 × 30</b><span>positions × pitch, 2 lanes</span></div>
+ <div><b>A in, B out</b><span>layer A against the beam</span></div>
+ <div><b>34</b><span>stroke = 30 + 2 × 2 margin</span></div>
+ <div><b>1 mm</b><span>keeper gap (shim)</span></div>
+ <div><b>3.3 / 3.3</b><span>ball gaps in the entry hole</span></div>
+ <div><b>10°</b><span>entry floor (8–12 ok)</span></div>
+</div>
+
+<h2>1. Parts</h2>
+
+<h3>Cut (12 pieces, 21.2 holes)</h3>
+<ul class="ck">
+ <li><span class="box"></span><b>f1</b>&nbsp;double sieve 10h · front keeper 10h ×2</li>
+ <li><span class="box"></span><b>f2</b>&nbsp;double keeper 10h ×2 · front keeper 8h</li>
+ <li><span class="box"></span><b>f3</b>&nbsp;double sieve 6h · double sieve 4h · interface 4h · double sieve 5h (layer A) · double keeper 8h</li>
+ <li><span class="box"></span><b>f4</b>&nbsp;double sieve 8h (241 × 72 offcut)</li>
+ <li><span class="box"></span>Entry: <code>rig_bottom_v4_180x142</code> (side plate ×2, back wall, floor, CK) and <code>rb_v4_layer2</code> (CK2)</li>
+</ul>
+
+<h3>Salvage (knife at the 60 mm line from the damaged end)</h3>
+<ul class="ck">
+ <li><span class="box"></span>Double sieve 10h with pencil on its end → 8h</li>
+ <li><span class="box"></span>Double keeper 10h with pencil near its end → 8h</li>
+</ul>
+<p class="why">Cut back an even number of positions only (60, 120). That line is the web between ball holes and misses the M5s, and what's left matches a new piece of that length. An odd cut lands on an M5 and puts the holes out of step.</p>
+
+<h3>On hand, used</h3>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Part</th><th>Need</th><th>Where</th><th>Found</th></tr></thead>
+<tbody>
+<tr><td>Single sieve 10h</td><td>10</td><td>F sieves: 6 in A, 4 in B</td><td><span class="blank"></span></td></tr>
+<tr><td>Single sieve 4h</td><td>6</td><td>F sieves, B</td><td><span class="blank"></span></td></tr>
+<tr><td>Single sieve 3h</td><td>2</td><td>F sieves, A top</td><td><span class="blank"></span></td></tr>
+<tr><td>Double sieve 10h</td><td>1 + 1 salvaged</td><td>M sieve, A</td><td><span class="blank"></span></td></tr>
+<tr><td>Double sieve 6h</td><td>1</td><td>M sieve, A</td><td><span class="blank"></span></td></tr>
+<tr><td>Interface 3h (solid, flange, hole)</td><td>1</td><td>M sieve, A top</td><td><span class="blank"></span></td></tr>
+<tr><td>Double keeper 10h</td><td>1 + 1 salvaged</td><td>M keeper, A</td><td><span class="blank"></span></td></tr>
+<tr><td>Double keeper 4h</td><td>2</td><td>M keeper, A</td><td><span class="blank"></span></td></tr>
+<tr><td>Double keeper 2h</td><td>1</td><td>M keeper, A top</td><td><span class="blank"></span></td></tr>
+<tr><td>Front keeper 10, 10, 10, 2</td><td>4</td><td>F keeper, A</td><td><span class="blank"></span></td></tr>
+<tr><td>Front keeper 4h</td><td>1</td><td>F keeper, B bottom</td><td><span class="blank"></span></td></tr>
+</tbody></table></div>
+<p class="why">Spares: single 5h ×2, 2h ×3, the damaged 4h, double keeper 3h, a second interface 3h if there is one. Counts I didn't see (the F keeper under the rails) come from the 11‑15 cut list; if one's off, edit <code>STACK</code> in <code>pendulum_inventory.py</code> and rerun it.</p>
+
+<figure class="two"><div><img src="pendulum_parts_column_a.png" alt="Profiles of the column parts on hand"><figcaption>Profiles of the parts on hand (21.2 holes).</figcaption></div><div><img src="pendulum_parts_new_cuts.png" alt="Profiles of the twelve new pieces"><figcaption>The new cuts.</figcaption></div></figure>
+
+<h3>Hardware</h3>
+<ul class="ck">
+ <li><span class="box"></span>M5 × 10 + T‑nut at every hole through both layers (M keeper 14, M sieve 19, each F sieve 16, F keeper 32)</li>
+ <li><span class="box"></span>M5 × 8 where a hole goes through one layer only</li>
+ <li><span class="box"></span>Entry: 2020×50 posts ×2, 1515×100 crossbeam; M5 ×12; M3 ×4 + M3×16 ×2 with nuts; 2020 corner brackets</li>
+</ul>
+
+<h2>2. Layer plan</h2>
+<p>Bottom (left) to top (right), mm from the strip's start. Write each piece's label on its back before assembly (step 0.1).</p>
+<div class="legend"><span style="--c:var(--a)">on hand</span><span style="--c:repeating-linear-gradient(45deg,var(--a) 0 4px,transparent 4px 7px)">salvaged</span><span style="--c:var(--b)">new</span><span style="--c:transparent">CK (entry)</span></div>
+<div id="strips"></div>
+<p class="why">Joints never line up across layers, except CK's top at 110, where both layers are the same length. Odd lengths sit only at a strip's top. The F sieve's 3h runs 30 past the top; trim at the 60 line if it's in the way.</p>
+
+<h3>Placed</h3>
+<div id="place"></div>
+
+<h2>3. Assembly and adjustment</h2>
+<p class="why">In dependency order: each step sets something later steps measure from. Changing a step means redoing what follows it (table in section 4). Linkage numbers come from <code>lift_calibration.html</code>; put the pin height in 30 higher for v4.</p>
+<div id="steps"></div>
+
+<h2>4. If you change one thing</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>Changed</th><th>Redo</th><th>Because</th></tr></thead>
+<tbody id="redo"></tbody></table></div>
+
+<h2>5. Tolerances</h2>
+<div class="scroll"><table class="stack">
+<thead><tr><th>What</th><th>Target</th><th>OK</th><th>Fails as</th><th>Got</th></tr></thead>
+<tbody id="tol"></tbody></table></div>
+
+<h2>6. Notes</h2>
+<div class="notes"><div></div><div></div><div></div><div></div><div></div><div></div><div></div><div></div></div>
+</main>
+
+<script>
+{
+const B='<span class="blank"></span>', W='<span class="blank w"></span>', X='<span class="box"></span>';
+// strips: [label, piece, kind]; kind e on hand, s salvaged, n new, c CK. Lengths in positions; CK spans -15..110.
+const S=[
+ ["M keeper (M's −y face)",{A:[["CK","c"],[10,"e"],[4,"e"],[8,"s"],[4,"e"],[2,"e"]],B:[["CK2","c"],[8,"n"],[10,"n"],[10,"n"]]},110],
+ ["M sieve (M's +y face, edge in F's slot)",{A:[[10,"e"],[6,"e"],[8,"s"],[5,"n"],["IF3","e"]],B:[[4,"n"],[10,"n"],[8,"n"],[6,"n"],["IF4","n"]]},0],
+ ["F sieve, each side (F's −y face, edge in M's slot)",{A:[[10,"e"],[10,"e"],[10,"e"],[3,"e"]],B:[[4,"e"],[10,"e"],[4,"e"],[10,"e"],[4,"e"]]},0],
+ ["F keeper (across both F, +y)",{A:[[10,"e"],[10,"e"],[10,"e"],[2,"e"]],B:[[4,"e"],[10,"n"],[10,"n"],[8,"n"]]},0]];
+const LO=-15,HI=990,pct=v=>((v-LO)/(HI-LO)*100).toFixed(2);
+const len=p=>p==="IF3"?3:p==="IF4"?4:p;
+function lay(list,start){let x=start;return list.map(([p,k])=>{let a,b;if(k==="c"){a=-15;b=110}else{a=x;b=x+len(p)*30;x=b}
+ return {p,k,a,b}})}
+let html='',place='';
+for(const [name,L,start] of S){
+ html+=`<div class="strip"><b>${name}</b>`;
+ for(const l of ["A","B"]){
+  const segs=lay(L[l],start);
+  html+=`<div class="lay"><i>${l}</i><div class="bar">${segs.map(s=>`<div class="seg ${s.k}" style="left:${pct(s.a)}%;width:${(pct(s.b)-pct(s.a)).toFixed(2)}%">${typeof s.p==="number"?s.p+"h":s.p}</div>`).join('')}</div></div>`;
+  place+=`<div><p><b>${name.split(" (")[0]}, ${l}</b>${name.startsWith("F sieve")?" (×2 sides)":""}</p><ul class="ck">${segs.map(s=>`<li>${X}${name.startsWith("F sieve")?X:""}${typeof s.p==="number"?s.p+"h":s.p} · ${s.a}–${s.b} · ${{e:"on hand",s:"salvaged",n:"new",c:"entry"}[s.k]}</li>`).join('')}</ul></div>`;
+ }
+ html+=`<div class="ruler">${[0,150,300,450,600,750,900].map(v=>`<span style="left:${pct(v)}%">${v}</span>`).join('')}</div></div>`;
+}
+document.getElementById('strips').innerHTML=html;
+document.getElementById('place').innerHTML=place;
+
+// steps: [id, title, [checklist items], why]
+const P=[
+["Phase 0 · bench prep",[
+ ["0.1","Salvage, sort, label",[`Knife the two damaged 10h pieces to 8h (section 1)`,`Pencil strip, layer and span on each piece's back (section 2)`]],
+ ["0.2","Slide‑fit test",[`Doubled offcut slides in each F and M slot along its whole length`,`Tight spots marked / bar swapped: ${W}`],"Don't thin the sieve edges; they carry the ball."]]],
+["Phase 1 · linkage on the bench",[
+ ["1.1","Bars the same length",[`Rods through all top and all bottom SK8s, tightened with the rods dropping free`,`Axle centres on bar 1: ${B} mm`]],
+ ["1.2","Top axles",[`Spread (calculator): ${B} mm, set: ${B} mm`,`Each axle level, same height, centred`],"Sets tilt, period and rest lean."],
+ ["1.3","Shelf axles",[`Spacing (calculator): ${B} mm, set: ${B} mm`,`Symmetric about where F tees off`]]]],
+["Phase 2 · column on F and M, before hanging",[
+ ["2.1","F straight and parallel",[`Joined at bottom (entry side plates, loose) and top`,`Inside spacing top ${B} mid ${B} bottom ${B} (same ±0.2)`],"Sets how deep each sieve edge sits in the other beam's slot."],
+ ["2.2","F sieves, A then B",[`Layer A finger tight; ball in the end holes either side of each joint, then snug`,`Layer B over it; ball through both layers at a couple of holes per piece, then bolt`,`Both sides tight`]],
+ ["2.3","F keeper, A then B",[`Lined up on the bolt holes, tight`]],
+ ["2.4","M strips",[`M keeper: CK at the bottom, plain sections from 110 up`,`M sieve, interface at the top`,`M's KP08 still off`]],
+ ["2.5","Slide M in",[`M fed in from the bottom, edges in the slots`,`Runs ±17 plus 5 each way, drops under its own weight everywhere`,`Drag found at: ${W} → cause: ${W}`],"Drag is F out of parallel there (back to 2.1) or a proud bolt head. Don't force it."],
+ ["2.6","Pitch check",[`M centred; balls dropped down each lane by hand; every hop the same`,`Hesitating holes fixed: ${W}`]]]],
+["Phase 3 · entry hardware, rough",[
+ ["3.1","Entry bolted on, unadjusted",[`Posts to side plates; side plates mid‑slot on F`,`Crossbeam, floor, back wall`],"On before 4.2: its weight moves the rest lean."],
+ ["3.2","Raise the drive",[`M's KP08 30 up its slot (lower bolt 35 above M's bottom)`,`SK8 30 up the link`]]]],
+["Phase 4 · hang and settle",[
+ ["4.1","Hang on the bars, link disconnected",[`Hung`]],
+ ["4.2","F plumb at rest, typical load",[`Load ${B} balls; rig slid along the shelf beam until F is plumb`,`Empty: lean change ${B}°`],"A big change means the spread is near tipping: back to 1.2."],
+ ["4.3","M guide",[`Guide SK8s freed, M run end to end, tightened`,`M still drops its whole travel`]],
+ ["4.4","Swing ends and stops",[`Swing ±${B} mm; stops clamped at both ends`],"Every later step is done held against a stop."]]],
+["Phase 5 · drive",[
+ ["5.1","Link pivot offset e",[`e (calculator): ${B} mm; set by plumb line`],"Sets the stroke: target 34."],
+ ["5.2","Link length at the M‑lowest stop",[`M‑lowest end: M's hole ${B} below the leaving F hole (target 2)`,`Other end: ${B} above (target 2)`,`Adjusted by half the difference; if both short, more e (5.1)`,`Link length: ${B} mm`],"Fixes M's lowest point; the entry is set to it next."]]],
+["Phase 6 · entry setup",[
+ ["6.1","Gap to M's keeper",[`F bolts: slot front (1 keeper layer) or 2.63 back (2 layers)`,`1 mm shims top and bottom of each post; tightened; shims out`,`M runs with no rub`]],
+ ["6.2","Floor slope",[`Crossbeam rolled to ${B}° (10, 8–12 ok), end screws tight`],"Before 6.3: the roll moves the floor's front edge."],
+ ["6.3","Height",[`M‑lowest stop; ball on the floor against the keeper, each lane`,`Gap above / below the ball, left lane: ${B} / ${B}`,`Right lane: ${B} / ${B} (≈3.3 each, 3 mm bit fits both)`]],
+ ["6.4","Lane guides",[`One M3 per side, one near the front, one near the back; ~10 above the floor`]],
+ ["6.5","Run the entry",[`One ball per lane, then two, then one dropped in the middle: each reaches a lane and goes up`]]]],
+["Phase 7 · exit and feeds",[
+ ["7.1","Exit track",[`Bolted to the flange at position 30, ball rolls straight out at the leaving stop`]],
+ ["7.2","Drops into the entry",[`Aimed into the lanes at the loading stop`]]]],
+["Phase 8 · run‑in",[
+ ["8.1","Hand cycle",[`One ball per lane to the top`,`Quarter load`,`Full load`]],
+ ["8.2","Hesitations",[`Same hole every time → pitch (2.6): ${W}`,`Every hole at one end → margin (5.2): ${W}`,`Everywhere → stroke (5.1) or swing (4.4): ${W}`]],
+ ["8.3","Retighten after an hour of running",[`All bolts`]]]]];
+document.getElementById('steps').innerHTML=P.map(([ph,st])=>`<h3>${ph}</h3>`+st.map(([n,t,items,why])=>`<div class="step"><b>${n}</b> <b>${t}</b><ul class="ck">${items.map(i=>`<li>${X}<span>${i}</span></li>`).join('')}</ul>${why?`<p class="why">${why}</p>`:''}</div>`).join('')).join('');
+
+const R=[["Bar SK8 spacing (1.1)","1.2 → end","Period, swing ends and stroke scale with it"],["Top spread (1.2)","4.2 → end","Rest lean, M's travel, end tilt"],["Shelf spacing (1.3)","4.2 → end","Hangs differently"],["A column strip","2.5, 2.6; keeper layer count changed: 6.1 → 6.5","Slide fit, pitch; keeper face moves 2.63"],["F re‑squared (2.1)","2.5, 4.3","Sieve depth, then guide line"],["Load, or anything bolted to the rig","4.2, then check 5.2","Centre of mass"],["Swing or stops (4.4)","5.1 → end","Stroke follows swing"],["Offset e (5.1)","5.2 → end","Stroke changes both margins"],["Link length (5.2)","6.3 → end","M's lowest point moves"],["KP08 or SK8 moved","5.1 → end; update calculator pin height","Pin height feeds the stroke"],["Entry slot position (6.1)","6.3 → 6.5","Hole moves against the floor"],["Crossbeam roll (6.2)","6.3 → 6.5","Floor's front edge moves"],["Entry height (6.3)","6.5",""],["Exit track or drops","themselves",""]];
+document.getElementById('redo').innerHTML=R.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('');
+const T=[["Hop margin each end (5.2)","2","≥ 1 at the smallest swing","Ball left behind"],["Keeper gap (6.1)","1","0.5–1.5 (checked at 0.9)","Rub / unchecked above 1.5"],["Entry ball gaps (6.3)","3.3 / 3.3","each ≥ 1","Climb fails / pinch at top"],["Floor slope (6.2)","10°","8–12°","Slow feed / over the front"],["Side plates level (6.1)","equal","±1 mm","Lanes uneven"],["F parallel (2.1)","equal","±0.2","M drags"],["Sliding strip","2 × ply3","5.26 runs","mdf3 + ply3 binds"]];
+document.getElementById('tol').innerHTML=T.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}<td>${B}</td></tr>`).join('');
+}
+</script>
