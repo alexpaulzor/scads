@@ -18,7 +18,7 @@ is missing.
 
 | Part | Count | Notes | Used? |
 |---|---|---|---|
-| Single sieve 10h (300 × 46) | 6 | On the F rails, partly hidden under each other. Count taken from the 11‑15 cut list. | All 6, layer A |
+| Single sieve 10h (300 × 46) | 10 | On the F rails, stacked in pairs; all undamaged (your count) | All 10: 6 in layer A, 4 in layer B |
 | Single sieve 4h (120 × 46, M5 at 30/90) | 7 | 6 clean; 1 has pencil over its end hole | The 6 clean ones, layer B |
 | Single sieve 3h (90 × 46) | 2 | | Both, layer A top |
 | Single sieve 5h (150 × 46) | 2 | | Spare |
@@ -36,7 +36,7 @@ is missing.
 | Centre keeper (double, with the long bolt) and the 2‑hole plate | | Entry | Entry |
 
 **My weakest reads.**
-- The pieces stacked on the rails (the F single sieves and the F keeper) I counted from the 11‑15 cut list.
+- The F keeper under the F rails I counted from the 11‑15 cut list. The single sieves are your count: 10.
 - The two slotted pieces butted together with a notch and pencil across the joint: I took them to be the damaged 10h
   double keeper.
 - If any count is off, change the `STACK` line in `pendulum_inventory.py` and rerun it. The check will say whether
@@ -59,7 +59,7 @@ Both salvages in this plan cut 2 positions (60 mm) off the damaged end:
 |---|---|---|
 | M keeper (M's −y face, from CK's top at 110) | CK + 10e + 4e + 8s + 4e + 2e | CK2 + 8n + 10n + 10n |
 | M sieve, double (M's +y face) | 10e + 6e + 8s + 5n + IF3e | 4n + 10n + 8n + 6n + IF4n |
-| F sieve, each side (F's −y faces) | 10e + 10e + 10e + 3e | 4e + 10n + 4e + 10n + 4e |
+| F sieve, each side (F's −y faces) | 10e + 10e + 10e + 3e | 4e + 10e + 4e + 10e + 4e |
 | F keeper (across both F, +y) | 10e + 10e + 10e + 2e | 4e + 10n + 10n + 8n |
 
 Joints, in mm from the strip's start:
@@ -85,7 +85,6 @@ Joints, in mm from the strip's start:
 
 | Part | Size | Qty | Layer |
 |---|---|---|---|
-| single_sieve_10h | 300 × 46 | 4 | B (2 per side) |
 | double_sieve_10h | 300 × 71.8 | 1 | B |
 | double_sieve_8h | 240 × 71.8 | 1 | B |
 | double_sieve_6h | 180 × 71.8 | 1 | B |
@@ -97,7 +96,8 @@ Joints, in mm from the strip's start:
 | front_keeper_10h | 300 × 100 | 2 | B |
 | front_keeper_8h | 240 × 100 | 1 | B |
 
-That's 16 pieces, about 4 sheets.
+That's 12 pieces: `gcode/pend_new_p1..p3` (3 sheets of 300 × 290) and `pend_new_p4` (the double sieve 8h alone, 241 × 72: cut it from an offcut).
+The F sieves need nothing new.
 - The entry's CK2 is already cut: `gcode/rb_v4_layer2_126x72_ply3.gcode`.
 - The ball holes are 21.2, the same as the parts on hand. That keeps every hole in a strip the same, and you've
   found 21.2 + 21.2 runs.

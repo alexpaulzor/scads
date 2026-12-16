@@ -35,7 +35,7 @@ A_HOLE, B_HOLE = 21.2, 21.2      # new pieces match the reused ones (21.2). 22.5
 STACK = {
     "M keeper (double keeper, on M's -y face)": ("dkeeper", {"A": ["CK", "10e", "4e", "8s", "4e", "2e"], "B": ["CK", "8n", "10n", "10n"]}),
     "M sieve (double sieve, on M's +y face)": ("dsieve", {"A": ["10e", "6e", "8s", "5n", "IF3e"], "B": ["4n", "10n", "8n", "6n", "IF4n"]}),
-    "F sieve, each side (single sieve, on F's -y faces)": ("ssieve", {"A": ["10e", "10e", "10e", "3e"], "B": ["4e", "10n", "4e", "10n", "4e"]}),
+    "F sieve, each side (single sieve, on F's -y faces)": ("ssieve", {"A": ["10e", "10e", "10e", "3e"], "B": ["4e", "10e", "4e", "10e", "4e"]}),
     "F keeper (front keeper across both F beams, +y)": ("fkeeper", {"A": ["10e", "10e", "10e", "2e"], "B": ["4e", "10n", "10n", "8n"]}),
 }
 CK_TOP = 110.0     # rig_bottom.scad CK_L for v4: plain keepers start here
@@ -147,7 +147,7 @@ def draw(parts, title, out, cols=4):
 
 
 NEW_CUTS = [  # (part name, qty) for the reuse plan; must match STACK's "n" pieces
-    ("single_sieve_10h", 4), ("double_sieve_10h", 1), ("double_sieve_8h", 1), ("double_sieve_6h", 1),
+    ("double_sieve_10h", 1), ("double_sieve_8h", 1), ("double_sieve_6h", 1),
     ("double_sieve_4h", 1), ("double_interface_4h", 1), ("double_sieve_5h", 1),
     ("double_keeper_10h", 2), ("double_keeper_8h", 1), ("front_keeper_10h", 2), ("front_keeper_8h", 1)]
 
