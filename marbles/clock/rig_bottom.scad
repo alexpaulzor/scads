@@ -410,7 +410,6 @@ module flat(name) projection(cut = true) {
     if (name == "sec_m_keeper") translate([0, 0, s - sec_z]) m_keeper();
     if (name == "sec_m_hw") translate([0, 0, s - sec_z]) m_hardware(tilt);
     if (name == "v4_floor") translate([0, 0, T / 2]) v4_floor_lf();
-    if (name == "v4_post_cap_stl") v4_post_cap(1);
     if (len(name) > 9 && name[0] == "v" && name[3] == "r" && name[4] == "i") let(i = ord(name[9]) - 48)   // "v4_ridge_<i>"
         multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, -(v4_layer_y(i) + T / 2)]]) v4_ridge_layer(i);
     if (name == "v4_back_wall") multmatrix([[1, 0, 0, 0], [0, 0, 1, 0], [0, 1, 0, -(V4_WALL_Y - T / 2)]]) v4_back_wall();
@@ -484,7 +483,8 @@ module entry() {
         color("LightSteelBlue") translate(q) sphere(d = BALL, $fn = 24);
 }
 
-if (part != "") flat(part); else intersection() {
+if (part == "v4_post_cap_stl") translate([-40, -V4_WALL_Y - 10, 0]) v4_post_cap(1);   // 3D, for printing
+else if (part != "") flat(part); else intersection() {
     union() {
         if (show_entry) { if (ENTRY == "v4") entry_v4(); else entry(); }
         if (show_rig) {
