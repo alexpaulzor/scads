@@ -344,7 +344,8 @@ module v4_side_plate(sx) difference() {
 module entry_v4() {
     // crossbeam (1515 x 100, rolled with the floor), the floor, the Λ fence of screws
     LF() {
-        color(C_1515) translate([-50, V4_XB_Y, -T - 7.5]) rotate([0, 90, 0]) ext15(100);
+        // drawn 0.05 short at each end so its end faces don't z-fight with the side plates in renders (the part is 100)
+        color(C_1515) translate([-49.95, V4_XB_Y, -T - 7.5]) rotate([0, 90, 0]) ext15(99.9);
         color(C_FLOOR) v4_floor_lf();
         color(C_M3) for (sx = [-1, 1], f = V4_FENCE) translate([sx * f[0], f[1], -T - 3]) cylinder(d = 3, h = T + 3 + V4_FENCE_H, $fn = 12);
     }
