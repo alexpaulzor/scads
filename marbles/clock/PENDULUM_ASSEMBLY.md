@@ -18,8 +18,11 @@ it: see the table at the end.
 
 ## Phase 0: bench prep (depends on nothing)
 
-**0.1 Sort and label.** Pencil each section's position range on its back, e.g. "A 0–9", "B 4–7". Make the stagger
-plan from `PENDULUM_PARTS.md` the only way the sections fit.
+**0.1 Salvage, sort and label.**
+- Knife the two damaged 10h pieces (one double sieve, one double keeper) back to 8 positions, cutting at the 60 mm
+  line from the damaged end (see the salvage rule in `PENDULUM_PARTS.md`).
+- Pencil each piece's strip, layer and position range on its back, e.g. "F sieve L, B 14–17". Follow the reuse plan
+  in `PENDULUM_PARTS.md`, so each piece has one place it goes.
 
 **0.2 Dry-fit the slide fit.** Push a doubled offcut (2 × ply3) into a 2020 T-slot along its length.
 - It should slide with a light push.

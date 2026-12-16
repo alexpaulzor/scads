@@ -21,22 +21,30 @@ sys.path.insert(0, str(HERE))
 import short_parts as S  # noqa: E402
 
 VIEWS = HERE.parent / "views"
-A_HOLE, B_HOLE = 21.2, 22.5      # layer A: the ball holes; layer B (sieves only): relief, passes to 18.5° (21.2: 15.35°), web 3.75
+A_HOLE, B_HOLE = 21.2, 21.2      # new pieces match the reused ones (21.2). 22.5 relief on layer B passes to 18.5° (21.2+21.2: 15.35°), web 3.75
 # Each strip, bottom to top, in positions of 30. Layer B joints are offset an EVEN number of positions (4 = 120 mm) from
 # layer A's: the M5 holes sit at odd multiples of 30 from a section's start, so an odd offset would put every layer-B
 # hole over solid layer-A wood (the 5-position offset first proposed on 12-16 did exactly that).
 # "CK" = the v4 centre keeper (z -15..110, the same length in both layers); "IF3"/"IF4" = top interface (solid, flange, hole).
+# Reuse plan (2026-12-16, from Alex's photos of the parts on hand). Pieces are "<positions><source>":
+#   e = existing piece as cut (21.2 holes), s = existing piece salvaged by knifing off damaged end positions,
+#   n = new cut. Salvage cuts go at an EVEN number of positions (60, 120 mm) from the damaged end: the line then runs
+#   through the 8.8 web between ball holes and misses the M5 holes, and the piece's holes match a new piece of that
+#   length (a 10h cut back by 2 is the same as an 8h). Odd lengths (3, 5, 9, interface) only at a strip's top end.
 STACK = {
-    "M keeper (double keeper, on M's -y face)": ("dkeeper", {"A": ["CK", 10, 10, 8], "B": ["CK", 4, 10, 10, 4]}),
-    "M sieve (double sieve, on M's +y face)": ("dsieve", {"A": [10, 10, 9, "IF3"], "B": [4, 10, 10, 4, "IF4"]}),
-    "F sieve, each side (single sieve, on F's -y faces)": ("ssieve", {"A": [10, 10, 10, 2], "B": [4, 10, 10, 8]}),
-    "F keeper (front keeper across both F beams, +y)": ("fkeeper", {"A": [10, 10, 10, 2], "B": [4, 10, 10, 8]}),
+    "M keeper (double keeper, on M's -y face)": ("dkeeper", {"A": ["CK", "10e", "4e", "8s", "4e", "2e"], "B": ["CK", "8n", "10n", "10n"]}),
+    "M sieve (double sieve, on M's +y face)": ("dsieve", {"A": ["10e", "6e", "8s", "5n", "IF3e"], "B": ["4n", "10n", "8n", "6n", "IF4n"]}),
+    "F sieve, each side (single sieve, on F's -y faces)": ("ssieve", {"A": ["10e", "10e", "10e", "3e"], "B": ["4e", "10n", "4e", "10n", "4e"]}),
+    "F keeper (front keeper across both F beams, +y)": ("fkeeper", {"A": ["10e", "10e", "10e", "2e"], "B": ["4e", "10n", "10n", "8n"]}),
 }
 CK_TOP = 110.0     # rig_bottom.scad CK_L for v4: plain keepers start here
 
 
 def section(kind, n):
-    """(shape, length) of one plain section."""
+    """Shape of one plain section; n is an int or a tagged name like "10e" / "IF3n"."""
+    if isinstance(n, str) and n != "CK":
+        n = n.rstrip("esn")
+        n = n if n.startswith("IF") else int(n)
     if n == "IF3":
         return S.double_sieve(3, ["solid", "flange", "hole"])[0]
     if n == "IF4":
@@ -75,6 +83,10 @@ def check_stagger():
                 pieces[L].append((n, x, h))
                 x += g.bounds[2] - g.bounds[0]
                 joints[L].append(x)
+        for n, x, h in pieces["A"]:
+            m = len(h & holes["B"])
+            print(f"   A {str(n):>4} at {x:5.0f}: {m} of {len(h)} M5 holes shared with layer B (bolts through both)")
+            ok &= m >= 1
         shared_j = sorted(set(joints["A"][:-1]) & set(joints["B"][:-1]))
         print(f"{name}")
         for n, x, h in pieces["B"]:
@@ -89,7 +101,7 @@ def check_stagger():
 def shapes(hole):
     S.HOLE_CUT = hole
     out = {}
-    for n in (2, 3, 4, 5, 7, 8, 9, 10):
+    for n in (2, 3, 4, 5, 6, 7, 8, 9, 10):
         out[f"double_keeper_{n}h"] = S.double_keeper(n)
         out[f"double_sieve_{n}h"] = S.double_sieve(n)[0]
         out[f"single_sieve_{n}h"] = S.sieve(n)
@@ -138,12 +150,17 @@ def main():
     col_a = {k: a[k] for k in ("double_keeper_10h", "double_keeper_8h", "double_sieve_10h", "double_sieve_9h", "double_interface_3h",
                                "single_sieve_10h", "single_sieve_2h", "front_keeper_10h", "front_keeper_2h")}
     b["double_interface_4h"] = S.double_sieve(4, ["hole", "solid", "flange", "hole"])[0]
-    col_b = {k + (" (22.5 relief)" if "sieve" in k or "interface" in k else ""): (b if ("sieve" in k or "interface" in k) else a)[k]
-             for k in ("double_keeper_4h", "double_sieve_4h", "double_interface_4h", "single_sieve_4h", "single_sieve_8h",
-                       "front_keeper_4h", "front_keeper_8h")}
+    # the NEW cuts for the reuse plan (everything else is on hand); quantities in PENDULUM_PARTS.md
+    new = {"single_sieve_10h ×4": b["single_sieve_10h"], "double_sieve_10h": b["double_sieve_10h"],
+           "double_sieve_8h": b["double_sieve_8h"], "double_sieve_6h": a.get("double_sieve_6h") or S.double_sieve(6)[0],
+           "double_sieve_4h": b["double_sieve_4h"], "double_interface_4h": b["double_interface_4h"],
+           "double_sieve_5h (layer A)": a["double_sieve_5h"], "double_keeper_10h ×2": a["double_keeper_10h"],
+           "double_keeper_8h": a["double_keeper_8h"], "front_keeper_10h ×2": a["front_keeper_10h"],
+           "front_keeper_8h": a["front_keeper_8h"]}
+    col_b = new
     VIEWS.mkdir(exist_ok=True)
-    draw(col_a, "Column, layer A (ply3, 21.2 ball holes) — the 10-position pieces are shared with layer B", VIEWS / "pendulum_parts_column_a.png")
-    draw(col_b, "Column, layer B: the extra lengths for the stagger (sieve holes 22.5 relief)", VIEWS / "pendulum_parts_column_b.png")
+    draw(col_a, "Column profiles (ply3, 21.2 ball holes): what the parts on hand are", VIEWS / "pendulum_parts_column_a.png")
+    draw(col_b, "Column: the NEW cuts for the reuse plan (21.2 holes); everything else is parts on hand", VIEWS / "pendulum_parts_new_cuts.png")
     draw(entry_parts(), "Entry v4 (rig_bottom.scad, ENTRY = \"v4\")", VIEWS / "pendulum_parts_entry.png", cols=5)
     for name, (kind, layers) in STACK.items():
         print(name)
