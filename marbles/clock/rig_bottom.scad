@@ -40,6 +40,7 @@ CK_Z0 = 15 - PITCH;         // ...and its bottom: solid, one hole pitch below it
 TNUT_L = 10;                // M5 2020 T-nut length
 CK_SLOT = 1.5;              // KP08 upper bolt: a slot +- this along M (z) for the bolt spacing
 CK_HOLE_UP = 2.5;           // v4: the centre keeper's entry holes run this much taller upward
+CK_HOLE_W = 23.2;           // v4: and this wide (lateral tolerance ±2.07 instead of ±1.07)
 KP_L = 55; KP_J = 42; KP_A = 13; KP_H = 29; KP_H1 = 15; KP_BASE = 5;   // KP08: length, bolt spacing, width, height, bore height, base
 // ENTRY: "v3" = the split feeder around the KP08 (cut 12-14); "v4" = A-up (BOTTOM_LOADING.md): the KP08 bolted KP_UP
 // higher on M, one straight two-lane floor under it on a rolled 1515 x 100 crossbeam
@@ -280,7 +281,9 @@ module centre_keeper_layer(k) difference() {
     y = -10 - k * T;
     translate([-35.9, y, CK_Z0]) cube([71.8, T, CK_L - CK_Z0]);
     // the entry hole: a slot CK_HOLE_UP taller upward (v4), so its top rim can't pinch a half-entered ball on the floor
-    for (x = [-20, 20]) hull() for (dz = [0, ENTRY == "v4" ? CK_HOLE_UP : 0]) translate([x, y - 1, 15 + dz]) rotate([-90, 0, 0]) cylinder(d = k == 1 ? HOLE : RELIEF, h = T + 2, $fn = 64);
+    // v4: also CK_HOLE_W wide (it doesn't carry the ball, M's sieve does), so M's side-play can't miss it
+    for (x = [-20, 20]) hull() for (dz = [0, ENTRY == "v4" ? CK_HOLE_UP : 0]) translate([x, y - 1, 15 + dz]) rotate([-90, 0, 0])
+        cylinder(d = k == 1 ? (ENTRY == "v4" ? CK_HOLE_W : HOLE) : max(RELIEF, ENTRY == "v4" ? CK_HOLE_W : 0), h = T + 2, $fn = 64);
     for (z = [KP_BOLTS[0], CK_L - 12]) translate([0, y - 1, z]) rotate([-90, 0, 0]) cylinder(d = 5, h = T + 2, $fn = 24);
     hull() for (dz = [-CK_SLOT, CK_SLOT]) translate([0, y - 1, KP_BOLTS[1] + dz]) rotate([-90, 0, 0]) cylinder(d = 5, h = T + 2, $fn = 24);
 }
@@ -327,6 +330,10 @@ V4_WALL_H = 45;             // back wall: this far above the floor's back edge
 // the CENTRE RIDGE: NL ply layers stacked from the back wall forward (vertical), the lanes' inner walls at x +-10, a 35 deg
 // roof (nothing can rest on it), 2 off the floor (the floor's screws sit under it); 2 M3 through the back wall and all
 // layers, nuts in hex pockets in the front layer
+V4_GUIDE_X = 8.4;           // lane guide screws: lanes' inner edges at x ±9.9 (M3)
+V4_GUIDE_ROWS = [-5.5, -9]; // their two rows (LF y from the floor's front edge), level with the ball's centre (5–8.5 back by gap); 5.5 keeps 4 of wood to the edge and the
+                            // leaning screw top (10 tall, 10°) 1.7 + 1 clear of the keeper; the ball's centre is ~6–9.5 back
+V4_GUIDE_H = 10;            // screw tops above the floor
 V4_NL = 6;                  // 6 layers: the front face sits 4.2 back, room for the bolts' nuts on it (2.8 clear of the keeper)
 V4_RIDGE_X = 10;            // lane inner walls (lanes 20 wide to the posts' faces at 30)
 V4_RIDGE_WALL = 12;         // wall top above the local floor (the ball touches it at its centre, ~11.2 up)
@@ -342,7 +349,12 @@ V4_NOTCH = [-15, 8.5];      // back wall's centre notch (x), under the KP08 hous
 module LF4() translate([0, V4_Y0, V4_ZF]) rotate([-V4_ANG, 0, 0]) children();   // the floor's frame (top at its front edge = 0)
 module v4_floor_lf() difference() {
     translate([-V4_W / 2, -V4_D, -T]) cube([V4_W, V4_D, T]);
-    for (x = [-5, 5]) translate([x, V4_XB_Y, -T - 1]) cylinder(d = 3, h = T + 2, $fn = 12);   // M3 into the crossbeam (under the ridge)
+    for (x = [-20, 20]) translate([x, V4_XB_Y, -T - 1]) cylinder(d = 3, h = T + 2, $fn = 12);   // M3 into the crossbeam
+    // lane guides: a 2 x 2 grid of M3 (up through the floor, nuts on top); put ONE screw per lane, the two in different
+    // rows (staggered): a ball on two screw tops has only two contacts and rolls off; a ball in the middle gets shaken
+    // into a lane by the swing's sideways tilt
+    // (a slot per side spanning both rows: the rows are only 3.5 apart, too close for two holes)
+    for (x = [-V4_GUIDE_X, V4_GUIDE_X]) hull() for (y = V4_GUIDE_ROWS) translate([x, y, -T - 1]) cylinder(d = 3, h = T + 2, $fn = 12);
 }
 function v4_layer_y(i) = V4_WALL_Y + i * T;   // layer i's back face (i = 0 against the back wall)
 module v4_ridge_layer(i) difference() {
@@ -359,7 +371,6 @@ module v4_back_wall() difference() {
     translate([-50, V4_WALL_Y - T, z0]) cube([100, T, z1 - z0]);
     translate([V4_NOTCH[0], V4_WALL_Y - T - 1, KH_BOT - V4_STROKE_X - 1.5]) cube([V4_NOTCH[1] - V4_NOTCH[0], T + 2, 200]);   // stroke up to +2 longer
     for (x = [-40, 40], z = [z0 + 10, z0 + V4_POST_L - 10]) translate([x, V4_WALL_Y - T - 1, z]) rotate([-90, 0, 0]) cylinder(d = 5, h = T + 2, $fn = 16);
-    for (b = V4_RIDGE_BOLT) translate([b[0], V4_WALL_Y - T - 1, V4_ZF + b[1]]) rotate([-90, 0, 0]) cylinder(d = 3, h = T + 2, $fn = 12);
 }
 module v4_side_plate(sx) difference() {
     xf = sx > 0 ? 50 : -50 - T;
@@ -379,17 +390,19 @@ module v4_post_cap(sx) difference() {
     translate([sx * 40, V4_WALL_Y + 10, -1]) cylinder(d = 5.4, h = 30, $fn = 24);
     translate([sx * 40, V4_WALL_Y + 10, 6]) cylinder(d = 10, h = 30, $fn = 32);    // counterbore for the M5 head
 }
-module entry_v4() {
+// SKEW (checks): the entry turned about its front edge's centre, as it can end up from bolts set unevenly in the slots
+V4_YAW = 0; V4_ROLL = 0; V4_PITCH = 0;
+module entry_v4() translate([0, V4_Y0, V4_ZF]) rotate([V4_PITCH, V4_ROLL, V4_YAW]) translate([0, -V4_Y0, -V4_ZF]) entry_v4_body();
+module entry_v4_body() {
     LF4() {
         // crossbeam drawn 0.05 short at each end so its end faces don't z-fight with the side plates (the part is 100)
         color(C_1515) translate([-49.95, V4_XB_Y, -T - 7.5]) rotate([0, 90, 0]) ext15(99.9);
         color(C_FLOOR) v4_floor_lf();
     }
-    color(C_WALL) for (i = [0 : V4_NL - 1]) v4_ridge_layer(i);
+    LF4() color(C_M3) for (g = [[-V4_GUIDE_X, V4_GUIDE_ROWS[0]], [V4_GUIDE_X, V4_GUIDE_ROWS[1]]]) translate([g[0], g[1], -T - 3]) cylinder(d = 3, h = T + 3 + V4_GUIDE_H, $fn = 12);
     for (sx = [-1, 1]) {
         color(C_2020) translate([sx > 0 ? 30 : -50, V4_WALL_Y, V4_POST_Z0]) cube([20, 20, V4_POST_L]);
         color(C_SIDE) v4_side_plate(sx);
-        color("#d8d8d8") translate([0, 0, V4_POST_Z0 + V4_POST_L]) v4_post_cap(sx);
     }
     color(C_BACK) v4_back_wall();
     if (show_balls) for (x = [-20, 20]) color("LightSteelBlue")
@@ -489,7 +502,7 @@ else if (part != "") flat(part); else intersection() {
         if (show_entry) { if (ENTRY == "v4") entry_v4(); else entry(); }
         if (show_rig) {
         // cross beam
-        color("#222") translate([-XB_L / 2, XB_Y, XB_TOP - 10]) rotate([0, 90, 0]) ext(XB_L);
+        if (ENTRY != "v4") color("#222") translate([-XB_L / 2, XB_Y, XB_TOP - 10]) rotate([0, 90, 0]) ext(XB_L);   // removed in the real build (12-15)
         f_group();
         translate([0, 0, s]) { m_body(); if (show_keeper_m) m_keeper(); m_hardware(tilt); }
         } else translate([0, 0, s]) m_hardware(tilt);

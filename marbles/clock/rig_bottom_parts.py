@@ -22,7 +22,7 @@ import quickplate  # noqa: E402
 
 SCAD = HERE / "rig_bottom.scad"
 ENTRY = "v4" if "--entry" in sys.argv and sys.argv[sys.argv.index("--entry") + 1] == "v4" else "v3"
-PARTS = (["v4_side_plate", "v4_side_plate", "v4_back_wall", "v4_floor"] + [f"v4_ridge_{i}" for i in range(6)] + ["centre_keeper"] if ENTRY == "v4" else
+PARTS = (["v4_side_plate", "v4_side_plate", "v4_back_wall", "v4_floor"] + ["centre_keeper"] if ENTRY == "v4" else
          ["side_plate_r", "side_plate_l", "back_wall_r", "back_wall_l", "floor", "gap_wall", "far_wall", "centre_keeper"])
 STEM = "rig_bottom_v4" if ENTRY == "v4" else "rig_bottom"
 
@@ -75,6 +75,13 @@ def main():
     for p in quickplate.plate([files[k] for k in PARTS], (300, 290), "ply3", gdir, STEM, verbose=False):
         print(p)
     if ENTRY == "v4":
+        with tempfile.TemporaryDirectory() as d:
+            g2 = flat("centre_keeper_2", d)
+        f2 = quickplate.save_part(pdir / "centre_keeper_2.json", g2, name="centre_keeper_2")
+        for old in gdir.glob("rig_bottom_v4_layer2_*"):
+            old.unlink()
+        for p in quickplate.plate([f2], (300, 290), "ply3", gdir, "rig_bottom_v4_layer2", verbose=False):
+            print(p)
         return plot(parts, "rig_bottom_v4_parts.png")
     # the 2nd layer of the centre keeper section (for KEEPER_LAYERS = 2): RELIEF marble holes, same bolt holes
     with tempfile.TemporaryDirectory() as d:
