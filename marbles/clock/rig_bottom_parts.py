@@ -100,7 +100,7 @@ def plot(parts, name):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    fig, axs = plt.subplots(1, len(PARTS), figsize=(4 * len(PARTS), 5))
+    fig, axs = plt.subplots(1, len(parts), figsize=(4 * len(parts), 5))
     for ax, (k, g) in zip(axs, parts.items()):
         ax.fill(*g.exterior.xy, color="#d9b77e")
         for r in g.interiors:
