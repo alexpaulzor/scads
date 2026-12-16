@@ -89,7 +89,7 @@ Joints, in mm from the strip's start:
 | double_sieve_8h | 240 × 71.8 | 1 | B |
 | double_sieve_6h | 180 × 71.8 | 1 | B |
 | double_sieve_4h | 120 × 71.8 | 1 | B |
-| double_interface_4h (hole, solid, flange, hole) | 120 × 71.8 | 1 | B |
+| double_interface_4h, from the solid end: solid, flange, hole, hole (the first cut on f3 was wrong; recut as f6) | 120 × 71.8 | 1 | B |
 | double_sieve_5h | 150 × 71.8 | 1 | A (top, under IF3) |
 | double_keeper_10h | 300 × 71.8 | 2 | B |
 | double_keeper_8h | 240 × 71.8 | 1 | B |

@@ -26,7 +26,7 @@ A_HOLE, B_HOLE = 21.2, 21.2      # new pieces match the reused ones (21.2). 22.5
 # Each strip, bottom to top, in positions of 30. Layer B joints are offset an EVEN number of positions (4 = 120 mm) from
 # layer A's: the M5 holes sit at odd multiples of 30 from a section's start, so an odd offset would put every layer-B
 # hole over solid layer-A wood (the 5-position offset first proposed on 12-16 did exactly that).
-# "CK" = the v4 centre keeper (z -15..110, the same length in both layers); "IF3"/"IF4" = top interface (solid, flange, hole).
+# "CK" = the v4 centre keeper (z -15..110, the same length in both layers); "IF3"/"IF4" = top interface, solid at the very top (see IF_KINDS).
 # Reuse plan (2026-12-16, from Alex's photos of the parts on hand). Pieces are "<positions><source>":
 #   e = existing piece as cut (21.2 holes), s = existing piece salvaged by knifing off damaged end positions,
 #   n = new cut. Salvage cuts go at an EVEN number of positions (60, 120 mm) from the damaged end: the line then runs
@@ -41,15 +41,31 @@ STACK = {
 CK_TOP = 110.0     # rig_bottom.scad CK_L for v4: plain keepers start here
 
 
+# The interface as cut, from its SOLID end: solid, flange, hole(, hole). The solid goes at the very top of the column (it
+# blocks the lane while M's hole moves away, so other balls can't slip out); the extra IF4 position extends DOWN into
+# the column, below IF3's hole. (12-16: the first IF4 put the extra hole beyond the solid; wrong, recut.)
+IF_KINDS = {"IF3": ["solid", "flange", "hole"], "IF4": ["solid", "flange", "hole", "hole"]}
+
+
+def if_cut(n):
+    return S.double_sieve(len(IF_KINDS[n]), IF_KINDS[n])[0]
+
+
+def if_in_column(n):
+    """the interface turned solid-end up: x runs bottom -> top along the column like every other section"""
+    from shapely import affinity
+    g = if_cut(n)
+    b = g.bounds
+    return affinity.rotate(g, 180, origin=((b[0] + b[2]) / 2, (b[1] + b[3]) / 2))
+
+
 def section(kind, n):
     """Shape of one plain section; n is an int or a tagged name like "10e" / "IF3n"."""
     if isinstance(n, str) and n != "CK":
         n = n.rstrip("esn")
         n = n if n.startswith("IF") else int(n)
-    if n == "IF3":
-        return S.double_sieve(3, ["solid", "flange", "hole"])[0]
-    if n == "IF4":
-        return S.double_sieve(4, ["hole", "solid", "flange", "hole"])[0]
+    if n in IF_KINDS:
+        return if_in_column(n)
     return {"dkeeper": S.double_keeper, "dsieve": lambda k: S.double_sieve(k)[0], "ssieve": S.sieve,
             "fkeeper": lambda k: S.front_keeper(k, S.FRONT_GAP)}[kind](n)
 
@@ -171,7 +187,7 @@ def write_gcode():
     assert want == dict(NEW_CUTS), f"NEW_CUTS {dict(NEW_CUTS)} != STACK {want}"
     S.HOLE_CUT = B_HOLE
     g = shapes(B_HOLE)
-    g["double_interface_4h"] = S.double_sieve(4, ["hole", "solid", "flange", "hole"])[0]
+    g["double_interface_4h"] = if_cut("IF4")
     pdir = HERE.parent / "parts" / "pendulum_new"
     pdir.mkdir(parents=True, exist_ok=True)
     for old in pdir.glob("*.json"):
@@ -191,7 +207,7 @@ def main():
     a, b = shapes(A_HOLE), shapes(B_HOLE)
     col_a = {k: a[k] for k in ("double_keeper_10h", "double_keeper_8h", "double_sieve_10h", "double_sieve_9h", "double_interface_3h",
                                "single_sieve_10h", "single_sieve_2h", "front_keeper_10h", "front_keeper_2h")}
-    b["double_interface_4h"] = S.double_sieve(4, ["hole", "solid", "flange", "hole"])[0]
+    b["double_interface_4h"] = if_cut("IF4")
     # the NEW cuts for the reuse plan (everything else is on hand); quantities in PENDULUM_PARTS.md
     new = {"single_sieve_10h ×4": b["single_sieve_10h"], "double_sieve_10h": b["double_sieve_10h"],
            "double_sieve_8h": b["double_sieve_8h"], "double_sieve_6h": a.get("double_sieve_6h") or S.double_sieve(6)[0],
