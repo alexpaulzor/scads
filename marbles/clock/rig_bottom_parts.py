@@ -22,9 +22,9 @@ import quickplate  # noqa: E402
 
 SCAD = HERE / "rig_bottom.scad"
 ENTRY = "v4" if "--entry" in sys.argv and sys.argv[sys.argv.index("--entry") + 1] == "v4" else "v3"
-PARTS = (["v4_side_plate", "v4_side_plate", "v4_back_wall", "v4_floor", "centre_keeper"] if ENTRY == "v4" else
+PARTS = (["v4_side_plate", "v4_side_plate", "v4_back_wall", "v4_floor"] + [f"v4_ridge_{i}" for i in range(6)] + ["centre_keeper"] if ENTRY == "v4" else
          ["side_plate_r", "side_plate_l", "back_wall_r", "back_wall_l", "floor", "gap_wall", "far_wall", "centre_keeper"])
-STEM = "rig_bottom_v4_preview" if ENTRY == "v4" else "rig_bottom"
+STEM = "rig_bottom_v4" if ENTRY == "v4" else "rig_bottom"
 
 
 def flat(name, d):
