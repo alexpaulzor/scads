@@ -18,6 +18,7 @@ from shapely.geometry import shape  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(HERE.parent))
 import short_parts as S  # noqa: E402
 
 VIEWS = HERE.parent / "views"
@@ -145,6 +146,47 @@ def draw(parts, title, out, cols=4):
     print(out)
 
 
+NEW_CUTS = [  # (part name, qty) for the reuse plan; must match STACK's "n" pieces
+    ("single_sieve_10h", 4), ("double_sieve_10h", 1), ("double_sieve_8h", 1), ("double_sieve_6h", 1),
+    ("double_sieve_4h", 1), ("double_interface_4h", 1), ("double_sieve_5h", 1),
+    ("double_keeper_10h", 2), ("double_keeper_8h", 1), ("front_keeper_10h", 2), ("front_keeper_8h", 1)]
+
+
+def write_gcode():
+    """plate the new cuts (21.2 holes) on 300 x 290 ply3 -> marbles/gcode/pend_new_*.gcode (short name: the laser
+    controller rejects long file names)"""
+    from laser_parts import gcode  # noqa: F401  (puts cnc_vibes' quickcut on the path)
+    import quickplate
+    # cross-check NEW_CUTS against the STACK
+    want = {}
+    for kind, layers in STACK.values():
+        reps = 2 if kind == "ssieve" else 1
+        for secs in layers.values():
+            for n in secs:
+                if isinstance(n, str) and n.endswith("n"):
+                    k = n[:-1]
+                    name = {"IF4": "double_interface_4h"}.get(k) or {"dkeeper": "double_keeper", "dsieve": "double_sieve",
+                            "ssieve": "single_sieve", "fkeeper": "front_keeper"}[kind] + f"_{k}h"
+                    want[name] = want.get(name, 0) + reps
+    assert want == dict(NEW_CUTS), f"NEW_CUTS {dict(NEW_CUTS)} != STACK {want}"
+    S.HOLE_CUT = B_HOLE
+    g = shapes(B_HOLE)
+    g["double_interface_4h"] = S.double_sieve(4, ["hole", "solid", "flange", "hole"])[0]
+    pdir = HERE.parent / "parts" / "pendulum_new"
+    pdir.mkdir(parents=True, exist_ok=True)
+    for old in pdir.glob("*.json"):
+        old.unlink()
+    files = []
+    for name, q in NEW_CUTS:
+        f = quickplate.save_part(pdir / f"{name}.json", g[name], name=name)
+        files += [f] * q
+    gdir = HERE.parent / "gcode"
+    for old in gdir.glob("pend_new_*"):
+        old.unlink()
+    for p in quickplate.plate(files, (300, 290), "ply3", gdir, "pend_new", verbose=False):
+        print(p, len(Path(p).name), "chars")
+
+
 def main():
     a, b = shapes(A_HOLE), shapes(B_HOLE)
     col_a = {k: a[k] for k in ("double_keeper_10h", "double_keeper_8h", "double_sieve_10h", "double_sieve_9h", "double_interface_3h",
@@ -170,6 +212,8 @@ def main():
     if not check_stagger():
         sys.exit("stagger check FAILED")
     print("stagger check OK")
+    if "--gcode" in sys.argv:
+        write_gcode()
 
 if __name__ == "__main__":
     main()
