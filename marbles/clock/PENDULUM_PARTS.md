@@ -96,7 +96,12 @@ Joints, in mm from the strip's start:
 | front_keeper_10h | 300 × 100 | 2 | B |
 | front_keeper_8h | 240 × 100 | 1 | B |
 
-That's 12 pieces: `gcode/pend_new_p1..p3` (3 sheets of 300 × 290) and `pend_new_p4` (the double sieve 8h alone, 241 × 72: cut it from an offcut).
+That's 12 pieces:
+- `gcode/f1_pend_new_p1_301x274_ply3.nc`, `f2_…p2_301x246…` and `f3_…p3_272x266…`: 3 sheets of 300 × 290.
+- `f4_pend_new_p4_241x72_ply3.nc`: the double sieve 8h alone, 241 × 72, so it fits an offcut.
+
+File ids: every G-code file now starts with a running id, `f<N>_`, from `cnc_vibes/gcode_ids.tsv`. A higher number
+means a newer file; regenerating identical content keeps its number.
 The F sieves need nothing new.
 - The entry's CK2 is already cut: `gcode/rb_v4_layer2_126x72_ply3.gcode`.
 - The ball holes are 21.2, the same as the parts on hand. That keeps every hole in a strip the same, and you've

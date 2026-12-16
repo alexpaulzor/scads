@@ -153,7 +153,7 @@ NEW_CUTS = [  # (part name, qty) for the reuse plan; must match STACK's "n" piec
 
 
 def write_gcode():
-    """plate the new cuts (21.2 holes) on 300 x 290 ply3 -> marbles/gcode/pend_new_*.gcode (short name: the laser
+    """plate the new cuts (21.2 holes) on 300 x 290 ply3 -> marbles/gcode/f<id>_pend_new_*.nc (short name: the laser
     controller rejects long file names)"""
     from laser_parts import gcode  # noqa: F401  (puts cnc_vibes' quickcut on the path)
     import quickplate
