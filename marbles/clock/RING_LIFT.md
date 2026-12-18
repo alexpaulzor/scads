@@ -92,3 +92,13 @@ f12 is withdrawn. The bridge over the notch was 1.8 and the cheeks either side 1
 - Step-through check: no overlaps, no hand-over drops (the taller tab holds the ball where the other ring lifts it
   without a roll). Largest fold about 60 deg of 81.25.
 - G-code `f13_ringtest_289x134_ply3.nc` (16 strips, 4 plates).
+
+### Corner above the notch (later still) -> f14
+
+f13 is withdrawn. Its square step down above the ring left 1.68 of wood between the notch corner and the step's
+inside corner, the support for the bridge's end (Alex caught it). The step was square only to keep wood out of the
+ball's way, and its height came from the old cup. Now the step is a slope inside the ball's tangent at its contact
+corner, and the lower part is 4.6 proud (the ball in its cup never comes within 5.2 of the face). Thinnest wood
+around the notch 4.00 (= the bridge), now a fidelity check (>= 3.0). Cycle: no overlaps; passing ball 2.95 from the
+other side's tabs; hand-over drops 0.7 up / 2.7 down (f13 had none, f12 1.3 / 3.3).
+G-code `f14_ringtest_288x134_ply3.nc`.

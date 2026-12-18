@@ -15,18 +15,19 @@ import ring_test as RT
 OUT = Path(__file__).resolve().parent.parent / "views" / "ring_test_strip.png"
 
 
-def outline(bridge, up, dn, cheek_up, cheek_top):
-    RT.BRIDGE, RT.TAB_UP, RT.TAB_DN, RT.CHEEK_UP, RT.CHEEK_TOP = bridge, up, dn, cheek_up, cheek_top
+def outline(bridge, up, dn, cheek_up, cheek_top, ch_dz):
+    RT.BRIDGE, RT.TAB_UP, RT.TAB_DN, RT.CHEEK_UP, RT.CHEEK_TOP, RT.CH_DZ = bridge, up, dn, cheek_up, cheek_top, ch_dz
     RT.RING_TAB_TOP = RT.NOTCH_TOP + bridge
     z0, z1, rr, loc = RT.segments(RT.f_rings())[0]
     return RT.strip_outline(z0, z1, rr, [loc]), rr[0] - z0
 
 
 def main():
-    cur = (RT.BRIDGE, RT.TAB_UP, RT.TAB_DN, RT.CHEEK_UP, RT.CHEEK_TOP)
-    fig, axs = plt.subplots(1, 2, figsize=(12, 6.5))
-    for ax, (title, prm) in zip(axs, (("f12 (before): bridge 1.8, tab 6 long", (1.8, 3.0, 3.0, 0.0, 0.0)),
-                                      (f"now: bridge {cur[0]:.1f}, tab {cur[1] + cur[2]:.0f} long + cheek", cur))):
+    cur = (RT.BRIDGE, RT.TAB_UP, RT.TAB_DN, RT.CHEEK_UP, RT.CHEEK_TOP, RT.CH_DZ)
+    fig, axs = plt.subplots(1, 3, figsize=(17, 6.5))
+    for ax, (title, prm) in zip(axs, (("f12: bridge 1.8, tab 6 long", (1.8, 3.0, 3.0, 0.0, 4.527, 0.0)),
+                                      ("f13: bridge 4.0, square step", (4.0, 3.0, 6.0, 6.0, 3.4, 0.0)),
+                                      (f"now (f14): bridge {cur[0]:.1f}, sloped step", cur))):
         g, r = outline(*prm)
         for p in getattr(g, "geoms", [g]):
             x, y = p.exterior.xy
@@ -44,7 +45,7 @@ def main():
         hi = RT.TAB_UP + RT.CHEEK_UP
         ax.annotate("", (nw, 0.9), (hi, 0.9), arrowprops=dict(arrowstyle="<->", lw=0.8))
         ax.text((nw + hi) / 2, 1.2, f"cheek {hi - nw:.2f}", fontsize=9, ha="center")
-        ax.set_title(title)
+        ax.set_title(f"{title}\nthinnest wood around the notch {RT.ligament(g, r):.2f}")
         ax.set_xlim(-15, 15)
         ax.set_ylim(-6.5, 8)
         ax.set_aspect("equal")

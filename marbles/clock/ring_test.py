@@ -52,7 +52,9 @@ NOTCH_TOP = XP + BOW + RW + NOTCH_CLR
 NOTCH_W = 2 * (RW + BOW + 0.08)
 BRIDGE = 4.0                    # ply left above the notch (proud of it)
 TAB_UP, TAB_DN = 3.0, 6.0       # ring tab, full height, from the ring's pivot up / down
-CHEEK_UP, CHEEK_TOP = 6.0, 3.4  # above that, a cheek near the face (the ball never comes within 3.7 of the face)
+CHEEK_UP, CHEEK_TOP = 6.0, 4.6  # above that, a cheek near the face (the ball in its cup never comes within 5.2 of it)
+CH_DZ = 2.6                     # the step down to the cheek is a slope over this far, inside the ball's tangent
+LIGAMENT_MIN = 3.0              # thinnest wood allowed around the notch (fidelity check)
 TAB_L = 6.0                     # locating tabs (only where they fit)
 RING_TAB_TOP = NOTCH_TOP + BRIDGE  # ring tab proud of the face
 PLATE_HY = 26.0
@@ -100,8 +102,10 @@ def strip_outline(z0, z1, rings, locs):
     """in (a, b): a from the slot bottom (a = DEPTH is the beam face), b = z - z0"""
     g = box(0, 0, DEPTH, z1 - z0)
     for r in rings:
-        g = g.union(box(DEPTH - 0.01, r - z0 - TAB_DN, DEPTH + RING_TAB_TOP, r - z0 + TAB_UP))
-        g = g.union(box(DEPTH - 0.01, r - z0, DEPTH + CHEEK_TOP, r - z0 + TAB_UP + CHEEK_UP))
+        b = r - z0
+        g = g.union(Polygon([(DEPTH - 0.01, b - TAB_DN), (DEPTH + RING_TAB_TOP, b - TAB_DN), (DEPTH + RING_TAB_TOP, b + TAB_UP),
+                             (DEPTH + CHEEK_TOP, b + TAB_UP + CH_DZ), (DEPTH + CHEEK_TOP, b + TAB_UP + CHEEK_UP),
+                             (DEPTH - 0.01, b + TAB_UP + CHEEK_UP)]))
         g = g.difference(box(-1, r - z0 - NOTCH_W / 2, DEPTH + NOTCH_TOP, r - z0 + NOTCH_W / 2))
     for zl in locs if loc_tabs_fit() else []:
         g = g.union(box(DEPTH - 0.01, zl - z0 - TAB_L / 2, DEPTH + T, zl - z0 + TAB_L / 2))
@@ -461,11 +465,23 @@ def fidelity():
     wire = XP + BOW + RW
     out.append((ntop - wire > 0.1, f"notch reaches {ntop:.2f} past the face; the wire at the strip faces reaches {wire:.2f} "
                 f"({ntop - wire:.2f} clear); bridge {RING_TAB_TOP - ntop:.2f}"))
+    lig = ligament(so, r)
+    out.append((lig >= LIGAMENT_MIN, f"thinnest wood around the notch {lig:.2f} (from the notch to the tab's free edge; "
+                f"want >= {LIGAMENT_MIN})"))
     out.append((NOTCH_W / 2 - RW - BOW * math.sin(math.radians(81)) > 0.03,
                 f"notch {NOTCH_W:.2f} wide for a {WIRE} wire that rises {BOW * math.sin(math.radians(81)):.2f} at the strip faces when folded"))
     # ring sits on the window's bottom edge, which is the plate (not the strip): the rest stop
     out.append((True, f"ring rests on the window's bottom edge (the plate), {abs(WIN_Z0):.3f} below the pivot = wire radius"))
     return out
+
+
+def ligament(so, r):
+    """smallest distance from the notch (in the proud tab) to the strip's free edge, the face line excluded"""
+    from shapely.geometry import LineString
+    notch = box(DEPTH, r - NOTCH_W / 2, DEPTH + NOTCH_TOP, r + NOTCH_W / 2)
+    edge = so.exterior.difference(notch.buffer(0.01))
+    edge = edge.intersection(box(DEPTH + 0.05, r - 20, 99, r + 20))       # free edges above the face, near this ring
+    return float(notch.distance(edge))
 
 
 def gcode_parts(check_roundtrip=True):

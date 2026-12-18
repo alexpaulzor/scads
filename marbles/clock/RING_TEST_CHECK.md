@@ -10,8 +10,8 @@ A clearance is the gap between surfaces; contacts that carry load (a ball in its
 | 1 | -20.6 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
 | 2 | -18.8 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
 | 3 | -16.9 | up | -0.02 | ball 0 - ring M0 | 0.5 | - |
-| 4 | -15.0 | up | -0.02 | ball 0 - ring M0 | 7.5 | - |
-| 5 | -13.1 | up | -0.02 | ball 0 - ring M0 | 14.5 | - |
+| 4 | -15.0 | up | -0.02 | ball 0 - ring F0 | 7.5 | - |
+| 5 | -13.1 | up | -0.02 | ball 1 - ring F1 | 14.5 | - |
 | 6 | -11.2 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
 | 7 | -9.4 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
 | 8 | -7.5 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
@@ -34,8 +34,8 @@ A clearance is the gap between surfaces; contacts that carry load (a ball in its
 | 25 | +20.6 | down | -0.02 | ball 0 - ring M0 | 0.0 | - |
 | 26 | +18.8 | down | -0.02 | ball 0 - ring M0 | 0.0 | - |
 | 27 | +16.9 | down | -0.02 | ball 0 - ring F1 | 0.5 | - |
-| 28 | +15.0 | down | -0.02 | ball 0 - ring F1 | 7.5 | - |
-| 29 | +13.1 | down | -0.02 | ball 4 - ring F0 | 14.5 | - |
+| 28 | +15.0 | down | -0.02 | ball 0 - ring M0 | 7.5 | - |
+| 29 | +13.1 | down | -0.02 | ball 0 - M strip0 z5 | 14.5 | - |
 | 30 | +11.2 | down | -0.02 | ball 0 - ring F1 | 0.0 | - |
 | 31 | +9.4 | down | -0.02 | ball 0 - ring F1 | 0.0 | - |
 | 32 | +7.5 | down | -0.02 | ball 0 - ring F1 | 0.0 | - |
@@ -61,8 +61,8 @@ Smallest clearance over the whole cycle, by kind (contact = under 0.05, a part c
 | kind | clearance | between | frame |
 |---|---|---|---|
 | ball-ball (gap) | +10.95 | ball 0 - ball 1 | 0 |
-| ball-part (contact) | -0.00 | ball 2 - M strip0 z65 | 29 |
-| ball-part (gap) | +0.14 | ball 0 - F strip0 z-10 | 5 |
+| ball-part (contact) | -0.02 | ball 0 - M strip0 z5 | 29 |
+| ball-part (gap) | +0.10 | ball 3 - F strip0 z50 | 5 |
 | ball-ring (contact) | -0.02 | ball 0 - ring F0 | 0 |
 | ball-ring (gap) | +0.05 | ball 1 - ring F2 | 11 |
 | ring-part (contact) | -0.00 | ring M1 - M plate | 0 |
@@ -72,6 +72,12 @@ Smallest clearance over the whole cycle, by kind (contact = under 0.05, a part c
 
 Hand-over drops (a ball rolling off a tilting ring into the other cup):
 
-- none
+- frame 5 to 6: ball 0 drops 0.7 and moves -5.8 across
+- frame 5 to 6: ball 1 drops 0.7 and moves -5.8 across
+- frame 5 to 6: ball 2 drops 0.7 and moves -5.8 across
+- frame 5 to 6: ball 3 drops 0.7 and moves -5.8 across
+- frame 29 to 30: ball 0 drops 2.7 and moves +6.0 across
+- frame 29 to 30: ball 1 drops 2.7 and moves +6.0 across
+- frame 29 to 30: ball 2 drops 2.7 and moves +6.0 across
 
 Overlaps below -0.05 mm: 0
