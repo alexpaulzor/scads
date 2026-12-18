@@ -1,0 +1,62 @@
+# Ring lift (2026-12-18)
+
+Plain soldered 14ga rings hooked through notched strips in the 2020 slots: Alex's design. Two lanes; M (centre)
+moves against the two F beams. Every swing cycle lifts one ball per lane one position.
+
+- `ring_lift_geom.py`: numbers, the cycle simulation; writes `ring_lift_params.scad`.
+- `ring_lift.scad`: the model, driven by the simulated cycle.
+- `ring_lift_render.py`: stills, sheet and GIFs in `views/ring_lift_*`.
+- `ring_lift_sketch.py`: `views/ring_lift_sketch.png`.
+
+## How it works
+
+- **A level ring is a cup.** A ball sits in it, 7.1 above the ring, against the strip of the ring's own beam, so
+  nothing rubs while it rides.
+- **Passing a ring:** a ball (or a ring) coming from below folds a ring up; one coming from above rests on it.
+- **Who gives way:** going up, F's rings give way to M's; coming down, M's give way to F's.
+- **Hand‑over:** a ball moves 4 sideways between M's cup and F's cup.
+- **Simulated:** the whole cycle, every 1.9 mm of M's travel: where each ball settles, how far each ring has to
+  fold, and any jam.
+
+## The parts
+
+| Part | Spec |
+|---|---|
+| Ring | 14ga galvanized, 20 on the wire centreline (about an 18 mm mandrel), soldered closed |
+| Strip | 2 × ply3 on edge in the slot, 10 wide: 6.1 in the slot, 3.9 proud of the face |
+| Notch (one per ring) | 2.3 wide, from the strip's bottom edge to 8.45 (the ring's back wire centre is 1.2 in front of the face) |
+| Corner notches | 2.75 deep at segment ends: an M5 button head (9.5) sits flush with the strip top and holds both segments |
+| Segments | 2 ring positions (60), joints half‑way between rings |
+| Face plate (ply3 on the face) | 40 wide (side tabs for inside corner brackets), a slot for the strip, a window per ring: 22.8 wide, from 1.0 below the pivot (its bottom edge is the rest stop) to 15.9 above |
+| Cassette | glue each plate to its strip segment: undo two screws to lift out a section with its rings |
+
+## Numbers
+
+| | Value |
+|---|---|
+| Fold limit (the strip inside the ring) | 79.3° |
+| Largest fold in the cycle | 63° |
+| Gravity lever at the fold limit | 1.9 mm |
+| Lane width (face to face) | 30. Works from 28 to 32+; below 26.9 a ball doesn't fit in a cup |
+| Pitch 30: stroke window | 38–52 (model: 45). Your drive gives 34 now. |
+| Pitch 60: stroke window | 70–92 (tested to 92). Half the load on the column, same energy per cycle. |
+| Clearance at both stroke ends | ≥ 5.4 ring to ring, ≥ 5.4 ball to ring |
+
+## Changes to the rig
+
+- **Put M and F in one plane, so their slots line up.** Today M is 10 in front of F.
+  - A ball has to be inside the next ring's hole at hand‑over, so the slots can be at most about 4 mm apart front to
+    back.
+  - Either move F 10 forward or M 10 back.
+- **Move each F out 10 (lane 30).** F's centre goes from x ±40 to ±50.
+- **Raise the stroke to about 45** (pitch 30) with the link offset; check it on the calculator.
+
+## Not done
+
+- **Exit:** a 30° ceiling over the top ring pushes the ball back over its ring's rim onto a shelf behind. It's drawn
+  but not simulated: the simulation just removes the top ball.
+- **Entry:** a ramp from the back onto F's ring 0, which is the entry cup. The simulation places the new ball in the
+  cup; the roll in from the ramp isn't simulated.
+- **Ring meeting ring:** the giving‑way ring is pushed up wire on wire. That's assumed to slide; the real wire
+  friction is untested.
+- **Slot dimensions:** typical 2020 numbers; nothing measured.
