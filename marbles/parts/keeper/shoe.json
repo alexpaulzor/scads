@@ -1,0 +1,1 @@
+{"type": "Feature", "properties": {"name": "shoe"}, "geometry": {"type": "Polygon", "coordinates": [[[3.0, -15.0], [3.0, 15.0], [-3.0, 15.0], [-3.0, -15.0], [3.0, -15.0]]]}}
