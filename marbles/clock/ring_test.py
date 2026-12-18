@@ -41,9 +41,9 @@ XP = 1.2                        # ring pivot (back wire centre) in front of the 
 T = 2.63                        # ply3
 OPEN, LIP, CAV_W, DEPTH = 6.2, 1.8, 11.0, 6.1          # 2020 slot (ASSUMED, not measured)
 CAV_BOT = 5.8                                           # slot bottom width (ASSUMED)
-W, P, S, B = 34.0, 40.0, 60.0, 20.0                    # lane (face to face), pitch, stroke, M ring offset
-NK = 5                          # rings per face plate: 5 x pitch 40 = a 200 plate, 5 plates to a metre
-SCREW_RINGS = (1, 4)            # a centre M5 in the land below these rings: 40 in from each end, 120 apart
+W, P, S, B = 34.0, 50.0, 75.0, 25.0                    # lane (face to face), pitch, stroke, M ring offset
+NK = 4                          # rings per face plate: 4 x pitch 50 = a 200 plate, 5 plates to a metre
+SCREW_RINGS = (1, 3)            # a centre M5 in the land below these rings: 50 in from each end, 100 apart
 NOTCH_CLR = 0.15                # wire to notch end
 # the ring's back wire bows forward as it leaves the strip's centreplane: at the strip's faces (y = +-T, two layers)
 # its centre is BOW further out, so the notch must reach past that, and when the ring tilts by a that wire rises
@@ -64,10 +64,12 @@ PLATE_HY = WIN_HY + WING_RIM    # the wings stay narrow and keepers can stand ju
 SLOT_CLR = 0.1                  # plate slots this much bigger than the tabs, each side
 # centre screw: an M5 through the plate's land at each strip joint into a T-nut in the gap between strip segments
 SCREW_HOLE = 5.4
-HEAD_D, HEAD_H = 9.5, 2.75      # ISO 7380 button head: clears the balls by 1.27 at pitch 40 (0.9 at 38, 0.3 at 36, 0.1 at 34; 96-step check)
+HEAD_D, HEAD_H = 9.5, 2.75      # ISO 7380 button head: clears the balls by 4.29 at pitch 50 (1.27 at 40, 0.9 at 38; 96-step check)
 HEAD_MARGIN = 1.0               # plate wood each side of the head, within the land
 NUT_L = 15.0                    # Alex's roll-in T-nuts: ~15 end to end, the hole off centre
-STRIP_END_CLR = 0.5             # strip wood kept past a tab / cheek at a joint
+HOLE_MIN = 4.0                  # the hole's centre at least this far from the nut's nearer end (ASSUMED, not measured)
+NUT_CLR = 0.5                   # strip end to the nut, each side
+COVER_MIN = 4.0                 # plate land over each strip end at a screw (the strip is held in the slot only there)
 TOL = 0.02
 
 # segments: two ring positions each; boundaries in the solid band between windows
@@ -83,11 +85,11 @@ def segments(rings):
     """strip pieces of one plate: (z0, z1, ring zs, locating tab zs). The plate runs from the land below its first
     ring to the land below the next plate's; the strips join at the screws (a T-nut in the gap): 40 / 120 / 40"""
     lm = land_mid()
-    cuts = [rings[0] - lm] + [rings[k] - lm for k in SCREW_RINGS] + [rings[-1] + P - lm]
+    cuts = [rings[0] - lm] + [rings[k] - lm + screw_shift() for k in SCREW_RINGS] + [rings[-1] + P - lm]
     out = []
     for z0, z1 in zip(cuts, cuts[1:]):
         rr = tuple(r for r in rings if z0 < r < z1)
-        locs = [r - lm for r in rr if r - lm > z0 + 1e-6]
+        locs = [r - lm for r in rr if r - lm > z0 + 1e-6 and not any(abs(r - rings[k]) < 1e-6 for k in SCREW_RINGS)]
         out.append((z0, z1, rr, locs))
     return out
 
@@ -109,10 +111,22 @@ def loc_tabs_fit():
 
 # ---------------------------------------------------------------- 2D outlines (these go to the laser)
 def tnut_gap():
-    """(up, down): how far the strips stop above and below a screw. Above, the next ring's tab starts land_mid - TAB_DN
-    up; below, the ring below's cheek ends P - land_mid - (TAB_UP + CHEEK_UP) down. A NUT_L nut fits whatever its
-    hole's offset if its short side (<= NUT_L / 2) faces up and its long side (<= NUT_L) down."""
-    return land_mid() - TAB_DN - STRIP_END_CLR, P - land_mid() - TAB_UP - CHEEK_UP - STRIP_END_CLR
+    """(up, down): how far the strips stop above and below a screw. The nut's long side (<= NUT_L - HOLE_MIN) goes
+    down, its short side (<= NUT_L / 2) up, so it fits whatever its hole's offset."""
+    return NUT_L / 2 + NUT_CLR, NUT_L - HOLE_MIN + NUT_CLR
+
+
+def screw_shift():
+    """the screw sits this far above its land's middle, so the strip ends either side get equal plate land"""
+    up, dn = tnut_gap()
+    return (dn - up) / 2
+
+
+def strip_cover():
+    """plate land over each strip end at a screw (equal both sides)"""
+    a, b = land()
+    up, dn = tnut_gap()
+    return ((b - a) - up - dn) / 2
 
 
 def strip_outline(z0, z1, rings, locs, cut_lo=None, cut_hi=None):
@@ -500,9 +514,10 @@ def fidelity():
     out.append((b - a >= HEAD_D + 2 * HEAD_MARGIN, f"land between ring windows {b - a:.2f} for a {HEAD_D} head + "
                 f"{HEAD_MARGIN} each side (pitch {P}): centre M5 at the strip joint"))
     up, dn = tnut_gap()
-    out.append((up >= NUT_L / 2 and dn >= NUT_L, f"at each screw the strips stop {up:.2f} above and {dn:.2f} below: a "
-                f"{NUT_L:.0f} T-nut fits with its hole anywhere, short side up (<= {NUT_L / 2:.1f}), long side down "
-                f"(<= {NUT_L:.0f})"))
+    c = strip_cover()
+    out.append((c >= COVER_MIN, f"at each screw the strips stop {up:.2f} above and {dn:.2f} below it (a {NUT_L:.0f} T-nut, "
+                f"its hole >= {HOLE_MIN} from an end, short side up); the screw sits {screw_shift():.2f} above the land's "
+                f"middle, leaving {c:.2f} of plate land over each strip end (want >= {COVER_MIN})"))
     lig = ligament(so, r)
     out.append((lig >= LIGAMENT_MIN, f"thinnest wood around the notch {lig:.2f} (from the notch to the tab's free edge; "
                 f"want >= {LIGAMENT_MIN})"))
