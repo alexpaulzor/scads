@@ -6,7 +6,7 @@ not tightened onto anything).
 
   Screw into M: through the plate and into the T-nut, short of the slot floor: T + engagement <= L <= T + DEPTH.
   F bolts: snug holes into T-nuts. Set the lane width with the gauge (W wide) before tightening them.
-  Front and back, below and above the ring section: 4 keepers.
+  Three keepers do any length (one per sheet in ringlift_sheet.py).
 
     python3 marbles/clock/keeper.py [--gcode]   # -> views/keeper.png, marbles/gcode/f<N>_keeper_*.nc
 """
@@ -31,7 +31,7 @@ PLATE_H = SLOT_L + 16.0
 BOLT_DZ = PLATE_H / 2 - 8.0
 XM, XF = 0.0, 10.0 + RT.W + 10.0
 F_OUT = XF + 10.0
-N_KEEPERS = 4
+N_KEEPERS = 3
 WIN_MARGIN = 3.0
 CLR_Z = 5.0
 
