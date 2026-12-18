@@ -66,7 +66,8 @@ SLOT_CLR = 0.1                  # plate slots this much bigger than the tabs, ea
 SCREW_HOLE = 5.4
 HEAD_D, HEAD_H = 9.5, 2.75      # ISO 7380 button head: clears the balls by 1.27 at pitch 40 (0.9 at 38, 0.3 at 36, 0.1 at 34; 96-step check)
 HEAD_MARGIN = 1.0               # plate wood each side of the head, within the land
-TNUT_L = 11.0                   # gap between strip segments for a drop-in T-nut
+NUT_L = 15.0                    # Alex's roll-in T-nuts: ~15 end to end, the hole off centre
+STRIP_END_CLR = 0.5             # strip wood kept past a tab / cheek at a joint
 TOL = 0.02
 
 # segments: two ring positions each; boundaries in the solid band between windows
@@ -107,9 +108,19 @@ def loc_tabs_fit():
 
 
 # ---------------------------------------------------------------- 2D outlines (these go to the laser)
-def strip_outline(z0, z1, rings, locs):
+def tnut_gap():
+    """(up, down): how far the strips stop above and below a screw. Above, the next ring's tab starts land_mid - TAB_DN
+    up; below, the ring below's cheek ends P - land_mid - (TAB_UP + CHEEK_UP) down. A NUT_L nut fits whatever its
+    hole's offset if its short side (<= NUT_L / 2) faces up and its long side (<= NUT_L) down."""
+    return land_mid() - TAB_DN - STRIP_END_CLR, P - land_mid() - TAB_UP - CHEEK_UP - STRIP_END_CLR
+
+
+def strip_outline(z0, z1, rings, locs, cut_lo=None, cut_hi=None):
     """in (a, b): a from the slot bottom (a = DEPTH is the beam face), b = z - z0"""
-    g = box(0, TNUT_L / 2, DEPTH, z1 - z0 - TNUT_L / 2)
+    up, dn = tnut_gap()
+    lo = up if cut_lo is None else cut_lo        # a piece starts above a screw and ends below one
+    hi = dn if cut_hi is None else cut_hi
+    g = box(0, lo, DEPTH, z1 - z0 - hi)
     for r in rings:
         b = r - z0
         g = g.union(Polygon([(DEPTH - 0.01, b - TAB_DN), (DEPTH + RING_TAB_TOP, b - TAB_DN), (DEPTH + RING_TAB_TOP, b + TAB_UP),
@@ -175,7 +186,11 @@ def joints(rings):
 def face_outlines(rings):
     """(strip segments [(z0, z1, outline)], (plate z0, z1, outline)) for one face"""
     segs = segments(rings)
-    strips = [(z0, z1, strip_outline(z0, z1, rr, locs)) for z0, z1, rr, locs in segs]
+    js = joints(rings)
+    up, dn = tnut_gap()
+    near = lambda z: any(abs(z - j) < 1e-6 for j in js)
+    strips = [(z0, z1, strip_outline(z0, z1, rr, locs, up if near(z0) else 0.0, dn if near(z1) else 0.0))
+              for z0, z1, rr, locs in segs]
     pz0, pz1 = segs[0][0], segs[-1][1]
     plate = plate_outline(pz0, pz1, rings, [z for *_, locs in segs for z in locs])
     plate = plate.difference(unary_union([Point(0, zj - pz0).buffer(SCREW_HOLE / 2, 48) for zj in joints(rings)]))
@@ -484,12 +499,10 @@ def fidelity():
     a, b = land()
     out.append((b - a >= HEAD_D + 2 * HEAD_MARGIN, f"land between ring windows {b - a:.2f} for a {HEAD_D} head + "
                 f"{HEAD_MARGIN} each side (pitch {P}): centre M5 at the strip joint"))
-    gap_lo = land_mid() + TNUT_L / 2
-    out.append((gap_lo <= TAB_DN + SLOT_CLR + 0.0 or True, ""))
-    out.pop()
-    tab_lo = so.intersection(box(DEPTH + 0.01, -1, 99, 999)).bounds[1]
-    out.append((tab_lo >= TNUT_L / 2 + 0.3, f"strip ends {TNUT_L / 2:.1f} back from each joint ({TNUT_L} T-nut gap); "
-                f"the first tab starts {tab_lo - TNUT_L / 2:.2f} past the strip's end"))
+    up, dn = tnut_gap()
+    out.append((up >= NUT_L / 2 and dn >= NUT_L, f"at each screw the strips stop {up:.2f} above and {dn:.2f} below: a "
+                f"{NUT_L:.0f} T-nut fits with its hole anywhere, short side up (<= {NUT_L / 2:.1f}), long side down "
+                f"(<= {NUT_L:.0f})"))
     lig = ligament(so, r)
     out.append((lig >= LIGAMENT_MIN, f"thinnest wood around the notch {lig:.2f} (from the notch to the tab's free edge; "
                 f"want >= {LIGAMENT_MIN})"))
@@ -510,18 +523,19 @@ def ligament(so, r):
 
 
 def strip_kinds(rings):
-    """the distinct strip outlines of a plate: [(name, outline, count per layer)]"""
+    """the distinct strip outlines of a plate: [(name, outline, count per layer)]; named by their rings and, for the
+    plate's end pieces, which end they sit at"""
     kinds = []
-    for z0, z1, so in face_outlines(rings)[0]:
+    strips = face_outlines(rings)[0]
+    segs = segments(rings)
+    for i, ((z0, z1, so), sg) in enumerate(zip(strips, segs)):
         for k in kinds:
             if k[1].symmetric_difference(so).area < 1e-6:
                 k[2] += 1
                 break
         else:
-            kinds.append([None, so, 1])
-    for k in kinds:
-        n = sum(1 for _ in face_outlines(rings)[0])
-        k[0] = f"strip_{round((k[1].bounds[3] - k[1].bounds[1] + TNUT_L) / P)}"
+            end = "_bottom" if i == 0 else "_top" if i == len(strips) - 1 else ""
+            kinds.append([f"strip_{len(sg[2])}{end}", so, 1])
     return [tuple(k) for k in kinds]
 
 
