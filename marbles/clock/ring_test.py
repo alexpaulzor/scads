@@ -41,8 +41,9 @@ XP = 1.2                        # ring pivot (back wire centre) in front of the 
 T = 2.63                        # ply3
 OPEN, LIP, CAV_W, DEPTH = 6.2, 1.8, 11.0, 6.1          # 2020 slot (ASSUMED, not measured)
 CAV_BOT = 5.8                                           # slot bottom width (ASSUMED)
-W, P, S, B = 34.0, 38.0, 57.0, 19.0                    # lane (face to face), pitch, stroke, M ring offset
-NK = 4                          # rings per face in the test section
+W, P, S, B = 34.0, 40.0, 60.0, 20.0                    # lane (face to face), pitch, stroke, M ring offset
+NK = 5                          # rings per face plate: 5 x pitch 40 = a 200 plate, 5 plates to a metre
+SCREW_RINGS = (1, 4)            # a centre M5 in the land below these rings: 40 in from each end, 120 apart
 NOTCH_CLR = 0.15                # wire to notch end
 # the ring's back wire bows forward as it leaves the strip's centreplane: at the strip's faces (y = +-T, two layers)
 # its centre is BOW further out, so the notch must reach past that, and when the ring tilts by a that wire rises
@@ -58,12 +59,12 @@ LIGAMENT_MIN = 3.0              # thinnest wood allowed around the notch (fideli
 TAB_L = 6.0                     # locating tabs (only where they fit)
 RING_TAB_TOP = NOTCH_TOP + BRIDGE  # ring tab proud of the face
 WIN_HY, WIN_Z0, WIN_Z1 = 11.43, -RW, 15.94              # window per ring (z from the ring's pivot)
-WING_RIM = 3.0                  # face plate past its windows; no corner brackets (the centre M5s hold the plates), so
+WING_RIM = 7.0                  # face plate past its windows (spacers >= 9.43: 10 mm and 1/2 in); no corner brackets (the centre M5s hold the plates), so
 PLATE_HY = WIN_HY + WING_RIM    # the wings stay narrow and keepers can stand just past them
 SLOT_CLR = 0.1                  # plate slots this much bigger than the tabs, each side
 # centre screw: an M5 through the plate's land at each strip joint into a T-nut in the gap between strip segments
 SCREW_HOLE = 5.4
-HEAD_D, HEAD_H = 9.5, 2.75      # ISO 7380 button head: clears the balls by 0.9 at pitch 38 (0.1 at 34, 0.3 at 36; 96-step check)
+HEAD_D, HEAD_H = 9.5, 2.75      # ISO 7380 button head: clears the balls by 1.27 at pitch 40 (0.9 at 38, 0.3 at 36, 0.1 at 34; 96-step check)
 HEAD_MARGIN = 1.0               # plate wood each side of the head, within the land
 TNUT_L = 11.0                   # gap between strip segments for a drop-in T-nut
 TOL = 0.02
@@ -78,12 +79,15 @@ def f_rings():
 
 
 def segments(rings):
-    """(z0, z1, ring zs, locating tab z) for each segment of two rings"""
+    """strip pieces of one plate: (z0, z1, ring zs, locating tab zs). The plate runs from the land below its first
+    ring to the land below the next plate's; the strips join at the screws (a T-nut in the gap): 40 / 120 / 40"""
+    lm = land_mid()
+    cuts = [rings[0] - lm] + [rings[k] - lm for k in SCREW_RINGS] + [rings[-1] + P - lm]
     out = []
-    for j in range(0, len(rings), 2):
-        r0, r1 = rings[j], rings[j + 1]
-        z0 = r0 - land_mid()
-        out.append((z0, z0 + 2 * P, (r0, r1), r1 - land_mid()))
+    for z0, z1 in zip(cuts, cuts[1:]):
+        rr = tuple(r for r in rings if z0 < r < z1)
+        locs = [r - lm for r in rr if r - lm > z0 + 1e-6]
+        out.append((z0, z1, rr, locs))
     return out
 
 
@@ -171,9 +175,9 @@ def joints(rings):
 def face_outlines(rings):
     """(strip segments [(z0, z1, outline)], (plate z0, z1, outline)) for one face"""
     segs = segments(rings)
-    strips = [(z0, z1, strip_outline(z0, z1, rr, [loc])) for z0, z1, rr, loc in segs]
+    strips = [(z0, z1, strip_outline(z0, z1, rr, locs)) for z0, z1, rr, locs in segs]
     pz0, pz1 = segs[0][0], segs[-1][1]
-    plate = plate_outline(pz0, pz1, rings, [loc for *_, loc in segs])
+    plate = plate_outline(pz0, pz1, rings, [z for *_, locs in segs for z in locs])
     plate = plate.difference(unary_union([Point(0, zj - pz0).buffer(SCREW_HOLE / 2, 48) for zj in joints(rings)]))
     return strips, (pz0, pz1, plate)
 
@@ -443,8 +447,9 @@ def fidelity():
     """checks on the outlines themselves (not the simulation); returns [(ok, text)]"""
     out = []
     strips, (pz0, pz1, plate) = face_outlines(f_rings())
-    z0, z1, so = strips[0]
-    rr, loc = segments(f_rings())[0][2], segments(f_rings())[0][3]
+    j = max(range(len(strips)), key=lambda i: strips[i][1] - strips[i][0])
+    z0, z1, so = strips[j]
+    rr = segments(f_rings())[j][2]
     # strip body in the slot: two layers in the opening, body depth = slot depth
     out.append((2 * T <= OPEN - 0.3, f"two strip layers {2 * T:.2f} thick in a {OPEN} slot opening ({OPEN - 2 * T:.2f} play)"))
     out.append((CAV_BOT >= 2 * T + 0.2, f"slot bottom {CAV_BOT} wide (assumed) takes both layers {2 * T:.2f}: the strip reaches the bottom"))
@@ -504,28 +509,51 @@ def ligament(so, r):
     return float(notch.distance(edge))
 
 
-def gcode_parts(check_roundtrip=True):
+def strip_kinds(rings):
+    """the distinct strip outlines of a plate: [(name, outline, count per layer)]"""
+    kinds = []
+    for z0, z1, so in face_outlines(rings)[0]:
+        for k in kinds:
+            if k[1].symmetric_difference(so).area < 1e-6:
+                k[2] += 1
+                break
+        else:
+            kinds.append([None, so, 1])
+    for k in kinds:
+        n = sum(1 for _ in face_outlines(rings)[0])
+        k[0] = f"strip_{round((k[1].bounds[3] - k[1].bounds[1] + TNUT_L) / P)}"
+    return [tuple(k) for k in kinds]
+
+
+def gcode_parts(check_roundtrip=True, write=True):
     sys.path.insert(0, str(HERE.parent))
     from laser_parts import gcode  # noqa: F401  (puts quickcut on the path)
     import quickplate
-    strips, (pz0, pz1, plate) = face_outlines(f_rings())
-    strip = strips[0][2]
-    for z0, z1, so in strips[1:]:
-        assert so.symmetric_difference(strip).area < 1e-6, "strip segments differ"
-    sm, (_, _, pm) = face_outlines(m_rings(0.0))
-    assert sm[0][2].symmetric_difference(strip).area < 1e-6 and pm.symmetric_difference(plate).area < 1e-6, "M and F differ"
+    _, (pz0, pz1, plate) = face_outlines(f_rings())
+    kinds = strip_kinds(f_rings())
+    km = strip_kinds(m_rings(0.0))
+    _, (_, _, pm) = face_outlines(m_rings(0.0))
+    assert len(km) == len(kinds) and all(a[1].symmetric_difference(b[1]).area < 1e-6 for a, b in zip(kinds, km)), "M and F strips differ"
+    assert pm.symmetric_difference(plate).area < 1e-6, "M and F plates differ"
     pdir = HERE.parent / "parts" / "ring_test"
     pdir.mkdir(parents=True, exist_ok=True)
-    files = {"strip": quickplate.save_part(pdir / "strip.json", strip, name="strip"),
-             "plate": quickplate.save_part(pdir / "plate.json", plate, name="plate")}
+    for old in pdir.glob("strip*.json"):
+        old.unlink()
+    files = {"plate": quickplate.save_part(pdir / "plate.json", plate, name="plate")}
+    counts = {"plate": 1}
+    for name, g, n in kinds:
+        files[name] = quickplate.save_part(pdir / f"{name}.json", g, name=name)
+        counts[name] = 2 * n                         # two ply layers
     if check_roundtrip:
-        for k, g in (("strip", strip), ("plate", plate)):
-            back = quickplate.load_part(files[k]).geom
-            assert back.symmetric_difference(g).area < 1e-6, f"{k} part file differs from the outline"
-    # 4 faces (M both sides, F x 2) x 2 segments x 2 layers = 16 strips; 4 plates
-    out = quickplate.plate([files["strip"]] * 16 + [files["plate"]] * 4, (300, 290), "ply3", HERE.parent / "gcode",
-                           "ringtest", verbose=False)
-    return out, strip, plate
+        for k, f in files.items():
+            g = plate if k == "plate" else next(g for nm, g, _ in kinds if nm == k)
+            assert quickplate.load_part(f).geom.symmetric_difference(g).area < 1e-6, f"{k} part file differs from the outline"
+    (pdir / "kit.json").write_text(json.dumps({k: counts[k] for k in files}))      # per face
+    out = []
+    if write:                                        # the test section: 4 faces (M both sides, F x 2)
+        lst = [files[k] for k in files for _ in range(4 * counts[k])]
+        out = quickplate.plate(lst, (300, 290), "ply3", HERE.parent / "gcode", "ringtest", verbose=False)
+    return out, files, counts
 
 
 # ---------------------------------------------------------------- SCAD from the same outlines and the simulated frames

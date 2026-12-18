@@ -18,8 +18,8 @@ OUT = Path(__file__).resolve().parent.parent / "views" / "ring_test_strip.png"
 def outline(bridge, up, dn, cheek_up, cheek_top, ch_dz):
     RT.BRIDGE, RT.TAB_UP, RT.TAB_DN, RT.CHEEK_UP, RT.CHEEK_TOP, RT.CH_DZ = bridge, up, dn, cheek_up, cheek_top, ch_dz
     RT.RING_TAB_TOP = RT.NOTCH_TOP + bridge
-    z0, z1, rr, loc = RT.segments(RT.f_rings())[0]
-    return RT.strip_outline(z0, z1, rr, [loc]), rr[0] - z0
+    z0, z1, rr, locs = max(RT.segments(RT.f_rings()), key=lambda g: g[1] - g[0])
+    return RT.strip_outline(z0, z1, rr, locs), rr[1] - z0
 
 
 def main():
