@@ -3,8 +3,8 @@
 and every further sheet is the same: more length, one more keeper, a spare set of ring tools.
 
   ring test section  4 face plates (M and F, both lanes) + 16 strips: 4 rings per face   (ring_test.py)
-  keeper             1 plate + 1 lane gauge (3 keepers do any length)                     (keeper.py)
-  ring tools         8 mandrel discs, 2 flanges, jig top, core, floor, backplate           (ring_tools.py)
+  keeper             1 plate, M's slide guide (3 keepers do any length)                   (keeper.py)
+  ring tools         8 mandrel discs, jig top, jig core                                    (ring_tools.py)
 
 Run those scripts first (they write the part files), then:
 
@@ -20,9 +20,8 @@ import quickplate  # noqa: E402
 
 P = HERE.parent / "parts"
 KIT = ([P / "ring_test/plate.json"] * 4 + [P / "ring_test/strip.json"] * 16
-       + [P / "keeper/plate.json", P / "keeper/gauge.json"]
-       + [P / "ring_tools/mandrel.json"] * 8 + [P / "ring_tools/flange.json"] * 2
-       + [P / f"ring_tools/{k}.json" for k in ("jig_top", "jig_core", "jig_floor", "backplate")])
+       + [P / "keeper/plate.json"]
+       + [P / "ring_tools/mandrel.json"] * 8 + [P / "ring_tools/jig_top.json", P / "ring_tools/jig_core.json"])
 
 
 def main():

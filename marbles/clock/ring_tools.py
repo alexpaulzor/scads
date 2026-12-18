@@ -9,16 +9,15 @@ Sizes come from the ring (ring_test.py: D = 20 on the wire centreline, 14ga = 2.
               jig it needs pi * D_jig plus OVERLAP to trim, so Dm = (pi * D_jig + OVERLAP) / pi - wire.
 
 Parts:
-  mandrel disc (x MANDRELS)  Dm, M5 hole: stack on an M5 rod between the flanges, clamp with nuts, chuck the rod.
-  flange (x 2)               30, M5 hole, a wire-anchor hole where the wire leaves the mandrel's surface.
-  jig top                    40 x 72: ring groove (the core island is cut free and glued to the floor), solder pocket
-                             at the joint, two pry notches, M5 mount holes.
-  jig floor                  same outline, solid: M5 centre hole (aligns the core at glue-up), hole under the joint,
-                             mount holes.
-  backplate                  same as the floor (trace it onto scrap if you like).
-  Mount holes at x = +-28 on y = -10, 0, +10: one 2020 slot uses the y = 0 pair, a 2040's two slots the y = +-10 four.
+  mandrel disc (x MANDRELS)  Dm, M5 hole: stack on an M5 rod, clamp with a washer and nut each end (the wire's start
+                             under one washer), chuck the rod.
+  jig top                    40 x 72, straight onto a beam: the ring groove, M5 mount holes at x = +-28 and the solder
+                             pocket at the joint, all on the slot's line (y = 0), so the joint sits over the slot opening.
+  jig core                   cut free from the groove; one M5 through its centre into a T-nut in the same slot. Drop
+                             the ring in, the core inside it, tighten: the ring (springing out against the groove's
+                             outer wall) sets the core's place, which only has to stop the ring closing up.
 
-    python3 marbles/clock/ring_tools.py   # -> marbles/gcode/f<N>_ringtools_*.nc, views/ring_tools.png
+    python3 marbles/clock/ring_tools.py [--gcode]   # -> views/ring_tools.png (+ marbles/gcode/f<N>_ringtools_*.nc)
 """
 import math
 import sys
@@ -43,22 +42,14 @@ OUTER = D + WIRE + GROOVE_CLR   # 22.10: the ring's OD in the jig
 D_JIG = OUTER - WIRE            # 20.05 on the centreline
 CORE = D - WIRE - CORE_CLR      # 17.65
 DM = (math.pi * D_JIG + OVERLAP) / math.pi - WIRE
-FLANGE = 30.0
-ANCHOR_R = DM / 2 + WIRE / 2    # where the wire's centre leaves the mandrel
 JIG_W, JIG_L = 40.0, 72.0
-MOUNT = [(sx * 28.0, y) for sx in (-1, 1) for y in (-10.0, 0.0, 10.0)]
-JOINT = (0.0, D_JIG / 2)        # the joint (solder) point on the ring, toward +y
+MOUNT = [(sx * 28.0, 0.0) for sx in (-1, 1)]
+JOINT = (D_JIG / 2, 0.0)        # the joint (solder) point, on the slot's line: over the slot opening
 POCKET_R = 4.5                  # top layer: iron and cutters reach the joint
-UNDER_R = 3.5                   # floor and backplate: air under the joint
 
 
 def mandrel():
     return Point(0, 0).buffer(DM / 2, 128).difference(Point(0, 0).buffer(M5 / 2, 48))
-
-
-def flange():
-    g = Point(0, 0).buffer(FLANGE / 2, 128).difference(Point(0, 0).buffer(M5 / 2, 48))
-    return g.difference(Point(ANCHOR_R, 0).buffer(1.3, 32))
 
 
 def _plate():
@@ -74,10 +65,6 @@ def jig_top():
     hole = unary_union([Point(0, 0).buffer(OUTER / 2, 256), pocket, pry])
     core = Point(0, 0).buffer(CORE / 2, 256).difference(unary_union([Point(0, 0).buffer(M5 / 2, 48), pocket]))
     return _plate().difference(hole), core
-
-
-def jig_floor():
-    return _plate().difference(unary_union([Point(0, 0).buffer(M5 / 2, 48), Point(*JOINT).buffer(UNDER_R, 64)]))
 
 
 def checks():
@@ -96,8 +83,9 @@ def checks():
     out.append((top.geom_type == "Polygon", "jig top one piece"))
     out.append((POCKET_R > WIRE and POCKET_R < (D_JIG / 2 - M5 / 2), f"solder pocket {2 * POCKET_R:.0f} across at the "
                 "joint; it bites the core but leaves its centre hole"))
-    out.append((abs(ANCHOR_R - (DM / 2 + WIRE / 2)) < 1e-9 and ANCHOR_R + 1.3 < FLANGE / 2 - 2,
-                f"flange anchor hole at r {ANCHOR_R:.2f}, the wire's centre as it leaves the mandrel"))
+    out.append((all(abs(y) < 1e-9 for _, y in MOUNT) and abs(JOINT[1]) < 1e-9,
+                "mount holes, the core's centre and the joint on one line: one beam slot takes them all, the joint "
+                f"over the {RT.OPEN} slot opening"))
     return out
 
 
@@ -129,21 +117,21 @@ def main():
     from laser_parts import gcode  # noqa: F401  (puts quickcut on the path)
     import quickplate
     top, core = jig_top()
-    parts = {"mandrel": mandrel(), "flange": flange(), "jig_top": top, "jig_core": core, "jig_floor": jig_floor(),
-             "backplate": jig_floor()}
+    parts = {"mandrel": mandrel(), "jig_top": top, "jig_core": core}
     pdir = HERE.parent / "parts" / "ring_tools"
     pdir.mkdir(parents=True, exist_ok=True)
     f = {k: quickplate.save_part(pdir / f"{k}.json", g, name=k) for k, g in parts.items()}
-    out = quickplate.plate([f["mandrel"]] * MANDRELS + [f["flange"]] * 2 +
-                           [f["jig_top"], f["jig_core"], f["jig_floor"], f["backplate"]],
+    for old in pdir.glob("*.json"):
+        if old.stem not in parts:
+            old.unlink()
+    out = [] if "--gcode" not in sys.argv else quickplate.plate([f["mandrel"]] * MANDRELS + [f["jig_top"], f["jig_core"]],
                            (300, 290), "ply3", HERE.parent / "gcode", "ringtools", verbose=False)
     for p in out:
         print(p)
     preview([(f"mandrel disc (x{MANDRELS})", parts["mandrel"], f"{DM:.2f}: {OVERLAP:.0f} overlap per turn"),
-             ("flange (x2)", parts["flange"], "wire anchor hole at the coil"),
              ("jig top", top, f"groove {CORE:.2f} / {OUTER:.2f}, solder pocket, pry notches"),
-             ("jig core (glue to floor)", core, "align with an M5 bolt"),
-             ("jig floor / backplate", parts["jig_floor"], "mount: 2020 y=0 pair, 2040 y=+-10 four")],
+             ("jig core", core, "M5 through the centre into the beam slot"),
+             ],
             HERE.parent / "views" / "ring_tools.png")
     print(HERE.parent / "views" / "ring_tools.png")
 

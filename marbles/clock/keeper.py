@@ -5,7 +5,7 @@ T-nut in M's slot rides up and down in it. The F bolts hold the plate; the M scr
 not tightened onto anything).
 
   Screw into M: through the plate and into the T-nut, short of the slot floor: T + engagement <= L <= T + DEPTH.
-  F bolts: snug holes into T-nuts. Set the lane width with the gauge (W wide) before tightening them.
+  F bolts: snug holes into T-nuts; the holes set the F beams' spacing, the slot sets M's: the lane widths.
   Three keepers do any length (one per sheet in ringlift_sheet.py).
 
     python3 marbles/clock/keeper.py [--gcode]   # -> views/keeper.png, marbles/gcode/f<N>_keeper_*.nc
@@ -34,11 +34,6 @@ F_OUT = XF + 10.0
 N_KEEPERS = 3
 WIN_MARGIN = 3.0
 CLR_Z = 5.0
-
-
-def gauge():
-    """the lane width, to set each F before tightening (with a finger hole)"""
-    return box(0, 0, RT.W, 30).difference(Point(RT.W / 2, 22).buffer(4, 32))
 
 
 def plate():
@@ -100,7 +95,7 @@ def drawing(out):
     ax.annotate(f"M5 x {SCREW_L:.0f} in the {SLOT_W} slot, into a T-nut in M\n(not tightened onto anything)", (0, -14.5),
                 (-62, -32), fontsize=8, arrowprops=dict(arrowstyle="-", lw=.5))
     ax.annotate("plate, bolted to both F", (30, -11.3), (20, -30), fontsize=8, arrowprops=dict(arrowstyle="-", lw=.5))
-    ax.text(27, 3, f"lane {RT.W:.0f}\n(set with the gauge)", ha="center", fontsize=8)
+    ax.text(27, 3, f"lane {RT.W:.0f}\n(set by the plate)", ha="center", fontsize=8)
     ax.set_xlim(-F_OUT - 6, F_OUT + 20)
     ax.set_ylim(-40, 40)
     ax.set_aspect("equal")
@@ -133,14 +128,14 @@ def main():
     if "--gcode" in sys.argv:
         from laser_parts import gcode  # noqa: F401
         import quickplate
-        parts = {"plate": plate(), "gauge": gauge()}
+        parts = {"plate": plate()}
         pdir = HERE.parent / "parts" / "keeper"
         for old in pdir.glob("*.json"):
             old.unlink()
         pdir.mkdir(parents=True, exist_ok=True)
         f = {k: quickplate.save_part(pdir / f"{k}.json", g, name=k) for k, g in parts.items()}
         n = N_KEEPERS
-        files = [f["plate"]] * n + [f["gauge"]] * 2
+        files = [f["plate"]] * n
         for p in quickplate.plate(files, (300, 290), "ply3", HERE.parent / "gcode", "keeper", verbose=False):
             print(p)
 
