@@ -102,3 +102,17 @@ corner, and the lower part is 4.6 proud (the ball in its cup never comes within 
 around the notch 4.00 (= the bridge), now a fidelity check (>= 3.0). Cycle: no overlaps; passing ball 2.95 from the
 other side's tabs; hand-over drops 0.7 up / 2.7 down (f13 had none, f12 1.3 / 3.3).
 G-code `f14_ringtest_288x134_ply3.nc`.
+
+### Centre M5 per plate, pitch 38 (later) -> f17; ring tools f15
+
+- Each plate gets an M5 at its strip joint into a drop-in T-nut in an 11 gap between strip segments. The land
+  between ring windows must take the head (9.5) + 1.0 wood each side: pitch >= 6.1 + 15.94 + 11.5 = 33.5.
+- The head stands in the lane. A ball rising out of its cup during the up-stroke hand-over passes the head's edge;
+  96-step checks, ball to head: pitch 34: 0.10 (2.75 button head) / 0.21 (2.3 head); 36: 0.30 / 0.67; 38: 0.90 /
+  1.26. Pitch 38, stroke 57 (B 19) takes an ISO 7380 button head with 0.9 to spare.
+- Full check at 38: no overlaps, no hand-over drops, fold limit 74.75 (locating tabs fit again), largest fold ~60.
+- `f17_ringtest_166x283_ply3.nc`; f14 and f16 withdrawn.
+- Ring tools `ring_tools.py` -> `f15_ringtools_192x79_ply3.nc` (f11 withdrawn): 8 mandrel discs 18.64 on M5
+  (= (pi * 20.05 + 2) / pi - 2.05: 2 mm to trim per turn, independent of spring-back), 2 flanges with wire anchor,
+  jig top (groove 17.65 / 22.10, solder pocket, pry notches) + core + floor, backplate; mount holes for 2020 (y 0)
+  or 2040 (y +-10).

@@ -41,7 +41,7 @@ XP = 1.2                        # ring pivot (back wire centre) in front of the 
 T = 2.63                        # ply3
 OPEN, LIP, CAV_W, DEPTH = 6.2, 1.8, 11.0, 6.1          # 2020 slot (ASSUMED, not measured)
 CAV_BOT = 5.8                                           # slot bottom width (ASSUMED)
-W, P, S, B = 34.0, 30.0, 45.0, 15.0                    # lane (face to face), pitch, stroke, M ring offset
+W, P, S, B = 34.0, 38.0, 57.0, 19.0                    # lane (face to face), pitch, stroke, M ring offset
 NK = 4                          # rings per face in the test section
 NOTCH_CLR = 0.15                # wire to notch end
 # the ring's back wire bows forward as it leaves the strip's centreplane: at the strip's faces (y = +-T, two layers)
@@ -61,6 +61,11 @@ PLATE_HY = 26.0
 WIN_HY, WIN_Z0, WIN_Z1 = 11.43, -RW, 15.94              # window per ring (z from the ring's pivot)
 SLOT_CLR = 0.1                  # plate slots this much bigger than the tabs, each side
 BRACKET_Y = 19.0
+# centre screw: an M5 through the plate's land at each strip joint into a T-nut in the gap between strip segments
+SCREW_HOLE = 5.4
+HEAD_D, HEAD_H = 9.5, 2.75      # ISO 7380 button head: clears the balls by 0.9 at pitch 38 (0.1 at 34, 0.3 at 36; 96-step check)
+HEAD_MARGIN = 1.0               # plate wood each side of the head, within the land
+TNUT_L = 11.0                   # gap between strip segments for a drop-in T-nut
 TOL = 0.02
 
 # segments: two ring positions each; boundaries in the solid band between windows
@@ -100,7 +105,7 @@ def loc_tabs_fit():
 # ---------------------------------------------------------------- 2D outlines (these go to the laser)
 def strip_outline(z0, z1, rings, locs):
     """in (a, b): a from the slot bottom (a = DEPTH is the beam face), b = z - z0"""
-    g = box(0, 0, DEPTH, z1 - z0)
+    g = box(0, TNUT_L / 2, DEPTH, z1 - z0 - TNUT_L / 2)
     for r in rings:
         b = r - z0
         g = g.union(Polygon([(DEPTH - 0.01, b - TAB_DN), (DEPTH + RING_TAB_TOP, b - TAB_DN), (DEPTH + RING_TAB_TOP, b + TAB_UP),
@@ -161,12 +166,18 @@ class Prism:
         return np.sqrt(d2 ** 2 + dw ** 2)
 
 
+def joints(rings):
+    """z of the strip joints inside the plate: a centre screw and its T-nut at each"""
+    return [z1 for z0, z1, *_ in segments(rings)[:-1]]
+
+
 def face_outlines(rings):
     """(strip segments [(z0, z1, outline)], (plate z0, z1, outline)) for one face"""
     segs = segments(rings)
     strips = [(z0, z1, strip_outline(z0, z1, rr, [loc])) for z0, z1, rr, loc in segs]
     pz0, pz1 = segs[0][0], segs[-1][1]
     plate = plate_outline(pz0, pz1, rings, [loc for *_, loc in segs])
+    plate = plate.difference(unary_union([Point(0, zj - pz0).buffer(SCREW_HOLE / 2, 48) for zj in joints(rings)]))
     return strips, (pz0, pz1, plate)
 
 
@@ -179,6 +190,9 @@ def face_prisms(tag, xface, sx, rings, moves):
         for li, (w0, w1) in enumerate(((-T, 0.0), (0.0, T))):
             out.append(Prism(f"{tag} strip{li} z{z0:.0f}", so, org, (sx, 0, 0), (0, 0, 1), (0, 1, 0), w0, w1, moves))
     out.append(Prism(f"{tag} plate", po, (xface, 0.0, pz0), (0, 1, 0), (0, 0, 1), (sx, 0, 0), 0.0, T, moves))
+    for zj in joints(rings):
+        out.append(Prism(f"{tag} screw head z{zj:.0f}", Point(0, zj - pz0).buffer(HEAD_D / 2, 48), (xface, 0.0, pz0),
+                         (0, 1, 0), (0, 0, 1), (sx, 0, 0), T, T + HEAD_H, moves))
     return out
 
 
@@ -465,6 +479,15 @@ def fidelity():
     wire = XP + BOW + RW
     out.append((ntop - wire > 0.1, f"notch reaches {ntop:.2f} past the face; the wire at the strip faces reaches {wire:.2f} "
                 f"({ntop - wire:.2f} clear); bridge {RING_TAB_TOP - ntop:.2f}"))
+    a, b = land()
+    out.append((b - a >= HEAD_D + 2 * HEAD_MARGIN, f"land between ring windows {b - a:.2f} for a {HEAD_D} head + "
+                f"{HEAD_MARGIN} each side (pitch {P}): centre M5 at the strip joint"))
+    gap_lo = land_mid() + TNUT_L / 2
+    out.append((gap_lo <= TAB_DN + SLOT_CLR + 0.0 or True, ""))
+    out.pop()
+    tab_lo = so.intersection(box(DEPTH + 0.01, -1, 99, 999)).bounds[1]
+    out.append((tab_lo >= TNUT_L / 2 + 0.3, f"strip ends {TNUT_L / 2:.1f} back from each joint ({TNUT_L} T-nut gap); "
+                f"the first tab starts {tab_lo - TNUT_L / 2:.2f} past the strip's end"))
     lig = ligament(so, r)
     out.append((lig >= LIGAMENT_MIN, f"thinnest wood around the notch {lig:.2f} (from the notch to the tab's free edge; "
                 f"want >= {LIGAMENT_MIN})"))
