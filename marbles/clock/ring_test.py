@@ -8,8 +8,8 @@ Parts (Alex's layout):
           the ring notch (2.3 wide, up to the pivot + 1.15) and the bridge in front of it; half-way between rings a
           6-long locating tab flush with the plate's surface.
   plate   one continuous ply3 plate on the face (covering the slot, holding the strip in): slots for the tabs, a window
-          per ring (its bottom edge is the ring's rest stop), M5 holes on the overhang for inside corner brackets to
-          the beam's front / back faces.
+          per ring (its bottom edge is the ring's rest stop), a centre M5 at each strip joint (no corner brackets:
+          the keepers stand just past the narrow wings).
   ring    14ga (2.05) soldered ring, 20 on the wire centreline, its back wire in the notch.
   beam    2020, the slot drawn as a typical 6 mm slot: opening 6.2, lips 1.8, cavity 11 wide, 6.1 deep (ASSUMED).
 
@@ -57,10 +57,10 @@ CH_DZ = 2.6                     # the step down to the cheek is a slope over thi
 LIGAMENT_MIN = 3.0              # thinnest wood allowed around the notch (fidelity check)
 TAB_L = 6.0                     # locating tabs (only where they fit)
 RING_TAB_TOP = NOTCH_TOP + BRIDGE  # ring tab proud of the face
-PLATE_HY = 26.0
 WIN_HY, WIN_Z0, WIN_Z1 = 11.43, -RW, 15.94              # window per ring (z from the ring's pivot)
+WING_RIM = 3.0                  # face plate past its windows; no corner brackets (the centre M5s hold the plates), so
+PLATE_HY = WIN_HY + WING_RIM    # the wings stay narrow and keepers can stand just past them
 SLOT_CLR = 0.1                  # plate slots this much bigger than the tabs, each side
-BRACKET_Y = 19.0
 # centre screw: an M5 through the plate's land at each strip joint into a T-nut in the gap between strip segments
 SCREW_HOLE = 5.4
 HEAD_D, HEAD_H = 9.5, 2.75      # ISO 7380 button head: clears the balls by 0.9 at pitch 38 (0.1 at 34, 0.3 at 36; 96-step check)
@@ -127,9 +127,6 @@ def plate_outline(z0, z1, rings, locs):
         cuts.append(box(-T - SLOT_CLR, r - z0 - TAB_DN - SLOT_CLR, T + SLOT_CLR, r - z0 + TAB_UP + CHEEK_UP + SLOT_CLR))
     for zl in locs if loc_tabs_fit() else []:
         cuts.append(box(-T - SLOT_CLR, zl - z0 - TAB_L / 2 - SLOT_CLR, T + SLOT_CLR, zl - z0 + TAB_L / 2 + SLOT_CLR))
-    for zl in locs:
-        for sy in (-1, 1):
-            cuts.append(Point(sy * BRACKET_Y, zl - z0).buffer(2.6, 48))
     return g.difference(unary_union(cuts))
 
 
