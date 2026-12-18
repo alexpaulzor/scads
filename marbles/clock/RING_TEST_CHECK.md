@@ -62,7 +62,7 @@ Smallest clearance over the whole cycle, by kind (contact = under 0.05, a part c
 |---|---|---|---|
 | ball-ball (gap) | +30.95 | ball 0 - ball 1 | 0 |
 | ball-part (contact) | +0.04 | ball 0 - F strip0 z-20 | 0 |
-| ball-part (gap) | +0.17 | ball 3 - M strip0 z157 | 5 |
+| ball-part (gap) | +0.17 | ball 3 - M strip0 z159 | 5 |
 | ball-ring (contact) | -0.02 | ball 0 - ring F0 | 0 |
 | ball-ring (gap) | +0.05 | ball 0 - ring F1 | 18 |
 | ring-part (contact) | -0.00 | ring F0 - F plate | 0 |

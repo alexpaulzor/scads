@@ -66,8 +66,9 @@ SLOT_CLR = 0.1                  # plate slots this much bigger than the tabs, ea
 SCREW_HOLE = 5.4
 HEAD_D, HEAD_H = 9.5, 2.75      # ISO 7380 button head: clears the balls by 4.29 at pitch 50 (1.27 at 40, 0.9 at 38; 96-step check)
 HEAD_MARGIN = 1.0               # plate wood each side of the head, within the land
-NUT_L = 15.0                    # Alex's roll-in T-nuts: ~15 end to end, the hole off centre
-HOLE_MIN = 4.0                  # the hole's centre at least this far from the nut's nearer end (ASSUMED, not measured)
+NUT_L = 15.0                    # Alex's roll-in T-nuts: 14.9 end to end (photo on a ruler, 2026-12-18)
+HOLE_OFFSET = 3.8               # the hole's centre from the nut's nearer end (same photo)
+MEAS_TOL = 0.3                  # what a photo against a ruler is good for, each way
 NUT_CLR = 0.5                   # strip end to the nut, each side
 COVER_MIN = 4.0                 # plate land over each strip end at a screw (the strip is held in the slot only there)
 TOL = 0.02
@@ -111,9 +112,9 @@ def loc_tabs_fit():
 
 # ---------------------------------------------------------------- 2D outlines (these go to the laser)
 def tnut_gap():
-    """(up, down): how far the strips stop above and below a screw. The nut's long side (<= NUT_L - HOLE_MIN) goes
-    down, its short side (<= NUT_L / 2) up, so it fits whatever its hole's offset."""
-    return NUT_L / 2 + NUT_CLR, NUT_L - HOLE_MIN + NUT_CLR
+    """(up, down): how far the strips stop above and below a screw: the nut's short side (HOLE_OFFSET) up, its long
+    side (NUT_L - HOLE_OFFSET) down, each with the measuring tolerance and a clearance"""
+    return HOLE_OFFSET + MEAS_TOL + NUT_CLR, NUT_L - HOLE_OFFSET + MEAS_TOL + NUT_CLR
 
 
 def screw_shift():
@@ -516,7 +517,7 @@ def fidelity():
     up, dn = tnut_gap()
     c = strip_cover()
     out.append((c >= COVER_MIN, f"at each screw the strips stop {up:.2f} above and {dn:.2f} below it (a {NUT_L:.0f} T-nut, "
-                f"its hole >= {HOLE_MIN} from an end, short side up); the screw sits {screw_shift():.2f} above the land's "
+                f"its hole {HOLE_OFFSET} +- {MEAS_TOL} from an end, short side up); the screw sits {screw_shift():.2f} above the land's "
                 f"middle, leaving {c:.2f} of plate land over each strip end (want >= {COVER_MIN})"))
     lig = ligament(so, r)
     out.append((lig >= LIGAMENT_MIN, f"thinnest wood around the notch {lig:.2f} (from the notch to the tab's free edge; "

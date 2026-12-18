@@ -37,7 +37,7 @@ def main():
         ax.axhline(0, color="gray", lw=.6, ls="--")
         up, dn = RT.tnut_gap()
         for zj in RT.joints(rings):
-            ax.add_patch(Rectangle((zj - (RT.NUT_L - RT.HOLE_MIN), -RT.DEPTH + 0.3), RT.NUT_L, 3.8, fc="#6c757d",
+            ax.add_patch(Rectangle((zj - (RT.NUT_L - RT.HOLE_OFFSET), -RT.DEPTH + 0.3), RT.NUT_L, 3.8, fc="#6c757d",
                                    ec="k", lw=.6))
             ax.plot([zj, zj], [-RT.DEPTH + 0.3, RT.T + 2.7], color="k", lw=2.2)
             ax.add_patch(Rectangle((zj - RT.HEAD_D / 2, RT.T), RT.HEAD_D, 2.75, fc="#264653", ec="k", lw=.5))
@@ -52,7 +52,7 @@ def main():
         ax.set_ylim(-RT.DEPTH - 5, RT.T + 8)
         ax.set_aspect("equal")
         ax.set_title(f"{title}: strips (green / yellow pieces) in the slot below the face (dashed), plate (tan) on "
-                     f"it; T-nut (grey) {RT.NUT_L:.0f} long, hole >= {RT.HOLE_MIN} from its end, short side up",
+                     f"it; T-nut (grey) {RT.NUT_L:.0f} long, hole {RT.HOLE_OFFSET} from its end, short side up",
                      fontsize=9)
         ax.set_xlabel("along the beam (mm)")
     fig.tight_layout()
