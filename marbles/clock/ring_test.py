@@ -41,7 +41,7 @@ XP = 1.2                        # ring pivot (back wire centre) in front of the 
 T = 2.63                        # ply3
 OPEN, LIP, CAV_W, DEPTH = 6.2, 1.8, 11.0, 6.1          # 2020 slot (ASSUMED, not measured)
 CAV_BOT = 5.8                                           # slot bottom width (ASSUMED)
-W, P, S, B = 30.0, 30.0, 45.0, 15.0                    # lane (face to face), pitch, stroke, M ring offset
+W, P, S, B = 34.0, 30.0, 45.0, 15.0                    # lane (face to face), pitch, stroke, M ring offset
 NK = 4                          # rings per face in the test section
 NOTCH_CLR = 0.15                # wire to notch end
 # the ring's back wire bows forward as it leaves the strip's centreplane: at the strip's faces (y = +-T, two layers)
@@ -50,8 +50,10 @@ NOTCH_CLR = 0.15                # wire to notch end
 BOW = RHO * (1 - math.cos(math.asin(T / RHO)))
 NOTCH_TOP = XP + BOW + RW + NOTCH_CLR
 NOTCH_W = 2 * (RW + BOW + 0.08)
-BRIDGE = 1.8                    # ply left above the notch
-TAB_L = 6.0
+BRIDGE = 4.0                    # ply left above the notch (proud of it)
+TAB_UP, TAB_DN = 3.0, 6.0       # ring tab, full height, from the ring's pivot up / down
+CHEEK_UP, CHEEK_TOP = 6.0, 3.4  # above that, a cheek near the face (the ball never comes within 3.7 of the face)
+TAB_L = 6.0                     # locating tabs (only where they fit)
 RING_TAB_TOP = NOTCH_TOP + BRIDGE  # ring tab proud of the face
 PLATE_HY = 26.0
 WIN_HY, WIN_Z0, WIN_Z1 = 11.43, -RW, 15.94              # window per ring (z from the ring's pivot)
@@ -73,9 +75,24 @@ def segments(rings):
     out = []
     for j in range(0, len(rings), 2):
         r0, r1 = rings[j], rings[j + 1]
-        z0 = r0 + WIN_Z0 - (P - (WIN_Z1 - WIN_Z0)) / 2
-        out.append((z0, z0 + 2 * P, (r0, r1), r0 + WIN_Z1 + (P - (WIN_Z1 - WIN_Z0)) / 2))
+        z0 = r0 - land_mid()
+        out.append((z0, z0 + 2 * P, (r0, r1), r1 - land_mid()))
     return out
+
+
+def land():
+    """solid plate below a ring's tab slot, down to the window of the ring below: (from, to) below the pivot"""
+    return TAB_DN + SLOT_CLR, P - WIN_Z1
+
+
+def land_mid():
+    return sum(land()) / 2
+
+
+def loc_tabs_fit():
+    """a locating tab (and its plate slot) in the land between rings, with 1.5 of plate each side"""
+    a, b = land()
+    return b - a >= TAB_L + 2 * SLOT_CLR + 3.0
 
 
 # ---------------------------------------------------------------- 2D outlines (these go to the laser)
@@ -83,9 +100,10 @@ def strip_outline(z0, z1, rings, locs):
     """in (a, b): a from the slot bottom (a = DEPTH is the beam face), b = z - z0"""
     g = box(0, 0, DEPTH, z1 - z0)
     for r in rings:
-        g = g.union(box(DEPTH - 0.01, r - z0 - TAB_L / 2, DEPTH + RING_TAB_TOP, r - z0 + TAB_L / 2))
+        g = g.union(box(DEPTH - 0.01, r - z0 - TAB_DN, DEPTH + RING_TAB_TOP, r - z0 + TAB_UP))
+        g = g.union(box(DEPTH - 0.01, r - z0, DEPTH + CHEEK_TOP, r - z0 + TAB_UP + CHEEK_UP))
         g = g.difference(box(-1, r - z0 - NOTCH_W / 2, DEPTH + NOTCH_TOP, r - z0 + NOTCH_W / 2))
-    for zl in locs:
+    for zl in locs if loc_tabs_fit() else []:
         g = g.union(box(DEPTH - 0.01, zl - z0 - TAB_L / 2, DEPTH + T, zl - z0 + TAB_L / 2))
     return g
 
@@ -97,8 +115,8 @@ def plate_outline(z0, z1, rings, locs):
     for r in list(rings) + [rings[0] - P, rings[-1] + P]:
         cuts.append(box(-WIN_HY, r - z0 + WIN_Z0, WIN_HY, r - z0 + WIN_Z1))
     for r in rings:
-        cuts.append(box(-T - SLOT_CLR, r - z0 - TAB_L / 2 - SLOT_CLR, T + SLOT_CLR, r - z0 + TAB_L / 2 + SLOT_CLR))
-    for zl in locs:
+        cuts.append(box(-T - SLOT_CLR, r - z0 - TAB_DN - SLOT_CLR, T + SLOT_CLR, r - z0 + TAB_UP + CHEEK_UP + SLOT_CLR))
+    for zl in locs if loc_tabs_fit() else []:
         cuts.append(box(-T - SLOT_CLR, zl - z0 - TAB_L / 2 - SLOT_CLR, T + SLOT_CLR, zl - z0 + TAB_L / 2 + SLOT_CLR))
     for zl in locs:
         for sy in (-1, 1):

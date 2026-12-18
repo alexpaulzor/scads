@@ -25,7 +25,7 @@ VIEWS = {
     "iso": ("3/4 from the front: both lanes, M (centre) lowest, a ball in every F ring", "0,0,52,62,0,32,420", "p", {}),
     "iso_noplate": ("Plates hidden: strips (2 layers) in the slots, ring tabs through the plate line, rings in the notches",
                     "0,0,52,62,0,32,420", "p", {"HIDE_PLATES": 1}),
-    "closeup": ("One ring, F side, plates, beam and balls hidden: notch, bridge, locating tab", "39,0,30,60,0,300,130", "p",
+    "closeup": ("One ring, F side, plates, beam and balls hidden: notch, 4 mm bridge, long tab and cheek", "39,0,30,60,0,300,130", "p",
                 {"HIDE_PLATES": 1, "LEFT": 0, "HIDE_BEAMS": 1, "HIDE_BALLS": 1}),
     "closeup_plate": ("Same, with the plate: window (its bottom edge is the ring's rest), tab slots, bracket holes",
                       "39,0,30,60,0,300,130", "p", {"LEFT": 0, "HIDE_BEAMS": 1, "HIDE_BALLS": 1}),

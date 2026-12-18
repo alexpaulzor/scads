@@ -78,3 +78,17 @@ collision check.
   outlines. No overlaps. Fold limit on the real parts 81.25 deg (window top); largest fold used 62 deg.
 - G-code: `gcode/f12_ringtest_293x129_ply3.nc` (16 strips, 4 plates).
 - Renders: `views/ring_test_sheet.png`, `views/ring_test_anim_{front,iso,closeup}.gif`.
+
+### Stronger strip (2026-12-18, later): bridge 4.0, long tab, lane 34 -> f13
+
+f12 is withdrawn. The bridge over the notch was 1.8 and the cheeks either side 1.54 (`views/ring_test_strip.png`).
+- Bridge 4.0 (ring tab 6.73 proud). The ball in its own cup rests against the tab, so a taller tab pushes it out:
+  the cup is now 14.70 out from the face, 8.28 above the ring.
+- Tab runs 6 below the ring at full height (the ball never reaches below ring level there) and 9 above it as a
+  3.4-proud cheek near the face (the ball never comes within 3.7 of the face). Cheeks now 4.54 and 7.54.
+- The long ring tabs leave no room for the locating tabs; the ring tabs locate the strip.
+- Lane 34 (each F beam 4 further out than at 30): a passing ball clears the other side's tabs by 2.95 (measured
+  over the simulated cycle; at 30 it touched them, at 32 it was 1.05). At 30 with the old tab it was 2.75.
+- Step-through check: no overlaps, no hand-over drops (the taller tab holds the ball where the other ring lifts it
+  without a roll). Largest fold about 60 deg of 81.25.
+- G-code `f13_ringtest_289x134_ply3.nc` (16 strips, 4 plates).
