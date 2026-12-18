@@ -32,11 +32,16 @@ TOOLS = ("mandrel", "jig_top", "jig_core")
 def main():
     kit = KIT
     stem = "ringlift_sheet"
-    if "--no-tools" in sys.argv:            # Alex has the ring tools already: only the lift's own parts
+    only = next((a.split("=", 1)[1].split(",") for a in sys.argv if a.startswith("--only=")), None)
+    if only:                                # just the parts that changed since the last cut
+        kit = [f for f in KIT if f.stem in only and "ring_test" in str(f)]
+        stem = "endstrips" if set(only) == {"strip_1_bottom", "strip_1_top"} else "parts"
+    elif "--no-tools" in sys.argv:            # Alex has the ring tools already: only the lift's own parts
         kit = [f for f in KIT if f.stem not in TOOLS or "ring_tools" not in str(f)]
         stem = "ringlift_parts"
     out = quickplate.plate(kit, (300, 290), "ply3", HERE.parent / "gcode", stem, verbose=False)
     assert len(out) == 1, "the set no longer fits one sheet"
+    print(len(kit), "parts")
     print(out[0])
 
 

@@ -57,6 +57,7 @@ CHEEK_UP, CHEEK_TOP = 6.0, 4.6  # above that, a cheek near the face (the ball in
 CH_DZ = 2.6                     # the step down to the cheek is a slope over this far, inside the ball's tangent
 LIGAMENT_MIN = 3.0              # thinnest wood allowed around the notch (fidelity check)
 TAB_L = 6.0                     # locating tabs (only where they fit)
+STEP_CLR = 0.1                  # end pieces' step to the window's top edge
 RING_TAB_TOP = NOTCH_TOP + BRIDGE  # ring tab proud of the face
 WIN_HY, WIN_Z0, WIN_Z1 = 11.43, -RW, 15.94              # window per ring (z from the ring's pivot)
 WING_RIM = 7.0                  # face plate past its windows (spacers >= 9.43: 10 mm and 1/2 in); no corner brackets (the centre M5s hold the plates), so
@@ -144,6 +145,12 @@ def strip_outline(z0, z1, rings, locs, cut_lo=None, cut_hi=None):
         g = g.difference(box(-1, r - z0 - NOTCH_W / 2, DEPTH + NOTCH_TOP, r - z0 + NOTCH_W / 2))
     for zl in locs if loc_tabs_fit() else []:
         g = g.union(box(DEPTH - 0.01, zl - z0 - TAB_L / 2, DEPTH + T, zl - z0 + TAB_L / 2))
+    if not locs:
+        # no locating tab to pin it: the tab slot runs into the ring's window, so the tab is held only at its bottom
+        # edge; a step (flush with the plate's face) from the cheek up to the window's top edge holds the other way
+        for r in rings:
+            b = r - z0
+            g = g.union(box(DEPTH - 0.01, b + TAB_UP + CHEEK_UP - 0.01, DEPTH + T, b + WIN_Z1 - STEP_CLR))
     return g
 
 
@@ -519,6 +526,18 @@ def fidelity():
     out.append((c >= COVER_MIN, f"at each screw the strips stop {up:.2f} above and {dn:.2f} below it (a {NUT_L:.0f} T-nut, "
                 f"its hole {HOLE_OFFSET} +- {MEAS_TOL} from an end, short side up); the screw sits {screw_shift():.2f} above the land's "
                 f"middle, leaving {c:.2f} of plate land over each strip end (want >= {COVER_MIN})"))
+    for (pz_0, pz_1, sp), sg in zip(strips, segments(f_rings())):
+        proud = sp.intersection(box(DEPTH + 0.01, -1, 99, 999))
+        pins = []
+        for g in getattr(proud, "geoms", [proud]):
+            lo_z, hi_z = g.bounds[1] + pz_0, g.bounds[3] + pz_0
+            for rr_ in sg[2]:
+                if lo_z <= rr_ - TAB_DN + 0.01 and hi_z >= rr_ + WIN_Z1 - STEP_CLR - 0.01:
+                    pins.append(rr_)
+        pinned = bool(pins) or bool(sg[3])
+        out.append((pinned, f"strip piece z {pz_0:.1f}..{pz_1:.1f} ({len(sg[2])} ring): pinned along the beam by "
+                    + ("its locating tab" if sg[3] else "its tab and step between the tab slot's bottom edge and the "
+                       f"window's top edge ({SLOT_CLR} / {STEP_CLR} clear)" if pins else "NOTHING")))
     lig = ligament(so, r)
     out.append((lig >= LIGAMENT_MIN, f"thinnest wood around the notch {lig:.2f} (from the notch to the tab's free edge; "
                 f"want >= {LIGAMENT_MIN})"))
