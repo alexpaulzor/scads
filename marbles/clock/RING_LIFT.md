@@ -60,3 +60,21 @@ moves against the two F beams. Every swing cycle lifts one ball per lane one pos
 - **Ring meeting ring:** the giving‑way ring is pushed up wire on wire. That's assumed to slide; the real wire
   friction is untested.
 - **Slot dimensions:** typical 2020 numbers; nothing measured.
+
+## Test section, rebuilt (2026-12-18): `ring_test.py`
+
+f10 is withdrawn (its notch was too shallow and too narrow; see below). The test section is now one source of
+truth: the shapely outlines that go to the laser also build the 3D model (`ring_test.scad`), the simulation and the
+collision check.
+
+- Continuous face plate per face (52 x 120): a window per ring (bottom edge = the ring's rest), tab slots, M5
+  bracket holes. The plate holds the strips in the slot.
+- Strips (2 x ply3 in each slot, 60 segments): body fills the slot, 6-long ring tabs 4.53 proud carry the notch and a
+  1.8 bridge; 6-long locating tabs flush with the plate surface.
+- Notch derived, not picked: the ring's back wire bows 0.35 forward where it crosses the strip faces, so the notch
+  goes to 2.73 past the face (f10: 2.35, which the real-geometry check showed hitting the wire) and 2.91 wide (it
+  rises 0.35 at the strip faces as the ring folds; f10's 2.3 stopped the fold at 25 deg).
+- Step-through check (`RING_TEST_CHECK.md`): 49 frames, every ring/ball/part pair, exact distances to the extruded
+  outlines. No overlaps. Fold limit on the real parts 81.25 deg (window top); largest fold used 62 deg.
+- G-code: `gcode/f12_ringtest_293x129_ply3.nc` (16 strips, 4 plates).
+- Renders: `views/ring_test_sheet.png`, `views/ring_test_anim_{front,iso,closeup}.gif`.

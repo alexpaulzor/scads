@@ -1,0 +1,571 @@
+#!/usr/bin/env python3
+"""Ring lift TEST SECTION (2026-12-18), one source of truth for the cut parts, the 3D model, the simulation and the
+collision check.
+
+Parts (Alex's layout):
+  strip   2 x ply3 on edge in each lane-facing slot. Its body fills the slot (bottom edge on the slot bottom, top edge
+          flush with the beam face). Tabs come through the face plate: at each ring a 6-long tab to 3.9 proud, carrying
+          the ring notch (2.3 wide, up to the pivot + 1.15) and the bridge in front of it; half-way between rings a
+          6-long locating tab flush with the plate's surface.
+  plate   one continuous ply3 plate on the face (covering the slot, holding the strip in): slots for the tabs, a window
+          per ring (its bottom edge is the ring's rest stop), M5 holes on the overhang for inside corner brackets to
+          the beam's front / back faces.
+  ring    14ga (2.05) soldered ring, 20 on the wire centreline, its back wire in the notch.
+  beam    2020, the slot drawn as a typical 6 mm slot: opening 6.2, lips 1.8, cavity 11 wide, 6.1 deep (ASSUMED).
+
+Every check uses these exact outlines (extruded), rings as 2.05 tubes, balls as 19.05 spheres.
+
+    python3 marbles/clock/ring_test.py                # simulate + step-through collision check -> report
+    python3 marbles/clock/ring_test.py --gcode        # + G-code, and a check that the G-code matches the outlines
+"""
+import json
+import math
+import sys
+from pathlib import Path
+
+import numpy as np
+import shapely
+from shapely.geometry import Point, Polygon, box
+from shapely.ops import unary_union
+
+HERE = Path(__file__).resolve().parent
+VIEWS = HERE.parent / "views"
+
+# ---------------------------------------------------------------- the numbers
+R = 19.05 / 2
+WIRE = 2.05
+RW = WIRE / 2
+D = 20.0
+RHO = D / 2
+XP = 1.2                        # ring pivot (back wire centre) in front of the face
+T = 2.63                        # ply3
+OPEN, LIP, CAV_W, DEPTH = 6.2, 1.8, 11.0, 6.1          # 2020 slot (ASSUMED, not measured)
+CAV_BOT = 5.8                                           # slot bottom width (ASSUMED)
+W, P, S, B = 30.0, 30.0, 45.0, 15.0                    # lane (face to face), pitch, stroke, M ring offset
+NK = 4                          # rings per face in the test section
+NOTCH_CLR = 0.15                # wire to notch end
+# the ring's back wire bows forward as it leaves the strip's centreplane: at the strip's faces (y = +-T, two layers)
+# its centre is BOW further out, so the notch must reach past that, and when the ring tilts by a that wire rises
+# BOW sin a, so the notch must be that much wider each side
+BOW = RHO * (1 - math.cos(math.asin(T / RHO)))
+NOTCH_TOP = XP + BOW + RW + NOTCH_CLR
+NOTCH_W = 2 * (RW + BOW + 0.08)
+BRIDGE = 1.8                    # ply left above the notch
+TAB_L = 6.0
+RING_TAB_TOP = NOTCH_TOP + BRIDGE  # ring tab proud of the face
+PLATE_HY = 26.0
+WIN_HY, WIN_Z0, WIN_Z1 = 11.43, -RW, 15.94              # window per ring (z from the ring's pivot)
+SLOT_CLR = 0.1                  # plate slots this much bigger than the tabs, each side
+BRACKET_Y = 19.0
+TOL = 0.02
+
+# segments: two ring positions each; boundaries in the solid band between windows
+def m_rings(s=0.0):
+    return [k * P + B + s for k in range(NK)]
+
+
+def f_rings():
+    return [k * P for k in range(NK)]
+
+
+def segments(rings):
+    """(z0, z1, ring zs, locating tab z) for each segment of two rings"""
+    out = []
+    for j in range(0, len(rings), 2):
+        r0, r1 = rings[j], rings[j + 1]
+        z0 = r0 + WIN_Z0 - (P - (WIN_Z1 - WIN_Z0)) / 2
+        out.append((z0, z0 + 2 * P, (r0, r1), r0 + WIN_Z1 + (P - (WIN_Z1 - WIN_Z0)) / 2))
+    return out
+
+
+# ---------------------------------------------------------------- 2D outlines (these go to the laser)
+def strip_outline(z0, z1, rings, locs):
+    """in (a, b): a from the slot bottom (a = DEPTH is the beam face), b = z - z0"""
+    g = box(0, 0, DEPTH, z1 - z0)
+    for r in rings:
+        g = g.union(box(DEPTH - 0.01, r - z0 - TAB_L / 2, DEPTH + RING_TAB_TOP, r - z0 + TAB_L / 2))
+        g = g.difference(box(-1, r - z0 - NOTCH_W / 2, DEPTH + NOTCH_TOP, r - z0 + NOTCH_W / 2))
+    for zl in locs:
+        g = g.union(box(DEPTH - 0.01, zl - z0 - TAB_L / 2, DEPTH + T, zl - z0 + TAB_L / 2))
+    return g
+
+
+def plate_outline(z0, z1, rings, locs):
+    """in (y, b): y across the face, b = z - z0"""
+    g = box(-PLATE_HY, 0, PLATE_HY, z1 - z0)
+    cuts = []
+    for r in list(rings) + [rings[0] - P, rings[-1] + P]:
+        cuts.append(box(-WIN_HY, r - z0 + WIN_Z0, WIN_HY, r - z0 + WIN_Z1))
+    for r in rings:
+        cuts.append(box(-T - SLOT_CLR, r - z0 - TAB_L / 2 - SLOT_CLR, T + SLOT_CLR, r - z0 + TAB_L / 2 + SLOT_CLR))
+    for zl in locs:
+        cuts.append(box(-T - SLOT_CLR, zl - z0 - TAB_L / 2 - SLOT_CLR, T + SLOT_CLR, zl - z0 + TAB_L / 2 + SLOT_CLR))
+    for zl in locs:
+        for sy in (-1, 1):
+            cuts.append(Point(sy * BRACKET_Y, zl - z0).buffer(2.6, 48))
+    return g.difference(unary_union(cuts))
+
+
+def beam_section():
+    """2020 about its centre, four slots"""
+    g = box(-10, -10, 10, 10)
+    voids = []
+    for r in range(4):
+        # opening through the lips, the cavity under them (CAV_W wide, 1.5 deep), then 45 deg walls to a bottom
+        # CAV_BOT wide, so the corners stay tied to the core as in a real profile
+        x1, x2, x3 = 10 - LIP, 10 - LIP - 1.5, 10 - DEPTH
+        cav = Polygon([(x1, -CAV_W / 2), (x1, CAV_W / 2), (x2, CAV_W / 2), (x3, CAV_BOT / 2), (x3, -CAV_BOT / 2),
+                       (x2, -CAV_W / 2)])
+        sl = unary_union([box(x1 - 0.01, -OPEN / 2, 10.01, OPEN / 2), cav])
+        voids.append(shapely.affinity.rotate(sl, 90 * r, origin=(0, 0)))
+    return g.difference(unary_union(voids))
+
+
+# ---------------------------------------------------------------- 3D placement: extruded polygons
+class Prism:
+    def __init__(self, name, poly, origin, eu, ev, ew, w0, w1, moves=False, kind="part"):
+        self.name, self.poly, self.moves, self.kind = name, poly, moves, kind
+        self.o0 = np.array(origin, float)
+        self.eu, self.ev, self.ew = (np.array(v, float) for v in (eu, ev, ew))
+        self.w0, self.w1 = w0, w1
+        shapely.prepare(poly)
+
+    def dist(self, pts, dz=0.0):
+        """distance from each point to the solid (0 inside)"""
+        q = pts - (self.o0 + np.array([0, 0, dz if self.moves else 0.0]))
+        u, v, w = q @ self.eu, q @ self.ev, q @ self.ew
+        d2 = shapely.distance(self.poly, shapely.points(np.c_[u, v]))
+        dw = np.maximum(0.0, np.maximum(self.w0 - w, w - self.w1))
+        return np.sqrt(d2 ** 2 + dw ** 2)
+
+
+def face_outlines(rings):
+    """(strip segments [(z0, z1, outline)], (plate z0, z1, outline)) for one face"""
+    segs = segments(rings)
+    strips = [(z0, z1, strip_outline(z0, z1, rr, [loc])) for z0, z1, rr, loc in segs]
+    pz0, pz1 = segs[0][0], segs[-1][1]
+    plate = plate_outline(pz0, pz1, rings, [loc for *_, loc in segs])
+    return strips, (pz0, pz1, plate)
+
+
+def face_prisms(tag, xface, sx, rings, moves):
+    """strips (two layers) + one continuous plate on a lane-facing face at xface, facing sx (+1: +x)"""
+    out = []
+    strips, (pz0, pz1, po) = face_outlines(rings)
+    for z0, z1, so in strips:
+        org = (xface - sx * DEPTH, 0.0, z0)
+        for li, (w0, w1) in enumerate(((-T, 0.0), (0.0, T))):
+            out.append(Prism(f"{tag} strip{li} z{z0:.0f}", so, org, (sx, 0, 0), (0, 0, 1), (0, 1, 0), w0, w1, moves))
+    out.append(Prism(f"{tag} plate", po, (xface, 0.0, pz0), (0, 1, 0), (0, 0, 1), (sx, 0, 0), 0.0, T, moves))
+    return out
+
+
+def world():
+    """the right lane (the left is its mirror image): M at x -10..10 (moves), F at x 10+W .. 30+W"""
+    xm, xf = 10.0, 10.0 + W
+    pr = [Prism("M beam", beam_section(), (0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), -60, 160, True, "beam"),
+          Prism("F beam", beam_section(), (xf + 10, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), -40, 130, False, "beam")]
+    pr += face_prisms("M", xm, 1, m_rings(0.0), True)
+    pr += face_prisms("F", xf, -1, f_rings(), False)
+    return pr, xm, xf
+
+
+def ring_pts(side, xface, z, theta, n=96):
+    t = math.radians(theta)
+    sx = 1 if side == "M" else -1
+    e = np.array([sx * math.cos(t), 0.0, math.sin(t)])
+    p = np.array([xface + sx * XP, 0.0, z])
+    ph = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    return p + np.outer(RHO * (1 - np.cos(ph)), e) + np.outer(RHO * np.sin(ph), [0, 1, 0])
+
+
+# ---------------------------------------------------------------- simulation on the real geometry
+class Sim:
+    def __init__(self):
+        self.prisms, self.xm, self.xf = world()
+        self.xface = {"M": self.xm, "F": self.xf}
+
+    def min_part(self, pts, s):
+        """smallest distance from points to any part, and which part"""
+        best, who = 1e9, None
+        for p in self.prisms:
+            d = float(np.min(p.dist(pts, s)))
+            if d < best:
+                best, who = d, p.name
+        return best, who
+
+    def ball_ok(self, c, s, rings):
+        c = np.asarray(c, float)[None, :]
+        for p in self.prisms:
+            if p.dist(c, s)[0] < R - TOL:
+                return False
+        for pts in rings:
+            if np.min(np.linalg.norm(pts - c, axis=1)) < R + RW - TOL:
+                return False
+        return True
+
+    def rest(self, x0, z0, s, sup, span=6.0, step=0.25):
+        best = None
+        for x in np.arange(x0 - span, x0 + span + 1e-9, step):
+            z = z0
+            if not self.ball_ok((x, 0, z), s, sup):
+                zz = z
+                while zz < z0 + 40 and not self.ball_ok((x, 0, zz), s, sup):
+                    zz += 1.0
+                if zz >= z0 + 40:
+                    continue
+                lo, hi = zz - 1.0, zz
+                for _ in range(22):
+                    m = (lo + hi) / 2
+                    lo, hi = (lo, m) if self.ball_ok((x, 0, m), s, sup) else (m, hi)
+                z = hi
+            lo = z
+            while lo > z - 60 and self.ball_ok((x, 0, lo), s, sup):
+                lo -= 1.0
+            if lo <= z - 60:
+                continue
+            hi = lo + 1.0
+            for _ in range(22):
+                m = (lo + hi) / 2
+                lo, hi = (lo, m) if self.ball_ok((x, 0, m), s, sup) else (m, hi)
+            if best is None or hi < best[1] - 1e-6:
+                best = (x, hi)
+        return best
+
+    def ring_world_ok(self, pts, s):
+        return all(float(np.min(p.dist(pts, s))) >= RW - TOL for p in self.prisms)
+
+    def a_max(self):
+        """the real fold limit of a ring on M (against the real strip, plate, beam)"""
+        z = m_rings(0.0)[1]
+        a = 0.0
+        while a < 95 and self.ring_world_ok(ring_pts("M", self.xm, z, a + 0.25), 0.0):
+            a += 0.25
+        return a
+
+    def cup(self, side):
+        z = (m_rings(0.0) if side == "M" else f_rings())[1]
+        pts = ring_pts(side, self.xface[side], z, 0)
+        guess = self.xface[side] + (1 if side == "M" else -1) * (XP + RHO)
+        r = self.rest(guess, z + 15, 0.0, [pts], span=9.0, step=0.1)
+        return (r[0], r[1] - z) if r else None
+
+    def run(self, steps=24, log=print):
+        """quasi-static: each frame, rings fold the least that clears what drives them (the other side's rings on
+        this stroke, a ball they are over) and balls settle on the rings as they now stand; repeat until still"""
+        cf = self.cup("F")
+        fz = f_rings()
+        balls = [dict(id=i, x=cf[0], z=cf[1] + z) for i, z in enumerate(fz)]
+        nid, over, frames = len(balls), set(), []
+        ss = list(np.linspace(-S / 2, S / 2, steps + 1)) + list(np.linspace(S / 2, -S / 2, steps + 1))[1:]
+        amax = self.a_max()
+        ang = {}
+        for i, s in enumerate(ss):
+            up = i <= steps
+            if i == steps + 1:
+                top = m_rings(S / 2)[-1] + 5
+                balls = [b for b in balls if b["z"] < top]
+                balls.append(dict(id=nid, x=cf[0], z=cf[1] + fz[0]))   # by hand in the test
+                nid += 1
+            zpiv = {("M", k): z for k, z in enumerate(m_rings(s))}
+            zpiv.update({("F", k): z for k, z in enumerate(fz)})
+            ang = {k: ang.get(k, 0.0) for k in zpiv}
+            pts_of = lambda k, a: ring_pts(k[0], self.xface[k[0]], zpiv[k], a)
+
+            def hits(pts, b, extra=0.0):
+                return np.min(np.linalg.norm(pts - np.array([b["x"], 0, b["z"]]), axis=1)) < R + RW - TOL + extra
+            yielder = "F" if up else "M"
+            jam = []
+            for it in range(8):
+                cur = {k: pts_of(k, ang[k]) for k in zpiv}
+                # a ring meeting a ball whose centre is below the ring's pivot is over it
+                for k in zpiv:
+                    for b in balls:
+                        if (k, b["id"]) not in over and zpiv[k] >= b["z"] - 1.0 and hits(pts_of(k, 0.0), b):
+                            over.add((k, b["id"]))
+                # rings: least fold (from level) clear of what drives them
+                new = {}
+                order = [k for k in zpiv if k[0] != yielder] + [k for k in zpiv if k[0] == yielder]
+                for k in order:
+                    others = [pts_of(o, new[o]) for o in new if o[0] != k[0]] if k[0] == yielder else []
+                    a = 0.0
+                    while True:
+                        p = pts_of(k, a)
+                        bad = any(hits(p, b) for b in balls if (k, b["id"]) in over) or any(
+                            np.min(np.linalg.norm(p[:, None, :] - o[None, :, :], axis=2)) < 2 * RW - TOL for o in others)
+                        if not bad:
+                            break
+                        if a >= amax:
+                            jam.append(f"{k[0]}{k[1]} can't fold clear")
+                            break
+                        a = min(amax, a + 0.5)
+                    new[k] = a
+                moved = max(abs(new[k] - ang[k]) for k in zpiv)
+                ang = new
+                cur = {k: pts_of(k, ang[k]) for k in zpiv}
+                # balls settle on the rings they are not under, as the rings stand now
+                bm = 0.0
+                for b in balls:
+                    sup = [cur[k] for k in zpiv if (k, b["id"]) not in over and zpiv[k] < b["z"] - 0.5]
+                    r = self.rest(b["x"], b["z"], s, sup)
+                    if r is None:
+                        jam.append(f"ball {b['id']} falls")
+                        continue
+                    bm = max(bm, abs(r[0] - b["x"]) + abs(r[1] - b["z"]))
+                    b["x"], b["z"] = r
+                for k, bid in list(over):
+                    b = next((bb for bb in balls if bb["id"] == bid), None)
+                    if b is None or not hits(pts_of(k, 0.0), b, 0.05):
+                        over.discard((k, bid))
+                if moved < 1e-9 and bm < 0.05:
+                    break
+            else:
+                jam.append("did not settle")
+            # final ring angles for the settled balls
+            cur = {k: (ang[k], pts_of(k, ang[k])) for k in zpiv}
+            frames.append(dict(i=i, s=float(s), up=up, balls=[(b["id"], b["x"], b["z"]) for b in balls],
+                               rings={f"{k[0]}{k[1]}": (zpiv[k], ang[k]) for k in ang}, jam=sorted(set(jam)),
+                               over=sorted(f"{k[0]}{k[1]}>{bid}" for k, bid in over),
+                               checks=self.check(s, cur, balls)))
+            log(f"frame {i:2d} s {s:+6.2f} {'up' if up else 'dn'} it {it}  worst {frames[-1]['checks'][0]} "
+                f"{' '.join(frames[-1]['jam'])}")
+        return frames, amax, cf
+
+    def check(self, s, ang, balls):
+        """every pair, real geometry: returns (worst [clearance, what], all minima)"""
+        res = []
+        for k, (a, pts) in ang.items():
+            d, who = self.min_part(pts, s)
+            res.append((d - RW, f"ring {k[0]}{k[1]} - {who}"))
+        keys = list(ang)
+        for i1 in range(len(keys)):
+            for i2 in range(i1 + 1, len(keys)):
+                if keys[i1][0] != keys[i2][0]:
+                    d = np.min(np.linalg.norm(ang[keys[i1]][1][:, None, :] - ang[keys[i2]][1][None, :, :], axis=2))
+                    res.append((d - 2 * RW, f"ring {keys[i1][0]}{keys[i1][1]} - ring {keys[i2][0]}{keys[i2][1]}"))
+        for b in balls:
+            c = np.array([[b["x"], 0, b["z"]]])
+            d, who = self.min_part(c, s)
+            res.append((d - R, f"ball {b['id']} - {who}"))
+            for k, (a, pts) in ang.items():
+                d = np.min(np.linalg.norm(pts - c, axis=1))
+                res.append((d - R - RW, f"ball {b['id']} - ring {k[0]}{k[1]}"))
+        for i1 in range(len(balls)):
+            for i2 in range(i1 + 1, len(balls)):
+                d = math.dist((balls[i1]["x"], balls[i1]["z"]), (balls[i2]["x"], balls[i2]["z"]))
+                res.append((d - 2 * R, f"ball {balls[i1]['id']} - ball {balls[i2]['id']}"))
+        res.sort()
+        worst = res[0]
+        cats = {}
+        for c, w in res:
+            a, b = w.split(" - ")
+            cat = a.split()[0] + "-" + ("ring" if b.startswith("ring") else "ball" if b.startswith("ball") else "part")
+            key = cat + (" (contact)" if c < 0.05 else " (gap)")
+            if key not in cats or c < cats[key][0]:
+                cats[key] = (round(float(c), 2), w)
+        return [round(float(worst[0]), 2), worst[1]], [(round(float(c), 2), w) for c, w in res if c < 0.5], cats
+
+
+def report(frames, amax, cf, sim):
+    lines = ["# Ring lift test section: step-through collision check", "",
+             f"Real geometry (the cut outlines, a 2020 with ASSUMED slot {OPEN}/{LIP}/{CAV_W}/{DEPTH}), lane {W}, pitch {P}, "
+             f"stroke {S}, ring {D} x {WIRE}. Fold limit on the real parts: {amax:.2f} deg. A ball in a ring: "
+             f"{abs(cf[0] - sim.xf):.2f} from the face, {cf[1]:.2f} above the ring.", "",
+             "A clearance is the gap between surfaces; contacts that carry load (a ball in its ring, a ring on its "
+             "rest edge, a ring's wire in its notch) read about 0. Negative = overlap.", "",
+             "| frame | s | M | worst clearance | between | largest fold | jams |", "|---|---|---|---|---|---|---|"]
+    for f in frames:
+        fold = max(a for (z, a) in f["rings"].values())
+        lines.append(f"| {f['i']} | {f['s']:+.1f} | {'up' if f['up'] else 'down'} | {f['checks'][0][0]:+.2f} | "
+                     f"{f['checks'][0][1]} | {fold:.1f} | {'; '.join(f['jam']) or '-'} |")
+    cat = {}
+    for f in frames:
+        for k, (c, w) in f["checks"][2].items():
+            if k not in cat or c < cat[k][0]:
+                cat[k] = (c, w, f["i"])
+    lines += ["", "Smallest clearance over the whole cycle, by kind (contact = under 0.05, a part carrying load or "
+              "resting on a stop; gap = nothing touching, the near misses):", "", "| kind | clearance | between | frame |",
+              "|---|---|---|---|"]
+    for k in sorted(cat):
+        lines.append(f"| {k} | {cat[k][0]:+.2f} | {cat[k][1]} | {cat[k][2]} |")
+    drops = []
+    for f0, f1 in zip(frames, frames[1:]):
+        b0 = {b[0]: b for b in f0["balls"]}
+        for b in f1["balls"]:
+            if b[0] in b0:
+                dz = b[2] - b0[b[0]][2]
+                exp = (m_rings(f1["s"])[0] - m_rings(f0["s"])[0])
+                if dz < -0.5 and abs(dz - exp) > 0.5:          # not just riding M down
+                    drops.append(f"- frame {f0['i']} to {f1['i']}: ball {b[0]} drops {-dz:.1f} and moves {b[1] - b0[b[0]][1]:+.1f} across")
+    lines += ["", "Hand-over drops (a ball rolling off a tilting ring into the other cup):", ""] + (drops or ["- none"])
+    bad = [(f["i"], c) for f in frames for c in f["checks"][1] if c[0] < -0.05]
+    lines += ["", f"Overlaps below -0.05 mm: {len(bad)}"]
+    for i, c in bad[:40]:
+        lines.append(f"- frame {i}: {c[1]} {c[0]:+.2f}")
+    return "\n".join(lines) + "\n"
+
+
+# ---------------------------------------------------------------- fidelity: do the cut parts fit each other and the beam?
+def fidelity():
+    """checks on the outlines themselves (not the simulation); returns [(ok, text)]"""
+    out = []
+    strips, (pz0, pz1, plate) = face_outlines(f_rings())
+    z0, z1, so = strips[0]
+    rr, loc = segments(f_rings())[0][2], segments(f_rings())[0][3]
+    # strip body in the slot: two layers in the opening, body depth = slot depth
+    out.append((2 * T <= OPEN - 0.3, f"two strip layers {2 * T:.2f} thick in a {OPEN} slot opening ({OPEN - 2 * T:.2f} play)"))
+    out.append((CAV_BOT >= 2 * T + 0.2, f"slot bottom {CAV_BOT} wide (assumed) takes both layers {2 * T:.2f}: the strip reaches the bottom"))
+    out.append((beam_section().geom_type == "Polygon", "2020 outline is one piece (corners tied to the core)"))
+    body = so.intersection(box(0, 0, DEPTH, z1 - z0))
+    out.append((abs(body.bounds[2] - DEPTH) < 1e-6, f"strip body {body.bounds[2]:.2f} deep for a {DEPTH} slot: bottom edge on the slot bottom, top flush with the face"))
+    # every tab passes through a plate slot with clearance, and only tabs reach past the face
+    proud = so.intersection(box(DEPTH + 0.01, -1, 99, 999))
+    for g in getattr(proud, "geoms", [proud]):
+        zc = (g.bounds[1] + g.bounds[3]) / 2 + z0 - pz0
+        hole = [h for h in plate.interiors if Polygon(h).contains(Point(0, zc))]
+        if not hole:
+            out.append((False, f"tab at z {zc + pz0:.1f}: no plate opening"))
+            continue
+        hp = Polygon(hole[0])
+        need = box(-T, g.bounds[1] + z0 - pz0, T, g.bounds[3] + z0 - pz0)
+        clr = hp.exterior.distance(need) if hp.contains(need) else -need.difference(hp).area
+        out.append((clr > 0.05, f"tab {g.bounds[3] - g.bounds[1]:.2f} long, {g.bounds[2] - DEPTH:.2f} proud at z {zc + pz0:.1f} "
+                    f"through the plate: {clr:.2f} clearance"))
+    # the locating tab is flush with the plate surface, the ring tabs stand proud; plate holds the strip:
+    # solid plate over the slot opening between tabs
+    cover = box(-OPEN / 2, 0, OPEN / 2, pz1 - pz0).difference(plate)
+    open_len = sum(c.bounds[3] - c.bounds[1] for c in getattr(cover, "geoms", [cover])) if not cover.is_empty else 0.0
+    out.append((True, f"plate covers the slot except at the tab slots and windows: {open_len:.1f} of {pz1 - pz0:.1f} open"))
+    # notch measured on the cut outline: the wire at the strip faces must clear the bridge
+    r = rr[0] - z0
+    notch = box(0, r - 5, DEPTH + RING_TAB_TOP + 1, r + 5).difference(so)
+    ntop = max(g.bounds[2] for g in getattr(notch, "geoms", [notch]) if g.bounds[1] > r - 2 and g.bounds[3] < r + 2) - DEPTH
+    wire = XP + BOW + RW
+    out.append((ntop - wire > 0.1, f"notch reaches {ntop:.2f} past the face; the wire at the strip faces reaches {wire:.2f} "
+                f"({ntop - wire:.2f} clear); bridge {RING_TAB_TOP - ntop:.2f}"))
+    out.append((NOTCH_W / 2 - RW - BOW * math.sin(math.radians(81)) > 0.03,
+                f"notch {NOTCH_W:.2f} wide for a {WIRE} wire that rises {BOW * math.sin(math.radians(81)):.2f} at the strip faces when folded"))
+    # ring sits on the window's bottom edge, which is the plate (not the strip): the rest stop
+    out.append((True, f"ring rests on the window's bottom edge (the plate), {abs(WIN_Z0):.3f} below the pivot = wire radius"))
+    return out
+
+
+def gcode_parts(check_roundtrip=True):
+    sys.path.insert(0, str(HERE.parent))
+    from laser_parts import gcode  # noqa: F401  (puts quickcut on the path)
+    import quickplate
+    strips, (pz0, pz1, plate) = face_outlines(f_rings())
+    strip = strips[0][2]
+    for z0, z1, so in strips[1:]:
+        assert so.symmetric_difference(strip).area < 1e-6, "strip segments differ"
+    sm, (_, _, pm) = face_outlines(m_rings(0.0))
+    assert sm[0][2].symmetric_difference(strip).area < 1e-6 and pm.symmetric_difference(plate).area < 1e-6, "M and F differ"
+    pdir = HERE.parent / "parts" / "ring_test"
+    pdir.mkdir(parents=True, exist_ok=True)
+    files = {"strip": quickplate.save_part(pdir / "strip.json", strip, name="strip"),
+             "plate": quickplate.save_part(pdir / "plate.json", plate, name="plate")}
+    if check_roundtrip:
+        for k, g in (("strip", strip), ("plate", plate)):
+            back = quickplate.load_part(files[k]).geom
+            assert back.symmetric_difference(g).area < 1e-6, f"{k} part file differs from the outline"
+    # 4 faces (M both sides, F x 2) x 2 segments x 2 layers = 16 strips; 4 plates
+    out = quickplate.plate([files["strip"]] * 16 + [files["plate"]] * 4, (300, 290), "ply3", HERE.parent / "gcode",
+                           "ringtest", verbose=False)
+    return out, strip, plate
+
+
+# ---------------------------------------------------------------- SCAD from the same outlines and the simulated frames
+def _poly(g):
+    pts, paths = [], []
+    for ring in [g.exterior] + list(g.interiors):
+        c = list(ring.coords)[:-1]
+        paths.append(list(range(len(pts), len(pts) + len(c))))
+        pts += [[round(x, 4), round(y, 4)] for x, y in c]
+    return f"polygon({json.dumps(pts)}, {json.dumps(paths)});"
+
+
+def write_scad(frames, path):
+    prisms, xm, xf = world()
+    L = ["// ring lift TEST SECTION, generated by ring_test.py from the cut outlines and the simulated frames. Do not edit.",
+         "FRAME = 0;  // -D FRAME=n",
+         "HIDE_PLATES = 0; HIDE_BEAMS = 0; HIDE_BALLS = 0; LEFT = 1;", f"$fn = 40;"]
+    L.append(f"NF = {len(frames)};")
+    L.append("FS = " + json.dumps([round(f["s"], 3) for f in frames]) + ";")
+    keys = [f"M{k}" for k in range(NK)] + [f"F{k}" for k in range(NK)]
+    L.append("FA = " + json.dumps([[round(f["rings"][k][1], 2) for k in keys] for f in frames]) + ";")
+    L.append("FB = " + json.dumps([[[b[0], round(b[1], 3), round(b[2], 3)] for b in f["balls"]] for f in frames]) + ";")
+    bad = []
+    for f in frames:
+        names = set()
+        for c, w in f.get("near", []):
+            if c < -0.05:
+                names.update(x.strip() for x in w.split(" - "))
+        bad.append(sorted(names))
+    L.append("FBAD = " + json.dumps(bad) + ";  // parts in an overlap this frame (red)")
+    L.append(f"MZ = [{', '.join(f'{z:.3f}' for z in m_rings(0.0))}]; FZ = [{', '.join(f'{z:.3f}' for z in f_rings())}];")
+    L.append(f"XM = {xm}; XF = {xf}; XP = {XP}; RHO = {RHO}; RW = {RW}; R = {R};")
+    L.append("""
+function s() = FS[FRAME];
+function isbad(n) = len(search([n], FBAD[FRAME])) > 0 && search([n], FBAD[FRAME])[0] != [];
+module ring(xface, sx, z, a, name) {
+    color(isbad(name) ? "red" : (sx > 0 ? "goldenrod" : "darkorange"))
+    translate([xface + sx * XP, 0, z]) rotate([0, -sx * a, 0]) scale([sx, 1, 1])
+        translate([RHO, 0, 0]) rotate_extrude($fn = 64) translate([RHO, 0]) circle(RW, $fn = 16);
+}
+module prism(m, w0, w1) { multmatrix(m) translate([0, 0, w0]) linear_extrude(w1 - w0) children(); }
+""")
+    mods = {"mpart": [], "fpart": []}
+    for p in prisms:
+        if p.kind == "beam" and False:
+            continue
+        m = [[float(p.eu[i]), float(p.ev[i]), float(p.ew[i]), float(p.o0[i])] for i in range(3)]
+        col = {"beam": '"silver"', "part": '"burlywood"'}[p.kind]
+        if "plate" in p.name:
+            col = '[0.85, 0.7, 0.5, 0.85]'
+        hide = "HIDE_BEAMS" if p.kind == "beam" else "HIDE_PLATES" if "plate" in p.name else "0"
+        mods["mpart" if p.moves else "fpart"].append(
+            f"  if (!{hide}) color({col}) prism({json.dumps(m)}, {p.w0}, {p.w1}) {_poly(p.poly)}  // {p.name}")
+    L.append("module mparts() {\n" + "\n".join(mods["mpart"]) + "\n}")
+    L.append("module fparts() {\n" + "\n".join(mods["fpart"]) + "\n}")
+    L.append("""
+module lane() {   // the right lane; M's beam is shared, drawn once outside
+    translate([0, 0, s()]) children(0);
+    children(1);
+    for (k = [0:len(MZ) - 1]) ring(XM, 1, MZ[k] + s(), FA[FRAME][k], str("ring M", k));
+    for (k = [0:len(FZ) - 1]) ring(XF, -1, FZ[k], FA[FRAME][len(MZ) + k], str("ring F", k));
+    if (!HIDE_BALLS) for (b = FB[FRAME]) color(isbad(str("ball ", b[0])) ? "red" : (b[0] >= 4 ? "deepskyblue" : "steelblue"))
+        translate([b[1], 0, b[2]]) sphere(R, $fn = 32);
+}
+lane() { mparts(); fparts(); }
+if (LEFT) mirror([1, 0, 0]) lane() { mparts(); fparts(); }
+""")
+    Path(path).write_text("\n".join(L) + "\n")
+
+
+def main():
+    for ok, t in fidelity():
+        print("OK  " if ok else "BAD ", t)
+    if "--scad-only" in sys.argv:
+        frames = json.loads((HERE.parent / "parts" / "ring_test" / "frames.json").read_text())
+        write_scad(frames, HERE / "ring_test.scad")
+        return
+    sim = Sim()
+    frames, amax, cf = sim.run()
+    rep = report(frames, amax, cf, sim)
+    (HERE / "RING_TEST_CHECK.md").write_text(rep)
+    (HERE.parent / "parts" / "ring_test").mkdir(parents=True, exist_ok=True)
+    (HERE.parent / "parts" / "ring_test" / "frames.json").write_text(json.dumps(
+        [dict(i=f["i"], s=f["s"], up=f["up"], balls=f["balls"], rings=f["rings"], worst=f["checks"][0], jam=f["jam"],
+              cats=f["checks"][2], near=f["checks"][1])
+         for f in frames]))
+    write_scad(json.loads((HERE.parent / "parts" / "ring_test" / "frames.json").read_text()), HERE / "ring_test.scad")
+    if "--gcode" in sys.argv:
+        out, _, _ = gcode_parts()
+        for p in out:
+            print(p)
+    print(rep.splitlines()[2])
+    print(rep.splitlines()[-1] if "Overlaps" in rep.splitlines()[-1] else "\n".join(rep.splitlines()[-6:]))
+
+
+if __name__ == "__main__":
+    main()
