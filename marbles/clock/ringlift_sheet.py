@@ -26,8 +26,16 @@ KIT = ([P / f"ring_test/{k}.json" for k, n in FACE.items() for _ in range(4 * n)
        + [P / "ring_tools/mandrel.json"] * 8 + [P / "ring_tools/jig_top.json", P / "ring_tools/jig_core.json"])
 
 
+TOOLS = ("mandrel", "jig_top", "jig_core")
+
+
 def main():
-    out = quickplate.plate(KIT, (300, 290), "ply3", HERE.parent / "gcode", "ringlift_sheet", verbose=False)
+    kit = KIT
+    stem = "ringlift_sheet"
+    if "--no-tools" in sys.argv:            # Alex has the ring tools already: only the lift's own parts
+        kit = [f for f in KIT if f.stem not in TOOLS or "ring_tools" not in str(f)]
+        stem = "ringlift_parts"
+    out = quickplate.plate(kit, (300, 290), "ply3", HERE.parent / "gcode", stem, verbose=False)
     assert len(out) == 1, "the set no longer fits one sheet"
     print(out[0])
 
