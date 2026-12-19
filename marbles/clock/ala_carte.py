@@ -5,6 +5,7 @@ take it as +- a few minutes).
 
     python3 marbles/clock/ala_carte.py                        # every part below, one file each
     python3 marbles/clock/ala_carte.py keeper faceplate       # just these
+    python3 marbles/clock/ala_carte.py section                # one rail's 200 section: plate + its strips
     python3 marbles/clock/ala_carte.py --time f40_keepers...nc   # estimate an existing file
 
 Run ring_test.py / keeper.py / ring_tools.py first: they write the part files.
@@ -28,6 +29,11 @@ PARTS = {   # stem in the file name: the part file
 }
 
 
+KITS = {    # repeatable sets, each one file: name -> [(part, count)]
+    "section": [("faceplate", 1), ("strip2", 4)],          # one rail, one 200 section: plate + 2 strips a layer
+}
+
+
 def cut_time(path):
     """predicted job time in minutes"""
     import grbl_model
@@ -41,7 +47,8 @@ def main():
         return
     names = [a for a in sys.argv[1:] if not a.startswith("-")] or list(PARTS)
     for n in names:
-        out = quickplate.plate([PARTS[n]], (300, 290), "ply3", OUT, n, verbose=False)
+        files = [PARTS[k] for k, c in KITS[n] for _ in range(c)] if n in KITS else [PARTS[n]]
+        out = quickplate.plate(files, (300, 290), "ply3", OUT, n, verbose=False)
         for p in out:
             print(f"{p.name}: ~{cut_time(p):.1f} min")
 
