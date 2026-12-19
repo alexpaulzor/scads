@@ -214,7 +214,8 @@ def face_outlines(rings):
     strips = [(z0, z1, strip_outline(z0, z1, rr, locs, up if near(z0) else 0.0, dn if near(z1) else 0.0))
               for z0, z1, rr, locs in segs]
     pz0, pz1 = segs[0][0], segs[-1][1]
-    plate = plate_outline(pz0, pz1, rings, [z for *_, locs in segs for z in locs])
+    # the 2-ring strip across a joint between plates has its locating tab on the joint: half a slot in each plate's end
+    plate = plate_outline(pz0, pz1, rings, [z for *_, locs in segs for z in locs] + [pz0, pz1])
     plate = plate.difference(unary_union([Point(0, zj - pz0).buffer(SCREW_HOLE / 2, 48) for zj in joints(rings)]))
     return strips, (pz0, pz1, plate)
 

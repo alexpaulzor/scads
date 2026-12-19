@@ -45,8 +45,9 @@ STOP_ADJ = 5.0                  # each stop can move this far either way by slid
 SLOT_L = RT.S + SCREW_DZ + SLOT_W + 2 * STOP_ADJ
 PLATE_H = 200.0                 # the plates tile the lift's front and back (5 a metre, like the face plates)
 BOLT_DZ = PLATE_H / 2 - 12.0
-BALL_X = 10.0 + (14.7 + (RT.W - 14.7)) / 2      # the line the balls ride on: midway between the two cups (x = 27)
-KS_W, KS_OFF, KS_OVERLAP, KS_PERIOD, END_MIN = 6.0, 6.0, 6.0, 30.0, 5.0  # the pendulum keepers' view slots
+HEX_AF, HEX_WEB = 12.0, 3.5     # view honeycomb: hexagons 12 across the flats (a 19 ball can't pass, pokes in <= 2.1)
+LANE_MARGIN = 3.0               # solid over the beams: the honeycomb stays this far inside the beams' faces
+END_MIN = 6.0                   # solid at the plate's ends
 XM, XF = 0.0, 10.0 + RT.W + 10.0
 F_OUT = XF + 10.0
 N_KEEPERS = 2                   # per face-plate length of lift: one front, one back
@@ -55,19 +56,36 @@ CLR_Z = 5.0
 
 
 def view_slots(x_lane):
-    """the pendulum keepers' pattern (short_parts.keeper_slots): two staggered rows KS_OFF either side of the line the
-    balls ride on, each slot KS_PERIOD + KS_OVERLAP long, so the rows overlap; too narrow for a ball"""
-    from shapely.geometry import LineString
-    out = []
-    n = int(PLATE_H // KS_PERIOD)
-    z0 = -PLATE_H / 2 + (PLATE_H - n * KS_PERIOD) / 2
-    for i in range(n):
-        c = z0 + KS_PERIOD / 2 + KS_PERIOD * i
-        x = x_lane + (1 if i % 2 == 0 else -1) * KS_OFF
-        a = max(c - (KS_PERIOD + KS_OVERLAP) / 2, -PLATE_H / 2 + END_MIN) + KS_W / 2
-        b = min(c + (KS_PERIOD + KS_OVERLAP) / 2, PLATE_H / 2 - END_MIN) - KS_W / 2
-        out.append(LineString([(x, a), (x, b)]).buffer(KS_W / 2, 24))
-    return out
+    """a honeycomb over one lane (x_lane: the lane's centre): pointy-top hexagons HEX_AF across the flats, HEX_WEB
+    webs, clipped to the lane's area (the beams' faces less LANE_MARGIN, the plate's ends less END_MIN); clipped
+    pieces narrower than 3 are left solid"""
+    from shapely.geometry import Polygon as _Poly
+    import math as _m
+    x_lo, x_hi = sorted((x_lane - RT.W / 2 + LANE_MARGIN, x_lane + RT.W / 2 - LANE_MARGIN))
+    area = box(x_lo, -PLATE_H / 2 + END_MIN, x_hi, PLATE_H / 2 - END_MIN)
+    rv = HEX_AF / _m.sqrt(3)                               # centre to vertex
+    dx, dz = HEX_AF + HEX_WEB, (HEX_AF + HEX_WEB) * _m.sqrt(3) / 2
+
+    def hexa(cx, cz):
+        return _Poly([(cx + rv * _m.cos(_m.radians(90 + 60 * k)), cz + rv * _m.sin(_m.radians(90 + 60 * k))) for k in range(6)])
+    best = []
+    for ox in np.linspace(0, dx, 7, endpoint=False):           # the offset that fits the most whole cells
+        for oz in np.linspace(0, dz, 7, endpoint=False):
+            cells = []
+            j = 0
+            z = -PLATE_H / 2 + oz
+            while z < PLATE_H / 2 + dz:
+                x = x_lo - dx + ox + (dx / 2 if j % 2 else 0.0)
+                while x < x_hi + dx:
+                    h = hexa(x, z).intersection(area)        # edge cells clipped to the area, slivers dropped
+                    if h.area > 20 and not h.buffer(-1.5).is_empty and h.geom_type == "Polygon":
+                        cells.append(h)
+                    x += dx
+                z += dz
+                j += 1
+            if sum(c.area for c in cells) > sum(c.area for c in best):
+                best = cells
+    return best
 
 
 def plate():
@@ -78,8 +96,8 @@ def plate():
     for xc in (-XF, XF):
         for sz in (-1, 1):
             cuts.append(Point(xc, sz * BOLT_DZ).buffer(M5_SNUG / 2, 48))
-    for sx in (-1, 1):                      # view slots over each lane: two staggered rows either side of the ball line
-        cuts += view_slots(sx * BALL_X)
+    for sx in (-1, 1):                      # a honeycomb over each lane
+        cuts += view_slots(sx * (10.0 + RT.W / 2))
     return g.difference(unary_union(cuts))
 
 
@@ -161,10 +179,13 @@ def checks():
     out.append((True, f"M slot {SLOT_W} x {SLOT_L:.0f} = stroke {RT.S:.0f} + the two screws {SCREW_DZ:.0f} apart + "
                 f"{SLOT_W} + {STOP_ADJ:.0f} each end: the upper screw meets the top end at M's top, the lower the bottom "
                 f"end at M's bottom; slide either screw along M to move that stop (+-{STOP_ADJ:.0f})"))
-    from shapely.geometry import Point as _P
-    web = min(g.distance(h) for g in view_slots(BALL_X) for h in [_P(0, 0).buffer(0)] ) if False else None
     p = plate()
-    out.append((min_web(p) >= 3.0, f"thinnest wood in the plate {min_web(p):.2f} (view slots, M slot, bolt holes)"))
+    cells = view_slots(10.0 + RT.W / 2)
+    open_frac = sum(c.area for c in cells) / (RT.W * PLATE_H)
+    sag = RT.R - math.sqrt(RT.R ** 2 - (HEX_AF / 2) ** 2)
+    out.append((min_web(p) >= 3.0 and HEX_AF < 2 * RT.R - 4, f"honeycomb over each lane: {len(cells)} cells, {HEX_AF:.0f} "
+                f"across the flats, {HEX_WEB} webs, {open_frac:.0%} of the lane open; a ball pokes in at most {sag:.1f}; "
+                f"thinnest wood in the plate {min_web(p):.2f}"))
     sp = []
     for h in (5.0, 10.0, 12.7):
         lo, hi = screw_range(h)
