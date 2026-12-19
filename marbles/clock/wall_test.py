@@ -956,8 +956,8 @@ def _lanes(side):
     return [XC] if side == "F" else [-XC, XC]
 
 
-def wall_part(side, ply):
-    """one ply of one wall section in (x, z): voids (inner ply), M3s for the strip, M5s into the beam, honeycomb"""
+def wall_part(side, ply, hc=False):
+    """one ply of one wall section in (x, z): voids (inner ply), M3s for the strip, M5s into the beam (+ honeycomb if hc)"""
     x0, x1 = (10 - EDGE_IN, 10 + W + 20) if side == "F" else (-(10 + W + EDGE_IN), 10 + W + EDGE_IN)
     g = box(x0, 0, x1, SEC)
     voids, keep = [], []
@@ -973,7 +973,7 @@ def wall_part(side, ply):
     holes += [Point(xb, z).buffer(M5_HOLE / 2, 32) for z in (P, SEC - P)]
     keep += [h.buffer(HC_CLR) for h in holes]
     cells = []
-    for xc in _lanes(side):
+    for xc in (_lanes(side) if hc else []):
         area = box(xc - W / 2 + HC_CLR, HC_CLR, xc + W / 2 - HC_CLR, SEC - HC_CLR).difference(unary_union(keep))
         for c in honeycomb(xc - W / 2, xc + W / 2, -10, SEC + 10):
             c = c.intersection(area)
