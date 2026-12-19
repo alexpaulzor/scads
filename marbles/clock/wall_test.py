@@ -182,6 +182,40 @@ def outer_window(xc, r):
         box(xc - OUTER_BAR / 2, r - 99, xc + OUTER_BAR / 2, r + 99))
 
 
+HEX_W_AF, HEX_W_WEB, HEX_W_GAP = 6.0, 2.4, 4.0   # honeycomb windows where a strip screw was skipped (Alex): whole cells only
+
+
+def hex_window(xc, z_lo, z_hi):
+    """whole hex cells (flat-to-flat HEX_W_AF across, HEX_W_WEB webs) centred in x in [xc -+ VIEW_W/2], z in [z_lo, z_hi]"""
+    area = box(xc - VIEW_W / 2, z_lo, xc + VIEW_W / 2, z_hi)
+    zc, rv = (z_lo + z_hi) / 2, HEX_W_AF / math.sqrt(3)           # rv: centre to vertex (pointy top)
+    px, pz = HEX_W_AF + HEX_W_WEB, (HEX_W_AF + HEX_W_WEB) * math.sqrt(3) / 2
+    best = []
+    for shift in (0.0, 0.5):                                      # pick the row/column phase that fits most cells
+      for zsh in (0.0, 0.5):
+        cells = []
+        for j in range(-6, 7):
+            for i in range(-6, 7):
+                c = Point(xc + (i + (shift + 0.5 * (j % 2)) % 1.0) * px, zc + (j + zsh) * pz)
+                h = Polygon([(c.x + rv * math.cos(math.radians(90 + 60 * k)), c.y + rv * math.sin(math.radians(90 + 60 * k)))
+                             for k in range(6)])
+                if area.contains(h):
+                    cells.append(h)
+        best = cells if len(cells) > len(best) else best  # noqa: E111
+    return unary_union(best)
+
+
+def hex_zones(rings):
+    """(z_lo, z_hi) between consecutive rings where no strip screw lands: from HEX_W_GAP over the lower void to
+    HEX_W_GAP under the upper ring's view window"""
+    zs = screw_zs(rings, rings[0] - P, rings[-1] + P)
+    out = []
+    for a, b in zip(rings, rings[1:]):
+        if all(abs(z - (a + b) / 2) > STRIP_LAND_L for z in zs):
+            out.append((a + VOID_UP + HEX_W_GAP, view_rect(XC, b).bounds[1] - HEX_W_GAP))
+    return out
+
+
 def view_rect(xc, r):
     top = r - VOID_DN - VIEW_GAP
     return box(xc - VIEW_W / 2, top - VIEW_H, xc + VIEW_W / 2, top)
@@ -428,7 +462,7 @@ def wall_plies(side, rings, z_lo, z_hi):
     x0, x1 = (10 - EDGE_IN, 10 + W + 20) if side == "F" else (-10, 10 + W + EDGE_IN)
     outer = box(x0, z_lo, x1, z_hi)
     voids = [void_shape(XC, r) for r in rings]
-    views = unary_union([view_rect(XC, r) for r in rings])
+    views = unary_union([view_rect(XC, r) for r in rings] + [hex_window(XC, a, b) for a, b in hex_zones(rings)])
     wins = unary_union([outer_window(XC, r) for r in rings])
     return outer.difference(unary_union(voids)).difference(views), outer.difference(views).difference(wins)
 
@@ -464,13 +498,22 @@ def world():
     return pr, xm, xf
 
 
+# the simulated wire/ring may differ from the one the parts are cut for (WIRE_SIM=1.75 RING_D_SIM=20 python3 wall_test.py):
+# a thinner wire sits in the corner of its box, on the rest edge and against the outer ply
+import os  # noqa: E402
+RWS = float(os.environ.get("WIRE_SIM", WIRE)) / 2
+DRW = RW - RWS
+D_SIM = float(os.environ.get("RING_D_SIM", D))
+PIV_S = {k: PIV[k] - SY[k] * DRW for k in PIV}
+
+
 def ring_pts(side, _unused, z, theta, n=96):
     """a ring on its wall: back wire through (XC, PIV) along x, reaching SY in y, folded theta up"""
     t = math.radians(theta)
     e = np.array([0.0, SY[side] * math.cos(t), math.sin(t)])
-    p = np.array([XC, PIV[side], z])
+    p = np.array([XC, PIV_S[side], z - DRW])
     ph = np.linspace(0, 2 * math.pi, n, endpoint=False)
-    return p + np.outer(RX * (1 - np.cos(ph)), e) + np.outer(RHO * np.sin(ph), [1, 0, 0])
+    return p + np.outer(D_SIM / 2 * (1 - np.cos(ph)), e) + np.outer(D_SIM / 2 * np.sin(ph), [1, 0, 0])
 
 
 # ---------------------------------------------------------------- simulation on the real geometry
@@ -498,7 +541,7 @@ class Sim:
                 return False
         c = c[None, :]
         for pts in rings:
-            if np.min(np.linalg.norm(pts - c, axis=1)) < R + RW - TOL:
+            if np.min(np.linalg.norm(pts - c, axis=1)) < R + RWS - TOL:
                 return False
         return True
 
@@ -557,7 +600,7 @@ class Sim:
         return x, y, z
 
     def ring_world_ok(self, pts, s):
-        return all(float(np.min(p.dist(pts, s))) >= RW - TOL for p in self.prisms)
+        return all(float(np.min(p.dist(pts, s))) >= RWS - TOL for p in self.prisms)
 
     def a_max(self):
         """the real fold limit of a ring on M (against the real strip, plate, beam)"""
@@ -597,7 +640,7 @@ class Sim:
             pts_of = lambda k, a: ring_pts(k[0], self.xface[k[0]], zpiv[k], a)
 
             def hits(pts, b, extra=0.0):
-                return np.min(np.linalg.norm(pts - np.array([b["x"], b["y"], b["z"]]), axis=1)) < R + RW - TOL + extra
+                return np.min(np.linalg.norm(pts - np.array([b["x"], b["y"], b["z"]]), axis=1)) < R + RWS - TOL + extra
             yielder = "F" if up else "M"
             jam = []
             for it in range(8):
@@ -616,7 +659,7 @@ class Sim:
                     while True:
                         p = pts_of(k, a)
                         bad = any(hits(p, b) for b in balls if (k, b["id"]) in over) or any(
-                            np.min(np.linalg.norm(p[:, None, :] - o[None, :, :], axis=2)) < 2 * RW - TOL for o in others)
+                            np.min(np.linalg.norm(p[:, None, :] - o[None, :, :], axis=2)) < 2 * RWS - TOL for o in others)
                         if not bad:
                             break
                         if a >= amax:
@@ -660,20 +703,20 @@ class Sim:
         res = []
         for k, (a, pts) in ang.items():
             d, who = self.min_part(pts, s)
-            res.append((d - RW, f"ring {k[0]}{k[1]} - {who}"))
+            res.append((d - RWS, f"ring {k[0]}{k[1]} - {who}"))
         keys = list(ang)
         for i1 in range(len(keys)):
             for i2 in range(i1 + 1, len(keys)):
                 if keys[i1][0] != keys[i2][0]:
                     d = np.min(np.linalg.norm(ang[keys[i1]][1][:, None, :] - ang[keys[i2]][1][None, :, :], axis=2))
-                    res.append((d - 2 * RW, f"ring {keys[i1][0]}{keys[i1][1]} - ring {keys[i2][0]}{keys[i2][1]}"))
+                    res.append((d - 2 * RWS, f"ring {keys[i1][0]}{keys[i1][1]} - ring {keys[i2][0]}{keys[i2][1]}"))
         for b in balls:
             c = np.array([[b["x"], b["y"], b["z"]]])
             d, who = self.min_part(c, s)
             res.append((d - R, f"ball {b['id']} - {who}"))
             for k, (a, pts) in ang.items():
                 d = np.min(np.linalg.norm(pts - c, axis=1))
-                res.append((d - R - RW, f"ball {b['id']} - ring {k[0]}{k[1]}"))
+                res.append((d - R - RWS, f"ball {b['id']} - ring {k[0]}{k[1]}"))
         for i1 in range(len(balls)):
             for i2 in range(i1 + 1, len(balls)):
                 d = math.dist((balls[i1]["x"], balls[i1]["y"], balls[i1]["z"]), (balls[i2]["x"], balls[i2]["y"], balls[i2]["z"]))
@@ -932,6 +975,13 @@ def main():
     steps = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--steps=")), 24)
     frames, amax, cf = sim.run(steps=steps)
     rep = report(frames, amax, cf, sim)
+    if "WIRE_SIM" in os.environ or "RING_D_SIM" in os.environ:     # a sensitivity run: parts as cut, another wire/ring
+        tag = f"_w{2 * RWS:.2f}_d{D_SIM:.2f}"
+        (HERE / f"WALLS_CHECK{tag}.md").write_text(f"Sensitivity: parts cut for a {WIRE} wire and {D} ring; simulated with a "
+                                                   f"{2 * RWS:.2f} wire, ring {D_SIM:.2f} on its centreline.\n\n" + rep)
+        print(rep.splitlines()[2])
+        print("\n".join(l for l in rep.splitlines() if l.startswith("- ") or l.startswith("Overlaps")))
+        return
     (HERE / "WALLS_CHECK.md").write_text(rep)
     (out_dir / "frames.json").write_text(json.dumps(
         [dict(i=f["i"], s=f["s"], up=f["up"], balls=f["balls"], rings=f["rings"], worst=f["checks"][0], jam=f["jam"],
@@ -1017,6 +1067,7 @@ def wall_part(side, ply, hc=False):
             keep.append(v.buffer(HC_CLR, join_style=2))
             voids.append(v if ply == "inner" else outer_window(xc, r))
             voids.append(view_rect(xc, r))
+        voids += [hex_window(xc, a, b) for a, b in hex_zones(SEC_RINGS)]
         keep.append(strip_part(local=False, xc=xc).buffer(HC_CLR, join_style=2))
     holes = [Point(xc, zl).buffer(M3_HOLE / 2, 24) for xc in _lanes(side) for zl in _strip_screws()]
     xb = 10 + W + 10 if side == "F" else 0.0
