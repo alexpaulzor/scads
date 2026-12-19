@@ -1025,7 +1025,23 @@ def strip_part(local=True, xc=0.0):
 
 def wall_parts():
     return {"fwall_in": wall_part("F", "inner"), "fwall_out": wall_part("F", "outer"),
-            "mwall_in": wall_part("M", "inner"), "mwall_out": wall_part("M", "outer"), "wstrip": strip_part()}
+            "mwall_in": wall_part("M", "inner"), "mwall_out": wall_part("M", "outer"), "wstrip": strip_part(),
+            "ftie": back_tie()}
+
+
+
+TIE_W, TIE_HOLE, TIE_N = 40.0, 5.0, 4      # Alex: 40 wide strips across F's backs, 2 M5 into each F, ~4 along F
+
+
+def back_tie():
+    """a strip across both F's back faces (x, z): 2 M5s into each F's back slot (at F's centre line),
+    20 apart; keeps the F's from pulling apart. Clears M's wall by F's back - M's wall back"""
+    xf = 10 + W + 10                       # F's centre line (its back slot)
+    holes = [Point(sx * xf, z).buffer(TIE_HOLE / 2, 48) for sx in (-1, 1) for z in (10.0, 30.0)]
+    return box(-(xf + 10), 0, xf + 10, TIE_W).difference(unary_union(holes))
+
+
+TIE_CLR = (F_Y0 + 40) - (M_WALL[1])      # F's back face to M wall's back face
 
 
 if __name__ == "__main__":
