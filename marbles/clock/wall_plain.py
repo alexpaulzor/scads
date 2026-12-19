@@ -77,19 +77,52 @@ def strip_ax(ax):
     ax.tick_params(labelsize=6)
 
 
+def through(ax, side):
+    """both plies together: white where you can see right through, grey where only one ply is open"""
+    gi, go = Wt.wall_part(side, "inner"), Wt.wall_part(side, "outer")
+    b = gi.bounds
+    full = box(*b)
+    oi, oo = full.difference(gi), full.difference(go)
+    draw(ax, full, fc="#c9a46e", ec="k", lw=0.8)
+    for g, fc in ((oi.symmetric_difference(oo), "#9a8a78"), (oi.intersection(oo), "white")):
+        for gg in getattr(g, "geoms", [g]):
+            if gg.geom_type == "Polygon" and gg.area > 0.01:
+                ax.add_patch(MPoly(list(gg.exterior.coords), closed=True, fc=fc, ec="k", lw=0.4))
+    ax.set_xlim(b[0] - 4, b[2] + 4)
+    ax.set_ylim(-6, Wt.SEC + 6)
+    ax.set_aspect("equal")
+    ax.set_title(f"{side} wall, both plies\nwhite: see-through", fontsize=9)
+    ax.tick_params(labelsize=6)
+
+
 def main():
-    fig, axs = plt.subplots(1, 5, figsize=(17, 9), gridspec_kw={"width_ratios": [66, 66, 104, 104, 20]})
-    panel(axs[0], "F", "inner")
-    panel(axs[1], "F", "outer")
-    panel(axs[2], "M", "inner")
-    panel(axs[3], "M", "outer")
-    strip_ax(axs[4])
-    fig.suptitle("Wall section parts, functional cuts only (seen from the lane).  Blue: where balls pass in front of the panel "
-                 f"(never touching it: {Wt.T:.2f}+ off the face).\nBrown dashed: the strip.  Red: where balls touch the strip "
-                 "(the only wall contact).  White: ring voids (inner ply), M3 strip screws, M5 beam bolts.", fontsize=10)
-    fig.tight_layout(rect=(0, 0, 1, 0.93))
+    fig = plt.figure(figsize=(20, 13))
+    gs = fig.add_gridspec(2, 8, width_ratios=[66, 66, 66, 104, 104, 104, 20, 1], height_ratios=[4.2, 1])
+    panel(fig.add_subplot(gs[0, 0]), "F", "inner")
+    panel(fig.add_subplot(gs[0, 1]), "F", "outer")
+    through(fig.add_subplot(gs[0, 2]), "F")
+    panel(fig.add_subplot(gs[0, 3]), "M", "inner")
+    panel(fig.add_subplot(gs[0, 4]), "M", "outer")
+    through(fig.add_subplot(gs[0, 5]), "M")
+    strip_ax(fig.add_subplot(gs[0, 6]))
+    ax = fig.add_subplot(gs[1, 1:5])
+    t = Wt.back_tie()
+    draw(ax, t, fc="#8fce00", ec="k", lw=0.8)
+    b = t.bounds
+    ax.set_xlim(b[0] - 4, b[2] + 4)
+    ax.set_ylim(-4, b[3] + 4)
+    ax.set_aspect("equal")
+    ax.set_title(f"F back tie {b[2] - b[0]:.0f} x {b[3] - b[1]:.0f}: M5.0 grid {2 * (10 + Wt.W + 10) / round(2 * (10 + Wt.W + 10) / 20):.1f} x 20, "
+                 f"the end columns into the F's; {Wt.TIE_N} along F", fontsize=9)
+    ax.tick_params(labelsize=6)
+    fig.suptitle("Wall section parts, functional cuts only (seen from the lane).  Blue: where balls pass in front (never touching the "
+                 f"panel: {Wt.T:.2f}+ off the face).  Brown dashed: the strip.  Red: where balls touch the strip.\n"
+                 f"Inner ply: ring voids with hold-down tabs; outer ply: the same windows split by a {Wt.OUTER_BAR:.0f} bar behind the "
+                 f"back wire and tab.  Both: {Wt.VIEW_W:.0f} x {Wt.VIEW_H:.0f} view windows {Wt.VIEW_GAP:.0f} under each void, "
+                 "M3s for the strip (each end + middle), M5s into the beam.", fontsize=10)
+    fig.tight_layout(rect=(0, 0, 1, 0.94))
     out = HERE.parent / "views" / "wall_plain.png"
-    fig.savefig(out, dpi=110)
+    fig.savefig(out, dpi=100)
     print(out)
 
 

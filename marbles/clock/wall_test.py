@@ -166,6 +166,31 @@ def _tab_rel():
 
 
 TAB = _tab_rel()
+VIEW_W, VIEW_H, VIEW_GAP = 26.0, 8.0, 4.0   # view window under each ring's void, through both plies (Alex): wider and
+                                            # a bit shorter than the void, VIEW_GAP below it (x 14..40: 4 off the beams)
+SEC_LEN = NK * P                # 200: a strip / wall section, joints midway between rings
+STRIP_SCREWS = (STRIP_LAND_L / 2, SEC_LEN / 2, SEC_LEN - STRIP_LAND_L / 2)   # a screw at each end and one mid-strip
+
+
+OUTER_BAR = 8.0                 # outer ply: the void's window again for the view, less a bar behind the back wire and tab
+                                # (Alex: complementary, not identical, so a ring can't slip through)
+
+
+def outer_window(xc, r):
+    """the outer ply's window behind a void: the void's rectangle split by a OUTER_BAR bar that backs the wire and tab"""
+    return box(xc - VOID_L / 2, r - VOID_DN, xc + VOID_L / 2, r + VOID_UP).difference(
+        box(xc - OUTER_BAR / 2, r - 99, xc + OUTER_BAR / 2, r + 99))
+
+
+def view_rect(xc, r):
+    top = r - VOID_DN - VIEW_GAP
+    return box(xc - VIEW_W / 2, top - VIEW_H, xc + VIEW_W / 2, top)
+
+
+def screw_zs(rings, z_lo, z_hi):
+    """strip screw heights on a run of sections whose first ring sits 25 up its section"""
+    off = rings[0] - P / 2
+    return [off + j * SEC_LEN + z for j in range(-3, 4) for z in STRIP_SCREWS if z_lo - 6 < off + j * SEC_LEN + z < z_hi + 6]
 
 
 def void_shape(xc, r):
@@ -403,15 +428,16 @@ def wall_plies(side, rings, z_lo, z_hi):
     x0, x1 = (10 - EDGE_IN, 10 + W + 20) if side == "F" else (-10, 10 + W + EDGE_IN)
     outer = box(x0, z_lo, x1, z_hi)
     voids = [void_shape(XC, r) for r in rings]
-    return outer.difference(unary_union(voids)), outer
+    views = unary_union([view_rect(XC, r) for r in rings])
+    wins = unary_union([outer_window(XC, r) for r in rings])
+    return outer.difference(unary_union(voids)).difference(views), outer.difference(views).difference(wins)
 
 
 def strip_poly(rings, z_lo, z_hi):
-    """the retaining strip in (x, z): STRIP_W over the voids, STRIP_LAND_W between rings with an M3"""
+    """the retaining strip in (x, z): STRIP_W over the voids, STRIP_LAND_W at the screws (each section end and middle)"""
     pieces = [box(XC - STRIP_W / 2, z_lo, XC + STRIP_W / 2, z_hi)]
     holes = []
-    for r in list(rings) + [rings[0] - P]:
-        zl = r + P / 2
+    for zl in screw_zs(rings, z_lo, z_hi):
         pieces.append(box(XC - STRIP_LAND_W / 2, zl - STRIP_LAND_L / 2, XC + STRIP_LAND_W / 2, zl + STRIP_LAND_L / 2))
         holes.append(Point(XC, zl).buffer(1.7, 24))
     return unary_union(pieces).intersection(box(-99, z_lo, 99, z_hi)).difference(unary_union(holes))
@@ -989,8 +1015,8 @@ def wall_part(side, ply, hc=False):
         for r in SEC_RINGS:
             v = void_shape(xc, r)
             keep.append(v.buffer(HC_CLR, join_style=2))
-            if ply == "inner":
-                voids.append(v)
+            voids.append(v if ply == "inner" else outer_window(xc, r))
+            voids.append(view_rect(xc, r))
         keep.append(strip_part(local=False, xc=xc).buffer(HC_CLR, join_style=2))
     holes = [Point(xc, zl).buffer(M3_HOLE / 2, 24) for xc in _lanes(side) for zl in _strip_screws()]
     xb = 10 + W + 10 if side == "F" else 0.0
@@ -1009,7 +1035,7 @@ def wall_part(side, ply, hc=False):
 
 
 def _strip_screws():
-    return [r + P / 2 for r in SEC_RINGS[:-1]]
+    return list(STRIP_SCREWS)
 
 
 def strip_part(local=True, xc=0.0):
@@ -1019,7 +1045,7 @@ def strip_part(local=True, xc=0.0):
     for zl in _strip_screws():
         pieces.append(box(xc - STRIP_LAND_W / 2, zl - STRIP_LAND_L / 2, xc + STRIP_LAND_W / 2, zl + STRIP_LAND_L / 2))
         holes.append(Point(xc, zl).buffer(M3_HOLE / 2, 24))
-    g = unary_union(pieces)
+    g = unary_union(pieces).intersection(box(-99, 0, 99, SEC))
     return g.difference(unary_union(holes)) if local else g
 
 
@@ -1037,7 +1063,8 @@ def back_tie():
     """a strip across both F's back faces (x, z): 2 M5s into each F's back slot (at F's centre line),
     20 apart; keeps the F's from pulling apart. Clears M's wall by F's back - M's wall back"""
     xf = 10 + W + 10                       # F's centre line (its back slot)
-    holes = [Point(sx * xf, z).buffer(TIE_HOLE / 2, 48) for sx in (-1, 1) for z in (10.0, 30.0)]
+    n = round(2 * xf / 20.0)               # ~20 grid (Alex: a leftover's worth of utility), hitting both F slots
+    holes = [Point(-xf + i * 2 * xf / n, z).buffer(TIE_HOLE / 2, 48) for i in range(n + 1) for z in (10.0, 30.0)]
     return box(-(xf + 10), 0, xf + 10, TIE_W).difference(unary_union(holes))
 
 
