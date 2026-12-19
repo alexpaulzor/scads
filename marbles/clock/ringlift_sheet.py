@@ -22,7 +22,7 @@ import quickplate  # noqa: E402
 P = HERE.parent / "parts"
 FACE = json.loads((P / "ring_test/kit.json").read_text())        # parts per face (both strip layers)
 KIT = ([P / f"ring_test/{k}.json" for k, n in FACE.items() for _ in range(4 * n)]
-       + [P / "keeper/plate.json"]
+       + [P / "keeper/plate.json"] * 2
        + [P / "ring_tools/mandrel.json"] * 8 + [P / "ring_tools/jig_top.json", P / "ring_tools/jig_core.json"])
 
 
