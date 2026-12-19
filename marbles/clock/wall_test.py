@@ -35,6 +35,7 @@ from pathlib import Path
 import numpy as np
 import shapely
 from shapely.geometry import Point, Polygon, box
+from shapely.affinity import translate
 from shapely.ops import unary_union
 
 HERE = Path(__file__).resolve().parent
@@ -145,6 +146,31 @@ VOID_DN = RW + W_CLR            # the void's bottom edge: the ring's rest
 VOID_UP = _VZ
 STRIP_W = 2 * _strip_half()
 STRIP_LAND_W, STRIP_LAND_L = 12.0, 12.0     # the strip widens between rings for an M3
+TAB_W = STRIP_W                 # hold-down tab hanging from the void's top, over the back wire (Alex): the strip covers it
+TAB_LIFT = 0.10                 # the most the back wire can rise before it meets the tab (on top of W_CLR)
+
+
+def _tab_rel():
+    """the hold-down tab relative to the pivot, in (x, z): a TAB_W strip of the inner ply from the void's top down to
+    just over the back wire, its bottom arched to clear the wire through the whole fold (to FOLD_DESIGN)"""
+    c = RW + W_CLR + TAB_LIFT
+    discs = []
+    for th in np.arange(0.0, FOLD_DESIGN + 0.01, 1.0):
+        x, y, z = _ring_rel(th, 361)
+        dy = np.maximum(0.0, np.maximum(-Y_P - y, y - (T - Y_P)))       # outside the inner ply's slab
+        for xi, zi, d in zip(x, z, dy):
+            if d < c and abs(xi) < TAB_W / 2 + c:
+                discs.append(Point(xi, zi).buffer(math.sqrt(c * c - d * d), 16))
+    tab = box(-TAB_W / 2, 0.0, TAB_W / 2, VOID_UP + 1.0).difference(unary_union(discs))
+    return max(getattr(tab, "geoms", [tab]), key=lambda g: g.bounds[3])
+
+
+TAB = _tab_rel()
+
+
+def void_shape(xc, r):
+    """a ring's void in the inner ply (x, z), the hold-down tab left standing in it"""
+    return box(xc - VOID_L / 2, r - VOID_DN, xc + VOID_L / 2, r + VOID_UP).difference(translate(TAB, xc, r))
 F_WALL = (-T, T)                # outer ply -T..0, inner ply 0..T
 M_WALL = (M_Y0 + 40, M_Y0 + 40 + 2 * T)     # inner ply first, then the outer ply
 PIV = {"F": 0.0 + Y_P, "M": M_WALL[0] + T - Y_P}        # wire centre: Y_P off the outer ply, inside the inner ply
@@ -376,7 +402,7 @@ def wall_plies(side, rings, z_lo, z_hi):
     """(inner ply, outer ply) of a wall in (x, z): the inner ply has a void at each ring"""
     x0, x1 = (10 - EDGE_IN, 10 + W + 20) if side == "F" else (-10, 10 + W + EDGE_IN)
     outer = box(x0, z_lo, x1, z_hi)
-    voids = [box(XC - VOID_L / 2, r - VOID_DN, XC + VOID_L / 2, r + VOID_UP) for r in rings]
+    voids = [void_shape(XC, r) for r in rings]
     return outer.difference(unary_union(voids)), outer
 
 
@@ -889,8 +915,6 @@ def main():
     print("\n".join(l for l in rep.splitlines() if l.startswith("- ") or l.startswith("Overlaps")))
 
 
-if __name__ == "__main__":
-    main()
 
 
 # ---------------------------------------------------------------- SCAD of the walls layout, from the same outlines and frames
@@ -963,7 +987,7 @@ def wall_part(side, ply, hc=False):
     voids, keep = [], []
     for xc in _lanes(side):
         for r in SEC_RINGS:
-            v = box(xc - VOID_L / 2, r - VOID_DN, xc + VOID_L / 2, r + VOID_UP)
+            v = void_shape(xc, r)
             keep.append(v.buffer(HC_CLR, join_style=2))
             if ply == "inner":
                 voids.append(v)
@@ -1002,3 +1026,7 @@ def strip_part(local=True, xc=0.0):
 def wall_parts():
     return {"fwall_in": wall_part("F", "inner"), "fwall_out": wall_part("F", "outer"),
             "mwall_in": wall_part("M", "inner"), "mwall_out": wall_part("M", "outer"), "wstrip": strip_part()}
+
+
+if __name__ == "__main__":
+    main()
