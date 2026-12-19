@@ -334,6 +334,9 @@ def ring_pts(side, xface, z, theta, n=96):
 
 
 # ---------------------------------------------------------------- simulation on the real geometry
+BLOCKED = object()
+
+
 class Sim:
     def __init__(self):
         self.prisms, self.xm, self.xf = world()
@@ -361,14 +364,14 @@ class Sim:
 
     def settle(self, x, y, z0, s, sup):
         """lowest free height for a ball at (x, y), starting from z0: pushed up out of anything, then dropped;
-        None if it drops more than 60 (it falls)"""
+        None if it drops more than 60 (it falls); BLOCKED if pushing up 30 doesn't free it (a wall in the way)"""
         z = z0
         if not self.ball_ok((x, y, z), s, sup):
             zz = z
             while zz < z0 + 30 and not self.ball_ok((x, y, zz), s, sup):
                 zz += 0.5
             if zz >= z0 + 30:
-                return None
+                return BLOCKED
             lo, hi = zz - 0.5, zz
             for _ in range(16):
                 m = (lo + hi) / 2
@@ -389,7 +392,7 @@ class Sim:
         """where the ball comes to rest from (x0, y0, z0): settle, then roll downhill in x and y (local descent, so
         it stays in the cup it is in, as a real ball would); (x, y, z) or None if it falls"""
         z = self.settle(x0, y0, z0, s, sup)
-        if z is None:
+        if z is None or z is BLOCKED:
             return None
         x, y = x0, y0
         dirs = [(1, 0), (-1, 0), (0, 1), (0, -1), (0.7071, 0.7071), (0.7071, -0.7071), (-0.7071, 0.7071), (-0.7071, -0.7071)]
@@ -399,6 +402,8 @@ class Sim:
             best = None
             for dx, dy in dirs:
                 zn = self.settle(x + dx * step, y + dy * step, z, s, sup)
+                if zn is BLOCKED:
+                    continue                    # something solid that way: the ball can't go there
                 if zn is None:
                     if step <= 0.25:            # it really rolls off this way
                         return None
