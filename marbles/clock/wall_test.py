@@ -1103,7 +1103,7 @@ def strip_part(local=True, xc=0.0):
 def wall_parts():
     return {"fwall_in": wall_part("F", "inner"), "fwall_out": wall_part("F", "outer"),
             "mwall_in": wall_part("M", "inner"), "mwall_out": wall_part("M", "outer"), "wstrip": strip_part(),
-            "ftie": back_tie()}
+            "ftie": back_tie(), "mend": m_end()}
 
 
 
@@ -1117,6 +1117,13 @@ def back_tie():
     n = round(2 * xf / 20.0)               # ~20 grid (Alex: a leftover's worth of utility), hitting both F slots
     holes = [Point(-xf + i * 2 * xf / n, z).buffer(TIE_HOLE / 2, 48) for i in range(n + 1) for z in (10.0, 30.0)]
     return box(-(xf + 10), 0, xf + 10, TIE_W).difference(unary_union(holes))
+
+
+def m_end():
+    """M's end cap (Alex): 20 x 40 on each end of M's 2040, an M5 into each 2020's centre bore, so the two 2020s
+    stay together without drilling (the bores are tapped, or take a thread-forming screw)"""
+    holes = [Point(10.0, y).buffer(TIE_HOLE / 2, 48) for y in (10.0, 30.0)]
+    return box(0, 0, 20, 40).difference(unary_union(holes))
 
 
 TIE_CLR = (F_Y0 + 40) - (M_WALL[1])      # F's back face to M wall's back face
