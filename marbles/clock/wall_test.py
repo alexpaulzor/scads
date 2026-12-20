@@ -1119,8 +1119,17 @@ def back_tie():
     return box(-(xf + 10), 0, xf + 10, TIE_W).difference(unary_union(holes))
 
 
-CAP_NOTCH_W = T2 + 2 * 0.3      # a double ply3 slides through, 0.3 each side
-CAP_NOTCH_D = EDGE_IN + 0.5     # a wall's edge sits EDGE_IN into a slot
+# cap notches: what can be in a slot is anything up to the slot's whole opening, wherever the wall happens to sit, and the
+# cap only lands where its two screws put it. So the notch clears the opening (OPEN, ASSUMED 6.2; 6.0-6.5 on common
+# 2020) with room each side for the cap's registration, and goes as deep as the M5 holes allow. The constraints:
+#   width: >= OPEN + 2 x 0.5 (cap registration on its screws, kerf, profile tolerance); the corners it leaves only
+#          need to stand (they carry nothing; the load is screw to screw through the middle), so take 8.0
+#   depth: >= EDGE_IN (a wall's edge in the slot) + 0.5; <= M5 hole edge (7.5) - 2.5 web; the screw head (8.5 socket,
+#          r 4.25 about the bore) must stay on wood (its edge at 5.75), and a wall edge sliding past the head clears
+#          it by 5.75 - EDGE_IN. All met at 5.0
+CAP_NOTCH_W = 8.0
+CAP_NOTCH_D = 5.0
+CAP_HEAD_R = 8.5 / 2
 
 
 def m_end():
