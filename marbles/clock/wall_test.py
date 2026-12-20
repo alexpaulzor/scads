@@ -1119,17 +1119,19 @@ def back_tie():
     return box(-(xf + 10), 0, xf + 10, TIE_W).difference(unary_union(holes))
 
 
-# cap notches: what can be in a slot is anything up to the slot's whole opening, wherever the wall happens to sit, and the
-# cap only lands where its two screws put it. So the notch clears the opening (OPEN, ASSUMED 6.2; 6.0-6.5 on common
-# 2020) with room each side for the cap's registration, and goes as deep as the M5 holes allow. The constraints:
-#   width: >= OPEN + 2 x 0.5 (cap registration on its screws, kerf, profile tolerance); the corners it leaves only
-#          need to stand (they carry nothing; the load is screw to screw through the middle), so take 8.0
-#   depth: >= EDGE_IN (a wall's edge in the slot) + 0.5; <= M5 hole edge (7.5) - 2.5 web; the screw head (8.5 socket,
-#          r 4.25 about the bore) must stay on wood (its edge at 5.75), and a wall edge sliding past the head clears
-#          it by 5.75 - EDGE_IN. All met at 5.0
+# cap notches. A wall edged into one of M's slots rides on a slot side and, whenever M shifts across, on the slot floor
+# (the F walls' edges on M's floors are what locate M across), so anything of the cap inside the slot's channel, or
+# past the cap's face in it, catches. So:
+#   width: the slot opening (OPEN, ASSUMED 6.2; 6.0-6.5 on common 2020) + 0.9 each side for the cap's registration on
+#          its screws, kerf and profile tolerance: 8.0. That and the depth cut the cap's four corners off; they
+#          carried nothing.
+#   depth: the slot floor (DEPTH, ASSUMED 6.1) + 0.4: 6.5. That leaves each M5 hole a 1.0 ring on its three outside
+#          sides; the load (the two 2020s parting or sliding) goes hole to hole through the middle, which is solid.
+#   screws: no head fits: the floor is 3.9 from the bore's centre, an M5 socket head reaches 4.25, a nut 4.6. So M5
+#          grub screws, M5 x 8 (5.4 in the bore, flush with the cap): pins that hold the 2020s in line, the cap a snug
+#          fit on them (a drop of glue keeps it on).
 CAP_NOTCH_W = 8.0
-CAP_NOTCH_D = 5.0
-CAP_HEAD_R = 8.5 / 2
+CAP_NOTCH_D = DEPTH + 0.4
 
 
 def m_end():
@@ -1140,7 +1142,9 @@ def m_end():
     w, d = CAP_NOTCH_W / 2, CAP_NOTCH_D
     notches = [box(-1, y - w, d, y + w) for y in (10.0, 30.0)] + [box(20 - d, y - w, 21, y + w) for y in (10.0, 30.0)]
     notches += [box(10 - w, -1, 10 + w, d), box(10 - w, 40 - d, 10 + w, 41)]
-    return box(0, 0, 20, 40).difference(unary_union(holes + notches))
+    g = box(0, 0, 20, 40).difference(unary_union(notches))
+    g = max(getattr(g, "geoms", [g]), key=lambda p: p.area)     # notches this deep cut the four corners off: drop them
+    return g.difference(unary_union(holes))
 
 
 TIE_CLR = (F_Y0 + 40) - (M_WALL[1])      # F's back face to M wall's back face
