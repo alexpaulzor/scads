@@ -1119,11 +1119,19 @@ def back_tie():
     return box(-(xf + 10), 0, xf + 10, TIE_W).difference(unary_union(holes))
 
 
+CAP_NOTCH_W = T2 + 2 * 0.3      # a double ply3 slides through, 0.3 each side
+CAP_NOTCH_D = EDGE_IN + 0.5     # a wall's edge sits EDGE_IN into a slot
+
+
 def m_end():
     """M's end cap (Alex): 20 x 40 on each end of M's 2040, an M5 into each 2020's centre bore, so the two 2020s
-    stay together without drilling (the bores are tapped, or take a thread-forming screw)"""
+    stay together without drilling (the bores are tapped, or take a thread-forming screw). A notch at each of the six
+    outside slots, so a double-ply wall edged into one can slide past the cap"""
     holes = [Point(10.0, y).buffer(TIE_HOLE / 2, 48) for y in (10.0, 30.0)]
-    return box(0, 0, 20, 40).difference(unary_union(holes))
+    w, d = CAP_NOTCH_W / 2, CAP_NOTCH_D
+    notches = [box(-1, y - w, d, y + w) for y in (10.0, 30.0)] + [box(20 - d, y - w, 21, y + w) for y in (10.0, 30.0)]
+    notches += [box(10 - w, -1, 10 + w, d), box(10 - w, 40 - d, 10 + w, 41)]
+    return box(0, 0, 20, 40).difference(unary_union(holes + notches))
 
 
 TIE_CLR = (F_Y0 + 40) - (M_WALL[1])      # F's back face to M wall's back face
