@@ -38,8 +38,9 @@ M5 = 2.7                      # M5 clearance radius
 
 
 class Part:
-    def __init__(self, name, geom, origin, u, v, count=1, world=False, color="burlywood"):
+    def __init__(self, name, geom, origin, u, v, count=1, world=False, color="burlywood", thick=T, stock=False):
         self.name, self.geom, self.count, self.world, self.color = name, geom, count, world, color
+        self.thick, self.stock = thick, stock                 # stock: bought (2020), drawn, not cut
         self.o, self.u, self.v = (np.array(a, float) for a in (origin, u, v))
         self.n = np.cross(self.u, self.v)
 
@@ -102,6 +103,8 @@ def parts(p=P2.P):
                     color="#b98a4e"))
     out.append(Part("pk2_lip", lip, o - T * nf, udir, vdir, world=True,
                     color="#b98a4e"))                         # glued on the floor's top face
+    if p["NUB"] == "2020":
+        out = [q for q in out if not q.world] + fixed_2020(p, d)
     # ---------------- rig: plate (x-z at y = plate_y0 .. plate_y1): u = x, v = z, origin y = plate_y0
     fl = d["floor"]
     x_out = p["CUP_LEN"] + T
@@ -162,6 +165,39 @@ def parts(p=P2.P):
     return out, d
 
 
+def fixed_2020(p, d):
+    """Alex's 2020 nub: the chute is a 2020 (stock, CHUTE_LEN) whose top slot carries the queue, sloped CHUTE_SLOPE,
+    its front end face at the nub's stop; a ply cap screwed to its end bore (tap M5); ply keepers on its side slots
+    (M5 + T-nuts), low under the hopper's gap, CHUTE_WALL tall in front of the hopper, ending NUB_Y - 12"""
+    PL = p["PEND_L"]
+    sl = math.radians(p["CHUTE_SLOPE"])
+    c, s_ = math.cos(sl), math.sin(sl)
+    yf = d["floor_front"]                                     # the 2020's front end face
+    top = lambda y: d["top_face"](y) - PL                     # its top face (world z)
+    up = np.array([0.0, s_, c])                               # the top face's normal
+    back = np.array([0.0, -c, s_])                            # along the beam, toward the hopper (rising)
+    o = np.array([0.0, yf, top(yf)])                          # front end, top face, centre line
+    out = []
+    beam = box(-10.0, 0.0, 10.0, p["CHUTE_LEN"])
+    out.append(Part("2020 x %.0f (stock)" % p["CHUTE_LEN"], beam, o, (1, 0, 0), back, world=True, color="#b0b0b8",
+                    thick=20.0, stock=True))                  # normal = x cross back = down: fills 20 under the top
+    cap = box(-10.0, 0.0, 10.0, 20.0 + p["CAP_H"]).difference(Point(0.0, 10.0).buffer(M5, 24))
+    fwd = np.array([0.0, c, -s_])
+    out.append(Part("pk2_cap", cap, o - up * 20.0 + fwd * T - np.array([10.0, 0, 0]) * 0, (1, 0, 0), up, world=True,
+                    color="#b98a4e"))                         # normal = x cross up = -fwd: from T in front back to the face
+    u_of_y = lambda y: (yf - y) / c
+    u0, u1 = u_of_y(p["NUB_Y"] - 12.0), p["CHUTE_LEN"]
+    u_gap = u_of_y(d["frame_y"])                              # where the hopper's gap begins (behind it: low)
+    keep = Polygon([(u0, -14.0), (u1, -14.0), (u1, p["CHUTE_WALL_GAP"]), (u_gap, p["CHUTE_WALL_GAP"]),
+                    (u_gap, p["CHUTE_WALL"]), (u0, p["CHUTE_WALL"])])
+    holes = unary_union([Point(u, -10.0).buffer(M5, 24) for u in (u0 + 8, (u0 + u_gap) / 2, u1 - 8)])
+    keep = keep.difference(holes)
+    for sx in (-1, 1):
+        ox = 10.0 + T if sx > 0 else -10.0                    # normal = back cross up = -x: runs from ox toward -x
+        out.append(Part("pk2_keeper", keep, np.array([ox, yf, top(yf)]), back, up, world=True, color="#d9b77e"))
+    return out
+
+
 def scad(p=P2.P):
     """modules pk2_fixed() (world) and pk2_rig() (rig coords, translated by -PEND_L in z) from the cut outlines"""
     ps, d = parts(p)
@@ -178,7 +214,7 @@ def scad(p=P2.P):
                 paths.append(list(range(k, k + len(r_))))
                 k += len(r_)
             m = [[q.u[i], q.v[i], q.n[i], q.o[i] - (0 if flag else 0)] for i in range(3)]
-            L.append(f"  color(\"{q.color}\") multmatrix({[[round(float(a), 5) for a in row] for row in m]}) linear_extrude({T}) "
+            L.append(f"  color(\"{q.color}\") multmatrix({[[round(float(a), 5) for a in row] for row in m]}) linear_extrude({q.thick}) "
                      f"polygon({[[round(float(a), 3), round(float(b), 3)] for a, b in pts]}, {paths});   // {q.name}")
         L.append("}")
     return "\n".join(L) + "\n", d
@@ -189,7 +225,7 @@ def extent3d(q):
     pts = []
     for uv in q.geom.exterior.coords:
         b = q.to3d(uv)
-        pts += [b, b + q.n * T]
+        pts += [b, b + q.n * q.thick]
     a = np.array(pts)
     return a.min(0), a.max(0)
 

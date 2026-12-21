@@ -51,7 +51,9 @@ P.update(
     SLOT_W=6.2,               # 2020's top slot opening (the ball rides its lips)
     CAP_H=6.0,                # the end cap over the 2020's top face (the finger passes over it)
     CHUTE_LEN=100.0,          # the 2020 chute (stock length), its front end at the nub
-    CUP_FAR_M=12.0,           # the cups' far wall this far behind the nub ball (toward the frame)
+    CUP_FAR_M=30.0,           # the cups' far wall this far behind the nub ball (toward the frame). knock3d, 2020 nub:
+                              # 12 lost 5/10 (the ball bounced over it), 30 + cups e <= 0.5: 10/10
+    CUP_LINING="rubber",      # rubber on the cup floors (e ~0.3): margin over bare ply (e ~0.5, also 10/10)
     CUP_LEN=110.0,            # each cup reaches x = +-CUP_LEN (knock_sim: 85 lost a ball at the max swing with bouncy cups)
     FINGER_PAD=True,          # felt / rubber on the finger's faces (knock_sim: an unpadded ply finger lost balls at the
                               # max swing; padded (e 0.3) + 110 cups landed every run, cups e 0.6 and 0.8)
