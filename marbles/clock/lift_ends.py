@@ -34,7 +34,7 @@ from wall_test import (B, BLOCKED, F_Y0, M_Y0, NK, P, PIV, R, SY, T, TOL, XC, Pr
 E_LINK = 110.0
 OUT = HERE.parent / "parts" / "ends"
 
-DEFAULT = dict(S=64.0, TILT_K=1.0, TILT_SIGN=1.0, STEPS=24, CYCLES=3, SILL=8.0, RAMP=12.0, CLR=0.6, STRIP0=3.0, QUEUE=3, FIN_Y=0.0, FIN_DX=3.6, FIN_Z0=2.0,
+DEFAULT = dict(S=64.0, TILT_K=1.0, TILT_SIGN=1.0, STEPS=24, CYCLES=3, SILL=8.0, RAMP=12.0, CLR=0.6, STRIP0=3.0, QUEUE=3, FIN_Y=0.0, FIN_DX=3.6, FIN_Z0=2.0, F_TOP_IN=0.0, F_TOP_OUT=0.0,
                WEDGE=40.0, WEDGE_Y0=None, SPACER=0.0,
                M_TOP_IN=16.7, M_TOP_OUT=12.0, M_STRIP_TOP=12.0, F_TOP=80.0)
 
@@ -56,11 +56,15 @@ def exit_world(c):
           Prism("F beam", beam2040(F_Y0), (xf + 10, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), -40, ftop, False, "beam")]
     # F wall: up past the top ring; M wall: ends at the exit (outer ply lower than the inner)
     fin, fout = wall_plies("F", fz(), -40.0, ftop)
+    if c.get("F_TOP_IN"):                                 # exit toward the plywood: F's wall ends just over the top ring
+        f3 = fz()[-1]
+        fin = fin.intersection(box(-99, -99, 99, f3 + c["F_TOP_IN"]))
+        fout = fout.intersection(box(-99, -99, 99, f3 + c["F_TOP_OUT"]))
     f = W.FACE["F"]
     pr += [Prism("F wall inner", fin, (0, 0, 0), (1, 0, 0), (0, 0, 1), (0, 1, 0), f - T, f, False, "wall"),
            Prism("F wall outer", fout, (0, 0, 0), (1, 0, 0), (0, 0, 1), (0, 1, 0), f - 2 * T, f - T, False, "wall"),
-           Prism("F strip", strip_poly(fz(), -35.0, ftop - 5), (0, 0, 0), (1, 0, 0), (0, 0, 1), (0, 1, 0), f, f + T, False,
-                 "part")]
+           Prism("F strip", strip_poly(fz(), -35.0, (fz()[-1] + c["F_TOP_IN"] - 0.5) if c.get("F_TOP_IN") else ftop - 5),
+                 (0, 0, 0), (1, 0, 0), (0, 0, 1), (0, 1, 0), f, f + T, False, "part")]
     min_, _ = wall_plies("M", mz(0.0), -20.0, m2 + c["M_TOP_IN"])
     _, mout = wall_plies("M", mz(0.0), -20.0, m2 + c["M_TOP_OUT"])
     f = W.FACE["M"]
@@ -389,7 +393,9 @@ class EndSim(W.Sim):
                     sup = [cur[k] for k in zpiv if (k, b["id"]) not in over and zpiv[k] < b["p"][2] - 0.5]
                     kind, r = self.rest_p(b["p"], s, sup)
                     if kind == "fall":
-                        b["gone"] = ("exit" if (self.mode == "exit" and r[1] > W.FACE["M"] + 2 * T) else "fell")
+                        out = r[1] > W.FACE["M"] + 2 * T or (c.get("F_TOP_IN") and r[1] < W.FACE["F"] - 2 * T
+                                                              and r[2] > F[-1] - 30)
+                        b["gone"] = "exit" if (self.mode == "exit" and out) else "fell"
                         b["p"] = r
                         continue
                     if kind == "blocked":
@@ -436,7 +442,8 @@ def parse(argv):
     return c
 
 
-def tag_of(c, keys=("S", "TILT_K", "TILT_SIGN", "WEDGE", "SPACER", "FIN_Y", "M_TOP_IN", "M_TOP_OUT", "M_STRIP_TOP")):
+def tag_of(c, keys=("S", "TILT_K", "TILT_SIGN", "WEDGE", "SPACER", "FIN_Y", "F_TOP_IN", "M_TOP_IN", "M_TOP_OUT",
+                    "M_STRIP_TOP")):
     return "_".join(f"{k}{c[k]:g}" if c[k] is not None else f"{k}N" for k in keys).replace("-", "m")
 
 
