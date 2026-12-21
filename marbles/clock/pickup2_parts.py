@@ -98,6 +98,8 @@ def parts(p=P2.P):
     a = math.radians(p.get("NOTCH", 10.0))
     vn = vy(d["nub_end"])                                     # the notch's deepest point (v along the floor)
     lip = Polygon([(-w, 0), (w, 0), (w, vn + w * math.tan(a)), (0, vn), (-w, vn + w * math.tan(a))])
+    out.append(Part("pk2_lip", lip, o - 2 * T * nf, udir, vdir, world=True,             # 2nd layer (END_LIP = 2T)
+                    color="#b98a4e"))
     out.append(Part("pk2_lip", lip, o - T * nf, udir, vdir, world=True,
                     color="#b98a4e"))                         # glued on the floor's top face
     # ---------------- rig: plate (x-z at y = plate_y0 .. plate_y1): u = x, v = z, origin y = plate_y0

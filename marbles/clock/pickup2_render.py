@@ -94,5 +94,5 @@ def render(amp=305.0, e=0.6, every=6):
 
 
 if __name__ == "__main__":
-    a = [float(v) for v in sys.argv[1:]]
-    print(render(*a))
+    a = sys.argv[1:]
+    print(render(float(a[0]) if a else 305.0, float(a[1]) if len(a) > 1 else 0.6, int(a[2]) if len(a) > 2 else 6))

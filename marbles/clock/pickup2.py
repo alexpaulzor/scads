@@ -39,9 +39,10 @@ P.update(
     NUB_Y=-76.0,              # the nub ball's centre (lift y)
     LIP=0.0,                  # the nub's SIDE lips: none (knock_sim: 3 / 2 / 1 / 0.5 mm lips launch, misroute or lose
                               # balls at some swing; 0 never did). The end lip (toward the rig) stays 3 high.
-    END_LIP=3.0,              # the nub's end lip (toward the rig): the finger passes over it too
+    END_LIP=2 * K.T,          # the nub's end lip: TWO ply layers (the finger passes over it too)
     NUB_V=2.0,                # instead, the nub's floor is a shallow V across x (deg) that keeps the resting ball centred
-    CHUTE_SLOPE=5.0,          # the chute falls toward the nub (deg); the queue's next ball takes ~0.25 s to follow
+    CHUTE_SLOPE=3.0,          # the chute falls toward the nub (deg). knock3d: at 5 deg the refilling ball arrived fast
+                              # enough to hop a 3 mm lip; 3 deg + the 2-layer lip stops it; refill ~0.32 s
     CHUTE_WALL=14.0,          # the chute's side walls over its floor, between the hopper's front face and the nub
     CHUTE_WALL_GAP=2.0,       # ...and under the hopper's gap, where the hopper's last balls must lean on the gap ball
     CLR=3.0,                  # running clearance rig <-> fixed (vertical, at the crossing)
@@ -53,8 +54,8 @@ P.update(
     CUP_SLOPE_X=6.0,          # ...and toward the valley line at x = +-LANE_X (deg)
     LANE_X=27.0,
     WIN_W=26.0,               # the plate's window = the entry ramp's top (26 wide)
-    FINGER_BELOW=4.0,         # the finger: from this under the nub ball's centre...
-    FINGER_ABOVE=6.0,         # ...to this over it
+    FINGER_BELOW=1.0,         # the finger: from this under the nub ball's centre (clear of the 2-layer lip)...
+    FINGER_ABOVE=9.0,         # ...to this over it (its face still spans the ball's equator)
     FINGER_TIP=4.0,           # its tip stops this short of the nub ball's centre (in -y): clear of the next ball
     PLATE_Z0=24.0,            # the pickup plate's bottom edge (rig z)
 )
