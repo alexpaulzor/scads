@@ -177,8 +177,9 @@ def build_rig(p, d):
         wz0 = fl(p["LANE_X"], d["plate_y0"]) - 0.5
         wz1 = wz0 + 2 * R + 4
         xa, xb = p["LANE_X"] - p["WIN_W"] / 2, p["LANE_X"] + p["WIN_W"] / 2
-        for (u0, u1, v0, v1) in ((0, xa, zb, zt), (xb, p["CUP_LEN"] + T, zb, zt), (xa, xb, wz1, zt), (xa, xb, zb, wz0 - T)):
-            rig.append(Box((sx * (u0 + u1) / 2, yc, (v0 + v1) / 2), ((u1 - u0) / 2, hy, (v1 - v0) / 2), name="plate"))
+        if not p.get("NO_PLATE"):
+            for (u0, u1, v0, v1) in ((0, xa, zb, zt), (xb, p["CUP_LEN"] + T, zb, zt), (xa, xb, wz1, zt), (xa, xb, zb, wz0 - T)):
+                rig.append(Box((sx * (u0 + u1) / 2, yc, (v0 + v1) / 2), ((u1 - u0) / 2, hy, (v1 - v0) / 2), name="plate"))
     return rig
 
 
@@ -226,7 +227,8 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9):
         pos.append(np.array([0.0, y, zf(y) + R]))
     pos = np.array(pos)
     vel = np.zeros_like(pos)
-    t0 = -math.asin(min(1.0, 40.0 / (PL - d["c"]) / th_a)) / w
+    x0 = 40.0 + (p["POCKET_A"] if p.get("FINGER") == "RINGS" else 0.0)   # start with everything short of the ball
+    t0 = -math.asin(min(1.0, x0 / (PL - d["c"]) / th_a)) / w
     t = t0
     hist = []
     first = None
@@ -314,8 +316,9 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9):
         if len(hist) == 0 or t - hist[-1][0] > 0.005:
             hist.append((t, pos.copy(), th, [math.degrees(rg["phi"]) for rg in rings]))
             prr = rot("y", -math.degrees(th)).T @ pos[0] + np.array([0, 0, PL])
-            if first is None and prr[1] > d["plate_y1"] + 1 and abs(prr[0]) < p["CUP_LEN"] and prr[2] < d["wall_top"] + R:
-                first = ("+x" if prr[0] > 0 else "-x") + " lane (out through its window)"
+            gate_y = d["ramp_y"] + 2 if p.get("NO_PLATE") else d["plate_y1"] + 1
+            if first is None and prr[1] > gate_y and abs(prr[0]) < p["CUP_LEN"] and prr[2] < d["wall_top"] + R:
+                first = ("+x" if prr[0] > 0 else "-x") + " lane (onto its ramp)"
     # outcome
     th = th_a * math.sin(w * t)
     Ry = rot("y", -math.degrees(th))
