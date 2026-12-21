@@ -70,6 +70,19 @@ def _write_and_render(path, lines, *a, **k):
 
 gcode.write = _write_and_render
 
+# nesting: quickplate's default 1 mm between parts leaves 0.9 mm slivers of stock along long parallel edges, which
+# drop out loose (and can flare). Every plate made from here keeps PLATE_GAP between neighbouring parts' cut edges.
+PLATE_GAP = 4.0
+try:
+    import quickplate as _qp
+    _qp_plate = _qp.plate
+
+    def _plate(files, stock, material, out_dir, stem, gap=PLATE_GAP, *a, **k):
+        return _qp_plate(files, stock, material, out_dir, stem, max(gap, PLATE_GAP), *a, **k)
+    _qp.plate = _plate
+except ImportError:
+    pass
+
 
 def cut_extent(lines):
     """(w, h) of the G1 moves in a job: gcode.cut_extent"""
