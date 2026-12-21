@@ -67,6 +67,44 @@ class Seg:
         return self.a + t * ab
 
 
+class Prism:
+    """a cut part as a solid: its outline (polygon with holes, in its own u, v) extruded `thick` along n = u x v from
+    origin o. closest() = the nearest point of the solid (the point itself if inside). Same frames as pickup2_parts.Part,
+    so the sim collides with exactly the outlines the cutter makes."""
+    def __init__(self, part, kind="wall"):
+        self.o, self.u, self.v, self.n, self.th = part.o, part.u, part.v, part.n, part.thick
+        g = part.geom
+        rings = [np.array(g.exterior.coords)] + [np.array(r.coords) for r in g.interiors]
+        self.a = np.vstack([r[:-1] for r in rings])
+        self.b = np.vstack([r[1:] for r in rings])
+        self.ab = self.b - self.a
+        self.ab2 = (self.ab ** 2).sum(1)
+        self.lo, self.hi = np.array(g.bounds[:2]), np.array(g.bounds[2:])
+        self.kind, self.name, self.rad = kind, part.name, 0.0
+
+    def closest(self, p):
+        q = p - self.o
+        uv = np.array([q @ self.u, q @ self.v])
+        w = q @ self.n
+        m = R + 1.0
+        if (uv < self.lo - m).any() or (uv > self.hi + m).any() or w < -m or w > self.th + m:
+            return p + np.array([1e3, 0, 0])                 # far: no contact
+        # inside the outline? (even-odd crossings)
+        ya, yb = self.a[:, 1], self.b[:, 1]
+        cr = (ya > uv[1]) != (yb > uv[1])
+        xi = self.a[cr, 0] + (uv[1] - ya[cr]) * self.ab[cr, 0] / (yb[cr] - ya[cr])
+        inside = (np.count_nonzero(xi > uv[0]) % 2) == 1
+        if inside:
+            c2 = uv
+        else:
+            t = np.clip(((uv - self.a) * self.ab).sum(1) / self.ab2, 0.0, 1.0)
+            pts = self.a + t[:, None] * self.ab
+            k = np.argmin(((pts - uv) ** 2).sum(1))
+            c2 = pts[k]
+        wc = min(max(w, 0.0), self.th)
+        return self.o + c2[0] * self.u + c2[1] * self.v + wc * self.n
+
+
 def plane_box(p0, p1, p2, thick=T, kind="floor", name=""):
     """a plate whose TOP face is the parallelogram p0, p1 (edge 1), p2 (edge 2 from p0)"""
     p0, p1, p2 = (np.array(v, float) for v in (p0, p1, p2))
@@ -102,8 +140,8 @@ def build(p, d):
                                    thick=20.0, name="2020 lip"))
             yN0 = p["NUB_Y"] - 12.0
             Lw = L - (yf - yN0)
-            fixed.append(Box((sx * (10 + T / 2), yN0 - Lw / 2, tf(yN0 - Lw / 2) + p["CHUTE_WALL"] / 2 - 6),
-                             (T / 2, Lw / 2, p["CHUTE_WALL"] / 2 + 6), name="keeper"))
+            fixed.append(Box((sx * (10 + T / 2), yN0 - Lw / 2, tf(yN0 - Lw / 2) + (p["CHUTE_WALL"] - 17) / 2),
+                             (T / 2, Lw / 2, (p["CHUTE_WALL"] + 17) / 2), name="keeper"))   # = pk2_keeper (17 under the top)
         fixed.append(Box((0, yf + T / 2, tf(yf) + (p["CAP_H"] - 20) / 2), (10.0, T / 2, (p["CAP_H"] + 20) / 2), name="cap"))
         return fixed, build_rig(p, d)
     # one flat floor, falling CHUTE_SLOPE toward +y, from its front edge (under the lip piece) back L
@@ -143,14 +181,31 @@ def build_rig(p, d):
         zt = d["c"] + p["T_H"]
         rig.append(Seg((-p["T_HALF"], yb, zt), (p["T_HALF"], yb, zt), rw, kind="T", name="T bar"))
         rig.append(Seg((0, yb, zt), (0, d["web_y0"], zt), rw, kind="T", name="T stem"))
-        if p.get("HOOD"):                                      # Alex's deflector: hood wires over the ball's path each
-            for sx in (-1, 1):                                # side, sloping down ahead: no pop, pressed down/sideways
-                for yh in p["HOOD_Y"]:                       # once it has cleared the 2020's edge
-                    z0, z1 = d["c"] + R + 1.0 + rw, d["c"] + p["HOOD_Z1"]
-                    rig.append(Seg((sx * 4.0, yh, z0), (sx * p["HOOD_X1"], yh, z1), rw, kind="T", name="hood"))
+        if p.get("HOOD"):                                      # the LID: two wires along x at HOOD_Y, 1 over the
+            zl0 = d["c"] + R + 1.0 + rw                       # waiting ball's top at x = 0, rising to HOOD_Z1 at
+            zl1 = d["c"] + p["HOOD_Z1"]                       # x = +-HOOD_X1; joined by a y-bar at x = 0 that runs
+            for yh in p["HOOD_Y"]:                            # to the stem's riser over the web
+                rig.append(Seg((-4.0, yh, zl0), (4.0, yh, zl0), rw, kind="T", name="lid"))
+                for sx in (-1, 1):
+                    rig.append(Seg((sx * 4.0, yh, zl0), (sx * p["HOOD_X1"], yh, zl1), rw, kind="T", name="lid"))
+            rig.append(Seg((0, min(p["HOOD_Y"]), zl0), (0, d["web_y0"], zl0), rw, kind="T", name="lid y-bar"))
+            rig.append(Seg((0, d["web_y0"], zt), (0, d["web_y0"], zl0), rw, kind="T", name="stem riser"))
+            if p.get("FUNNEL"):                               # on along the spine web's top, down its side and through
+                ye_ = d["y_exit"]                             # its 2.4 hole (Alex's last mile: tie-off)
+                xs_ = T / 2 + rw
+                rig.append(Seg((0, d["web_y0"], zl0), (0, ye_ - 4.0, zl0), rw, kind="T", name="stem on web"))
+                rig.append(Seg((0, ye_ - 4.0, zl0), (xs_, ye_ - 4.0, zl0), rw, kind="T", name="stem on web"))
+                rig.append(Seg((xs_, ye_ - 4.0, zl0), (xs_, ye_ - 4.0, zl0 - rw - 5.0), rw, kind="T", name="tie-off"))
+                rig.append(Seg((xs_, ye_ - 4.0, zl0 - rw - 5.0), (-xs_ - 1.0, ye_ - 4.0, zl0 - rw - 5.0), rw, kind="T",
+                               name="tie-off"))
         if p.get("T_TOOTH", 0.0) > 0:                         # a tooth down from the stem at the nub ball: pushes it at
             yn = d["nub_end"] - R                             # its equator (no squeeze against the slot lip)
             rig.append(Seg((0, yn, zt), (0, yn, d["c"] - p["T_TOOTH"]), rw, kind="T", name="T tooth"))
+        if p.get("FUNNEL"):                                   # the cut parts (catch, spine, tie, hangers): exactly
+            import pickup2_parts as PP                        # the outlines the cutter makes
+            for q in PP.rig_parts(p, d):
+                rig.append(Prism(q))
+            return rig
     else:
         rig.append(Box((0, (d["fin_tip"] + d["web_y0"]) / 2, (fz0 + fz1) / 2), (T / 2, (d["web_y0"] - d["fin_tip"]) / 2,
                        (fz1 - fz0) / 2), kind="finger", name="finger"))
@@ -160,15 +215,30 @@ def build_rig(p, d):
     rig.append(Box((0, d["web_y0"] / 2 + d["plate_y0"] / 2, (d["wall_top"] + fz1) / 2),
                    (T / 2, (d["plate_y0"] - d["web_y0"]) / 2, (fz1 - d["wall_top"]) / 2), name="web"))
     fl = d["floor"]
-    y0, y1 = d["cup_far"], d["plate_y0"]
+    y0, y1 = d["cup_far"], (d["y_exit"] if p.get("FUNNEL") else d["plate_y0"])
     for sx in (-1, 1):
         xs = [sx * T / 2, sx * p["LANE_X"], sx * p["CUP_LEN"]]
         for xa, xb in ((xs[0], xs[1]), (xs[1], xs[2])):
             rig.append(plane_box((xa, y0, fl(xa, y0)), (xb, y0, fl(xb, y0)), (xa, y1, fl(xa, y1)), name="cup floor"))
         xm = sx * (p["CUP_LEN"] + T / 2)
         zl = fl(xm, y0) - 3
-        rig.append(Box((xm, (y0 + y1) / 2, (zl + d["wall_top"]) / 2), (T / 2, (y1 - y0) / 2, (d["wall_top"] - zl) / 2),
-                       name="end wall"))
+        if p.get("FUNNEL"):
+            # no plate: each lane's walls funnel the catch into its ramp's 26 top. Outer: from the far corner (x CUP_LEN)
+            # to the ramp's outer edge at the exit; inner: straight at the ramp's inner edge, from FUNNEL_IN_Y0
+            ye = d["y_exit"]
+            for (xa_, ya_), (xb_, yb_), nm in (((p["CUP_LEN"] + T / 2, y0), (p["LANE_X"] + p["WIN_W"] / 2 + T / 2, ye), "funnel out"),
+                                                ((p["LANE_X"] - p["WIN_W"] / 2 - T / 2, p["FUNNEL_IN_Y0"]),
+                                                 (p["LANE_X"] - p["WIN_W"] / 2 - T / 2, ye), "funnel in")):
+                dx, dy = sx * (xb_ - xa_), yb_ - ya_
+                L_ = math.hypot(dx, dy)
+                uu = np.array([dx / L_, dy / L_, 0.0])
+                Rm = np.column_stack([uu, np.cross([0, 0, 1.0], uu), [0, 0, 1.0]])
+                zl_ = min(fl(xa_, ya_), fl(xb_, yb_)) - 3
+                rig.append(Box((sx * (xa_ + xb_) / 2, (ya_ + yb_) / 2, (zl_ + d["wall_top"]) / 2),
+                               (L_ / 2, T / 2, (d["wall_top"] - zl_) / 2), Rm, name=nm))
+        else:
+            rig.append(Box((xm, (y0 + y1) / 2, (zl + d["wall_top"]) / 2), (T / 2, (y1 - y0) / 2, (d["wall_top"] - zl) / 2),
+                           name="end wall"))
         rig.append(Box((sx * (p["CUP_LEN"] / 2), y0 - T / 2, (zl + d["wall_top"]) / 2),
                        (p["CUP_LEN"] / 2 + T, T / 2, (d["wall_top"] - zl) / 2), name="far wall"))
         # the pickup plate with this cup's window (x LANE_X -+ WIN_W/2, from the floor up 2R + 4)
@@ -318,7 +388,9 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9, dirn=1):
             prr = rot("y", -math.degrees(th)).T @ pos[0] + np.array([0, 0, PL])
             gate_y = d["ramp_y"] + 2 if p.get("NO_PLATE") else d["plate_y1"] + 1
             if first is None and prr[1] > gate_y and abs(prr[0]) < p["CUP_LEN"] and prr[2] < d["wall_top"] + R:
-                first = ("+x" if prr[0] > 0 else "-x") + " lane (onto its ramp)"
+                inwin = abs(abs(prr[0]) - p["LANE_X"]) <= p["WIN_W"] / 2 - R + 3.0   # centre over the ramp's 26 top
+                first = ("+x" if prr[0] > 0 else "-x") + (" lane (onto its ramp)" if inwin else " lane MISSED THE RAMP")
+                first += f" x {prr[0]:+.1f}"
     # outcome
     th = th_a * math.sin(w * t)
     Ry = rot("y", -math.degrees(th))

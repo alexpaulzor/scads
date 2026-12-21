@@ -105,6 +105,8 @@ def parts(p=P2.P):
                     color="#b98a4e"))                         # glued on the floor's top face
     if p["NUB"] == "2020":
         out = [q for q in out if not q.world] + fixed_2020(p, d)
+    if p.get("FUNNEL"):
+        return out + rig_parts(p, d), d
     # ---------------- rig: plate (x-z at y = plate_y0 .. plate_y1): u = x, v = z, origin y = plate_y0
     fl = d["floor"]
     x_out = p["CUP_LEN"] + T
@@ -165,6 +167,171 @@ def parts(p=P2.P):
     return out, d
 
 
+def wall_part(name, P0, P1, prof, color, extra=(), ylim=None):
+    """a vertical ply wall whose centre plane runs along plan line P0 -> P1 (x, y); u along it, v = z, n = u x v
+    (horizontal); prof: list of (s, z) outline points (s along u from P0); extra: polygons (s, z) unioned in"""
+    P0, P1 = np.array(P0, float), np.array(P1, float)
+    du = P1 - P0
+    L = float(np.hypot(*du))
+    u = np.array([du[0] / L, du[1] / L, 0.0])
+    v = np.array([0.0, 0.0, 1.0])
+    n = np.cross(u, v)
+    g = unary_union([Polygon(prof).buffer(0)] + list(extra))
+    if ylim is not None and abs(u[1]) > 1e-9:                 # square the body's ends to y planes (an angled wall's
+        sh = abs(n[1]) * T / 2 / abs(u[1])                    # corner would poke past them): only its tab passes
+        s_lo = (ylim[0] - P0[1]) / u[1] + sh                  # (assumes u_y > 0)
+        s_hi = (ylim[1] - P0[1]) / u[1] - sh
+        zb_, zt_ = g.bounds[1] - 1, g.bounds[3] + 1
+        keep = box(min(s_lo, 0.0) - 50, zb_, s_hi, zt_)
+        body = box(s_lo, zb_, s_hi, zt_)
+        g = unary_union([g.intersection(body)] + [e.intersection(keep) for e in extra])
+    return Part(name, g, np.array([P0[0], P0[1], 0.0]) - n * T / 2, u, v, color=color), L
+
+
+def footprint(A, B, step=0.25, layers=7, eps=0.05):
+    """the slot part A needs in part B: A's solid sampled, the samples inside B's slab (strictly), projected onto B's
+    outline plane, convex hull, + SL each side"""
+    from shapely import contains_xy
+    from shapely.geometry import MultiPoint
+    x0, y0, x1, y1 = A.geom.bounds
+    X, Y = np.meshgrid(np.arange(x0, x1 + step, step), np.arange(y0, y1 + step, step))
+    X, Y = X.ravel(), Y.ravel()
+    m = contains_xy(A.geom.buffer(0.01), X, Y)
+    X, Y = X[m], Y[m]
+    pts = []
+    for w in np.linspace(0.0, A.thick, layers):
+        P = A.o[None, :] + X[:, None] * A.u + Y[:, None] * A.v + w * A.n
+        q = P - B.o
+        wb = q @ B.n
+        k = (wb > eps) & (wb < B.thick - eps)
+        pts.append(np.column_stack([q[k] @ B.u, q[k] @ B.v]))
+    pts = np.vstack(pts)
+    if len(pts) < 3:
+        return Polygon()
+    # one slot per separate piece of A in B's slab (two tabs -> two slots, not their hull)
+    from scipy import ndimage
+    ij = np.floor((pts - pts.min(0)) / step).astype(int)
+    grid = np.zeros(ij.max(0) + 1, bool)
+    grid[ij[:, 0], ij[:, 1]] = True
+    lab, nlab = ndimage.label(ndimage.binary_dilation(grid, iterations=2))
+    k = lab[ij[:, 0], ij[:, 1]]
+    return unary_union([MultiPoint([tuple(r) for r in pts[k == j]]).convex_hull.buffer(SL, join_style=2)
+                        for j in range(1, nlab + 1) if np.count_nonzero(k == j) >= 3])
+
+
+def edge_tab(g, e0, e1, f, width, dep):
+    """a tab on polygon g's edge e0 -> e1 (uv) at fraction f, width along the edge, dep outward (+0.5 overlap in)"""
+    e0, e1 = np.array(e0, float), np.array(e1, float)
+    t = (e1 - e0) / np.linalg.norm(e1 - e0)
+    nn = np.array([-t[1], t[0]])
+    c = np.array(g.centroid.coords[0])
+    mid = e0 + f * (e1 - e0)
+    if (mid - c) @ nn < 0:
+        nn = -nn
+    a, b = mid - t * width / 2, mid + t * width / 2
+    return Polygon([tuple(a - nn * 0.5), tuple(b - nn * 0.5), tuple(b + nn * dep), tuple(a + nn * dep)])
+
+
+def rig_parts(p=P2.P, d=None):
+    """no plate. Per lane a funnel catch: two valley floors, an inner wall on the ramp's inner edge, an outer wall angled
+    from the far corner (x CUP_LEN) to the ramp's outer edge, a far wall across both lanes; the spine (x = 0) carries
+    the wire T + lid on its web; a tie across the inner walls at the exit; a hanger per side on F's M5s (standoffs)."""
+    d = d or P2.derived(p)
+    fl = d["floor"]
+    ye, yfar = d["y_exit"], d["cup_far"]
+    wt = d["wall_top"]
+    x_wi = p["LANE_X"] - p["WIN_W"] / 2 - T / 2                # inner walls' centre planes
+    x_o0, x_o1 = p["CUP_LEN"] + T / 2, p["LANE_X"] + p["WIN_W"] / 2 + T / 2   # outer wall centre: at the far wall / exit
+    alpha = math.atan2(x_o0 - x_o1, ye - yfar)                # the outer wall's angle off y
+    x_oc = lambda y: x_o1 + (ye - y) / (ye - yfar) * (x_o0 - x_o1)
+    x_of = lambda y: x_oc(y) - T / 2 / math.cos(alpha)        # its inner (lane-side) face
+    GAP = 0.4                                                 # floors stop this short of the walls' faces (glue gap):
+    dep_w = GAP + T * 1.06 + 1.0                              # only their tabs enter the walls
+    out = []
+    # ---------------- floors (planar quads on the valley planes, top face = d["floor"])
+    floors = []
+    for sx in (-1, 1):
+        x_in = x_wi + T / 2 + GAP
+        for nm, A, B, C, D in (
+                ("pk2_fin", (x_in, ye), (p["LANE_X"], ye), (p["LANE_X"], yfar + GAP), (x_in, yfar + GAP)),
+                ("pk2_fout", (p["LANE_X"], ye), (x_of(ye) - GAP, ye), (x_of(yfar + GAP) - GAP, yfar + GAP),
+                 (p["LANE_X"], yfar + GAP))):
+            P3 = [np.array([sx * x, y, fl(x, y)]) for x, y in (A, B, C, D)]
+            uu = (P3[1] - P3[0]) / np.linalg.norm(P3[1] - P3[0])
+            nrm = np.cross(P3[1] - P3[0], P3[3] - P3[0])
+            nrm /= np.linalg.norm(nrm)
+            if nrm[2] < 0:
+                nrm = -nrm
+            vv = np.cross(nrm, uu)
+            uv = [((q - P3[0]) @ uu, (q - P3[0]) @ vv) for q in P3]
+            g = Polygon(uv)
+            wall_edge = (uv[0], uv[3]) if nm == "pk2_fin" else (uv[1], uv[2])
+            far_edge = (uv[2], uv[3])
+            tabs = [edge_tab(g, *wall_edge, f, 8.0, dep_w) for f in (0.3, 0.75)]
+            tabs.append(edge_tab(g, *far_edge, 0.5, 8.0, GAP + T / math.cos(math.radians(p["CUP_SLOPE_Y"])) + 1.0))
+            g = unary_union([g] + tabs)
+            q = Part(nm, g, P3[0] - nrm * T, uu, vv, color="#a3c96f")
+            floors.append(q)
+    # ---------------- walls (inner straight, outer angled), the spine
+    walls = []
+    tabL = lambda a: T / math.cos(a) + 1.5
+    for sx in (-1, 1):
+        for nm, P0, P1, a in (("pk2_win", (sx * x_wi, yfar), (sx * x_wi, ye), 0.0),
+                              ("pk2_wout", (sx * x_o0, yfar), (sx * x_o1, ye), alpha)):
+            L = math.hypot(P1[0] - P0[0], P1[1] - P0[1])
+            ss = np.linspace(0, L, 30)
+            xy = lambda s_: (abs(P0[0] + (P1[0] - P0[0]) * s_ / L), P0[1] + (P1[1] - P0[1]) * s_ / L)
+            zb = [fl(*xy(s_)) - T * 1.06 - 4.0 for s_ in ss]
+            prof = [(s_, z) for s_, z in zip(ss, zb)] + [(L, wt), (0, wt)]
+            zm = (fl(*xy(0)) + wt) / 2
+            tab = box(-tabL(a), zm - 4, 2.0, zm + 4)
+            q, _ = wall_part(nm, P0, P1, prof, "#6f9f3a", [tab], ylim=(yfar, ye))
+            walls.append(q)
+    # spine: x = 0, from the far wall to the exit; its web (y web_y0 -> exit) carries the wire T + lid on its top edge
+    rw = p["GATE_WIRE"] / 2
+    zl0 = d["c"] + R + 1.0 + rw                               # the lid's y-bar (the T's riser joins it at web_y0)
+    web_top = zl0 - rw
+    zs0 = fl(p["LANE_X"], ye) - 8.0
+    L = ye - yfar
+    prof = [(0, zs0), (L, zs0), (L, web_top), (d["web_y0"] + rw + 0.3 - yfar, web_top),
+            (d["web_y0"] + rw + 0.3 - yfar, wt), (0, wt)]
+    zm = (zs0 + wt) / 2
+    spine, _ = wall_part("pk2_spine", (0, yfar), (0, ye), prof, "#4f7f2a", [box(-tabL(0), zm - 4, 0.5, zm + 4)])
+    # the wire's end: through a 2.4 hole 5 under the web's top, 4 from the exit end
+    spine.geom = spine.geom.difference(Point(L - 4.0, web_top - 5.0).buffer(1.2, 16))
+    # ---------------- tie (x-z at the exit: y ye - T .. ye) across the inner walls, the spine through it
+    xt = x_wi + T / 2
+    zb_t = fl(xt, ye) - T * 1.06 - 4.0 - 6.0
+    tie = Part("pk2_tie", box(-xt, zb_t, xt, wt + 8.0), (0, ye, 0), (1, 0, 0), (0, 0, 1), color="#4f7f2a")
+    # ---------------- hangers (x-z at the exit, outboard of the outer walls), M5s at F's
+    hangers = []
+    for sx in (-1, 1):
+        wo = [w_ for w_ in walls if w_.name == "pk2_wout" and np.sign(w_.o[0]) == sx][0]
+        probe = Part("probe", box(-100, 0, 100, 150), (0, ye, 0), (1, 0, 0), (0, 0, 1))
+        fp = footprint(wo, probe)
+        xs0 = (fp.bounds[0] if sx > 0 else -fp.bounds[2]) + 0.3   # inside the wall's slot: the notch opens to the
+        x1 = p["CUP_LEN"] + T + 6.0
+        z0, z1 = min(p["HANGER_Z"]) - 6.0, max(p["HANGER_Z"]) + 8.0
+        g = box(min(sx * xs0, sx * x1), z0, max(sx * xs0, sx * x1), z1)
+        g = g.difference(unary_union([Point(sx * p["HANGER_X"], z).buffer(M5, 24) for z in p["HANGER_Z"]]))
+        hangers.append(Part("pk2_hanger", g, (0, ye, 0), (1, 0, 0), (0, 0, 1), color="#8fbf5a"))
+    # ---------------- far wall (x-z at y cup_far - T .. cup_far) across both lanes
+    X = p["CUP_LEN"] + T + 4.0
+    zb_f = min(fl(x, yfar) for x in np.linspace(0, X, 40)) - T - 7.0
+    far = Part("pk2_far", box(-X, zb_f, X, wt), (0, yfar, 0), (1, 0, 0), (0, 0, 1), color="#6f9f3a")
+    # ---------------- slots: every part that passes through another
+    def cut(B, As):
+        B.geom = B.geom.difference(unary_union([footprint(A, B) for A in As]))
+    cut(far, walls + floors + [spine])
+    for w_ in walls:
+        cut(w_, [f_ for f_ in floors])
+    cut(tie, [w_ for w_ in walls if w_.name == "pk2_win"] + [spine])
+    for h in hangers:
+        cut(h, walls + floors)
+    out = floors + walls + [spine, tie] + hangers + [far]
+    return out
+
+
 def fixed_2020(p, d):
     """Alex's 2020 nub: the chute is a 2020 (stock, CHUTE_LEN) whose top slot carries the queue, sloped CHUTE_SLOPE,
     its front end face at the nub's stop; a ply cap screwed to its end bore (tap M5); ply keepers on its side slots
@@ -188,7 +355,7 @@ def fixed_2020(p, d):
     u_of_y = lambda y: (yf - y) / c
     u0, u1 = u_of_y(p["NUB_Y"] - 12.0), p["CHUTE_LEN"]
     u_gap = u_of_y(d["frame_y"])                              # where the hopper's gap begins (behind it: low)
-    keep = Polygon([(u0, -14.0), (u1, -14.0), (u1, p["CHUTE_WALL_GAP"]), (u_gap, p["CHUTE_WALL_GAP"]),
+    keep = Polygon([(u0, -17.0), (u1, -17.0), (u1, p["CHUTE_WALL_GAP"]), (u_gap, p["CHUTE_WALL_GAP"]),
                     (u_gap, p["CHUTE_WALL"]), (u0, p["CHUTE_WALL"])])
     holes = unary_union([Point(u, -10.0).buffer(M5, 24) for u in (u0 + 8, (u0 + u_gap) / 2, u1 - 8)])
     keep = keep.difference(holes)
@@ -234,6 +401,13 @@ if __name__ == "__main__":
     ps, d = parts()
     bad = [q.name for q in ps if q.geom.geom_type != "Polygon"]
     assert not bad, f"parts in more than one piece: {bad}"
+    for q in ps:                                              # thin bits (< 2 mm wide) would snap
+        if q.stock:
+            continue
+        thin = q.geom.difference(q.geom.buffer(-1.0, join_style=2).buffer(1.0, join_style=2))
+        a_ = sum(g_.area for g_ in getattr(thin, "geoms", [thin]) if g_.area > 0.3)
+        if a_ > 0.3:
+            print(f"  THIN: {q.name} has {a_:.1f} mm^2 narrower than 2 mm", list(thin.bounds) if not thin.is_empty else "")
     for q in ps:
         g = q.geom
         lo, hi = extent3d(q)

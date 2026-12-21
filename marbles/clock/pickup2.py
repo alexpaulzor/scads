@@ -56,6 +56,12 @@ P.update(
     CUP_LINING="rubber",      # rubber on the cup floors (e ~0.3): margin over bare ply (e ~0.5, also 10/10)
     CUP_LEN=65.0,             # the catch reaches x = +-this (the lid keeps the knocked ball within x 25..55)
     NO_PLATE=True,            # no pickup plate: the catch floors run onto the lane ramps
+    FUNNEL=True,              # each lane's catch: an outer wall angled from x CUP_LEN (far) to the ramp's outer edge, an
+                              # inner wall on the ramp's inner edge (knock3d: without them the ball left at x 41-45 at
+                              # 277/305, off the 26 ramp top). The sim then collides with the cut parts themselves.
+    EXIT_GAP=0.3,             # the catch floor's tip stops this short of the ramp's top end (same rig: no motion)
+    HANGER_X=54.0,            # the hangers' M5s (F's frame-side M5s, x +-this, z HANGER_Z): standoffs to F
+    HANGER_Z=(30.0, 80.0),
     E_WIRE=0.2,               # restitution of the sleeved (heat-shrink) T wire on the ball (knock3d)
     FINGER="T",               # Alex's horizontal 14ga wire T (crossbar between the nub ball and the next, stem along
                               # y); "ply": the C-plate's rubber-faced finger
@@ -94,7 +100,10 @@ def derived(p=P):
     d["ramp_z"], d["ramp_y"] = zr, yr
     d["plate_y1"] = yr - 1.5                                  # pickup plate's rear face (toward the column)
     d["plate_y0"] = d["plate_y1"] - T
-    d["y_exit"], d["z_exit"] = yr + 1.3, zr + 1.5             # cup floor's tip over the ramp's top end
+    if p.get("FUNNEL"):                                       # no plate: the catch floor's tip butts the ramp's top end
+        d["y_exit"], d["z_exit"] = yr - p["EXIT_GAP"], zr + 1.5
+    else:
+        d["y_exit"], d["z_exit"] = yr + 1.3, zr + 1.5         # cup floor's tip over the ramp's top end
     ty, tx = math.tan(math.radians(p["CUP_SLOPE_Y"])), math.tan(math.radians(p["CUP_SLOPE_X"]))
     d["floor"] = lambda x, y: d["z_exit"] + (d["y_exit"] - y) * ty + abs(abs(x) - p["LANE_X"]) * tx
     d["cup_far"] = p["NUB_Y"] - p["CUP_FAR_M"]                # cups' far wall (inner face)
