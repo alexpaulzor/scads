@@ -47,6 +47,10 @@ P.update(
     CHUTE_WALL_GAP=2.0,       # ...and under the hopper's gap, where the hopper's last balls must lean on the gap ball
     CLR=3.0,                  # running clearance rig <-> fixed (vertical, at the crossing)
     CUP_WALL=22.0,            # the cups' walls over their floor (at the nub's y, valley line)
+    NUB="2020",               # "2020": Alex's 2020 chute + ply end cap; "ply": the ply floor + V-notched lip
+    SLOT_W=6.2,               # 2020's top slot opening (the ball rides its lips)
+    CAP_H=6.0,                # the end cap over the 2020's top face (the finger passes over it)
+    CHUTE_LEN=100.0,          # the 2020 chute (stock length), its front end at the nub
     CUP_FAR_M=12.0,           # the cups' far wall this far behind the nub ball (toward the frame)
     CUP_LEN=110.0,            # each cup reaches x = +-CUP_LEN (knock_sim: 85 lost a ball at the max swing with bouncy cups)
     FINGER_PAD=True,          # felt / rubber on the finger's faces (knock_sim: an unpadded ply finger lost balls at the
@@ -75,11 +79,24 @@ def derived(p=P):
     d["wall_top"] = d["floor"](p["LANE_X"], p["NUB_Y"]) + p["CUP_WALL"]
     # ONE flat ply floor, chute and nub alike, falling CHUTE_SLOPE toward the rig (+y) all the way to its front edge
     # (the end lip's back): its lowest point there clears the cups' walls by CLR
-    d["nub_end"] = p["NUB_Y"] + R + 0.5                       # the end lip's inner face (the notch's deepest point)
-    d["floor_front"] = d["nub_end"] + T                       # the floor's front edge (under the lip piece)
+    d["nub_end"] = p["NUB_Y"] + R + 0.5                       # the end stop's inner face (the notch's deepest point)
     sl = math.tan(math.radians(p["CHUTE_SLOPE"]))
-    d["nub_floor"] = d["wall_top"] + p["CLR"] + T + (d["floor_front"] - p["NUB_Y"]) * sl   # floor top at the ball
+    if p["NUB"] == "2020":
+        # Alex's: the chute IS a 2020 (its top slot carries the queue), the nub its front end, a ply cap screwed to its
+        # end bore stops the ball. The ball rides the slot's lips (6.2 apart): its centre sits 9.01 over the top face,
+        # i.e. 0.52 under where a flat floor would put it. Its bottom face (20 under the top) clears the cups by CLR.
+        d["sink"] = R - math.sqrt(R * R - (p["SLOT_W"] / 2) ** 2)
+        d["floor_front"] = d["nub_end"]                       # the 2020's front end face (the cap is in front of it)
+        d["under_depth"] = 20.0                               # the fixed underside: 20 under the top face
+        top_front = d["wall_top"] + p["CLR"] + 20.0
+        d["nub_floor"] = top_front + (d["floor_front"] - p["NUB_Y"]) * sl - d["sink"]   # 'floor' the ball's bottom sees
+    else:
+        d["sink"] = 0.0
+        d["floor_front"] = d["nub_end"] + T                   # the floor's front edge (under the lip piece)
+        d["under_depth"] = T
+        d["nub_floor"] = d["wall_top"] + p["CLR"] + T + (d["floor_front"] - p["NUB_Y"]) * sl   # floor top at the ball
     d["c"] = d["nub_floor"] + R                               # the nub ball's centre
+    d["top_face"] = lambda y: d["chute_floor"](y) + d["sink"]  # the 2020's top face (= the ply floor's top)
     d["web_y0"] = d["nub_end"] + T + 2.0                      # the C-plate's web: clear of the lip
     d["fin_z0"], d["fin_z1"] = d["c"] - p["FINGER_BELOW"], d["c"] + p["FINGER_ABOVE"]
     d["fin_tip"] = p["NUB_Y"] - p["FINGER_TIP"]
@@ -114,7 +131,7 @@ def checks(p=P, d=None):
             xw, zw = to_world(x, d["wall_top"], th, p)
             if abs(xw) <= half:
                 for y in (d["cup_far"] - T, p["NUB_Y"], d["nub_end"], d["floor_front"]):
-                    fz = d["chute_floor"](y) - T - p["PEND_L"]      # fixed underside (world)
+                    fz = d["top_face"](y) - d["under_depth"] - p["PEND_L"]      # fixed underside (world)
                     worst = min(worst, fz - zw)
     out["cups under the nub/chute"] = worst
     # 2. the finger's bottom over the nub's walls / lip (the finger is at rig x = 0 +- T/2)
@@ -123,7 +140,8 @@ def checks(p=P, d=None):
         for x in (-T / 2, T / 2):
             xw, zw = to_world(x, d["fin_z0"], th, p)
             if abs(xw) <= half:
-                top = max(p["LIP"], p["END_LIP"], (d["chute_in"] + T) * math.tan(math.radians(p["NUB_V"])))
+                top = (p["CAP_H"] + d["sink"]) if p["NUB"] == "2020" else \
+                    max(p["LIP"], p["END_LIP"], (d["chute_in"] + T) * math.tan(math.radians(p["NUB_V"])))
                 worst = min(worst, zw - (d["nub_floor"] + top - p["PEND_L"]))
     out["finger over the nub's walls"] = worst
     # (by construction, from parameters: not checks) finger tip vs the next ball, C web vs the lip, finger band

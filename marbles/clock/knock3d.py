@@ -76,6 +76,23 @@ def build(p, d):
     ci = d["chute_in"]
     nf = d["nub_floor"] - PL
     fixed = []
+    if p.get("NUB") == "2020":
+        # the 2020: its top slot's two lips (x 3.1..10 each side) as 20-deep blocks under the sloped top face, the side
+        # keepers (behind NUB_Y - 12), and the ply cap on its front end face (CAP_H over the top face)
+        L = p["CHUTE_LEN"]
+        yf = d["floor_front"]
+        tf = lambda y: d["top_face"](y) - PL
+        sw = p["SLOT_W"] / 2
+        for sx in (-1, 1):
+            xa, xb = sx * sw, sx * 10.0
+            fixed.append(plane_box((min(xa, xb), yf, tf(yf)), (max(xa, xb), yf, tf(yf)), (min(xa, xb), yf - L, tf(yf - L)),
+                                   thick=20.0, name="2020 lip"))
+            yN0 = p["NUB_Y"] - 12.0
+            Lw = L - (yf - yN0)
+            fixed.append(Box((sx * (10 + T / 2), yN0 - Lw / 2, tf(yN0 - Lw / 2) + p["CHUTE_WALL"] / 2 - 6),
+                             (T / 2, Lw / 2, p["CHUTE_WALL"] / 2 + 6), name="keeper"))
+        fixed.append(Box((0, yf + T / 2, tf(yf) + (p["CAP_H"] - 20) / 2), (10.0, T / 2, (p["CAP_H"] + 20) / 2), name="cap"))
+        return fixed, build_rig(p, d)
     # one flat floor, falling CHUTE_SLOPE toward +y, from its front edge (under the lip piece) back L
     L = 90.0
     s = math.tan(math.radians(p["CHUTE_SLOPE"]))
@@ -97,6 +114,10 @@ def build(p, d):
         ctr = np.array([sx * (ci + T) / 2, d["nub_end"] - sx * 0 + T / 2 - (ci + T) / 2 * math.tan(math.radians(a)),
                         zf(d["nub_end"]) + p["END_LIP"] / 2])
         fixed.append(Box(ctr, (half_len, T / 2, p["END_LIP"] / 2), Rz, name="end lip"))
+    return fixed, build_rig(p, d)
+
+
+def build_rig(p, d):
     rig = []
     fz0, fz1 = d["fin_z0"], d["fin_z1"]
     rig.append(Box((0, (d["fin_tip"] + d["web_y0"]) / 2, (fz0 + fz1) / 2), (T / 2, (d["web_y0"] - d["fin_tip"]) / 2,
@@ -126,7 +147,7 @@ def build(p, d):
         xa, xb = p["LANE_X"] - p["WIN_W"] / 2, p["LANE_X"] + p["WIN_W"] / 2
         for (u0, u1, v0, v1) in ((0, xa, zb, zt), (xb, p["CUP_LEN"] + T, zb, zt), (xa, xb, wz1, zt), (xa, xb, zb, wz0 - T)):
             rig.append(Box((sx * (u0 + u1) / 2, yc, (v0 + v1) / 2), ((u1 - u0) / 2, hy, (v1 - v0) / 2), name="plate"))
-    return fixed, rig
+    return rig
 
 
 def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9):
@@ -227,10 +248,10 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9):
 
 
 if __name__ == "__main__":
-    p = dict(P2.P, LIP=0.0, NUB_V=0.0, NOTCH=10.0)
+    p = dict(P2.P)
     d = P2.derived(p)
     for e in (0.6, 0.8):
         for amp in (277, 305, 400, 500, 610):
             r = run(p, d, amp, e)
-            print(f"notch {p['NOTCH']:.0f}, finger e 0.3, cups e {e}, swing +-{amp}: knocked ball -> {r['where']:24s} "
+            print(f"nub {p['NUB']}, finger e 0.3, cups e {e}, swing +-{amp}: knocked ball -> {r['where']:24s} "
                   f"next ball on the nub: {r['next_on_nub']} (off by {np.round(r['next_pos'], 1)})", flush=True)
