@@ -32,8 +32,10 @@ def fate(p, d, hist, i):
     PL = p["PEND_L"]
     for t, pos, th, *_ in hist:
         pr = K3.rot("y", -math.degrees(th)).T @ pos[i] + np.array([0, 0, PL])
-        if pr[1] > d["ramp_y"] + 2 and abs(pr[0]) < p["CUP_LEN"] and pr[2] < d["wall_top"] + P2.R:
-            ok = abs(abs(pr[0]) - p["LANE_X"]) <= p["WIN_W"] / 2 - P2.R + 3.0
+        if pr[1] > d["ramp_y"] + 25.0 and abs(pr[0]) < p["CUP_LEN"] and pr[2] < d["wall_top"] + P2.R:
+            import lift_ends_parts as LP                     # same gate as knock3d: on the rails between the guards
+            zr_ = LP.ramp_line(LP.entry_geometry()[0], pr[1]) + P2.R
+            ok = abs(abs(pr[0]) - p["LANE_X"]) <= p["WIN_W"] / 2 - P2.R + 0.3 and abs(pr[2] - zr_) < 2.0
             return f"{'+x' if pr[0] > 0 else '-x'} lane {'(onto its ramp)' if ok else 'MISSED THE RAMP'} at {1000 * t:.0f} ms"
     return "not delivered (yet)"
 

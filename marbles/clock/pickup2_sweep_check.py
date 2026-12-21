@@ -35,6 +35,31 @@ def samples(q, de=1.0, df=2.0):
     return np.vstack(out)
 
 
+def sdist(fb, W):
+    """signed distance (negative = inside) from points W to a fixed body: oriented Box or cut-part Prism"""
+    if isinstance(fb, K3.Prism):
+        q = W - fb.o
+        uv = np.column_stack([q @ fb.u, q @ fb.v])
+        w = q @ fb.n
+        ya, yb = fb.a[:, 1], fb.b[:, 1]
+        cr = (ya[None, :] > uv[:, 1:2]) != (yb[None, :] > uv[:, 1:2])
+        with np.errstate(divide="ignore", invalid="ignore"):
+            xi = fb.a[None, :, 0] + (uv[:, 1:2] - ya[None, :]) * fb.ab[None, :, 0] / (yb - ya)[None, :]
+        inside = (np.count_nonzero(cr & (xi > uv[:, :1]), axis=1) % 2) == 1
+        t = np.clip(((uv[:, None, :] - fb.a[None]) * fb.ab[None]).sum(2) / fb.ab2[None], 0, 1)
+        pts = fb.a[None] + t[..., None] * fb.ab[None]
+        de = np.sqrt(((pts - uv[:, None, :]) ** 2).sum(2)).min(1)       # to the outline, in plane
+        dw_out = np.maximum(np.maximum(-w, w - fb.th), 0.0)
+        out_d = np.where(inside, dw_out, np.hypot(de, dw_out))
+        in_d = np.minimum(de, np.minimum(w, fb.th - w))
+        return np.where(inside & (w >= 0) & (w <= fb.th), -in_d, out_d)
+    q = (W - fb.c) @ fb.R
+    qc = np.clip(q, -fb.h, fb.h)
+    out_d = np.linalg.norm(q - qc, axis=1)
+    in_d = np.min(fb.h - np.abs(q), axis=1)
+    return np.where(out_d > 0, out_d, -in_d)
+
+
 def main():
     p = dict(P2.P)
     d = P2.derived(p)
@@ -57,11 +82,7 @@ def main():
             Ry = K3.rot("y", -math.degrees(th))
             W = (P - np.array([0, 0, PL])) @ Ry.T
             for fb in fixed:
-                q = (W - fb.c) @ fb.R                       # box-local; signed distance (negative = inside)
-                qc = np.clip(q, -fb.h, fb.h)
-                out_d = np.linalg.norm(q - qc, axis=1)
-                in_d = np.min(fb.h - np.abs(q), axis=1)
-                dist = np.where(out_d > 0, out_d, -in_d) - rad
+                dist = sdist(fb, W) - rad
                 k = int(np.argmin(dist))
                 if dist[k] < best[0]:
                     best = (float(dist[k]), (fb.name, math.degrees(th), W[k].round(1)))

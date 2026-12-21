@@ -63,6 +63,8 @@ P.update(
     FUNNEL=True,              # each lane's catch: an outer wall angled from x CUP_LEN (far) to the ramp's outer edge, an
                               # inner wall on the ramp's inner edge (knock3d: without them the ball left at x 41-45 at
                               # 277/305, off the 26 ramp top). The sim then collides with the cut parts themselves.
+    OUT_LIP_ANG=30.0,         # ...sloped DOWN toward the lane this much (an eave): flat, a ball landing on it from above
+                              # rolled out over the wall (knock3d cycle, 610, crossbar +1.5)
     OUT_LIP_W=8.0,            # return lip along each outer wall's top, reaching this far inward (in a T rebate, so no
                               # higher than the walls): knock3d parts-sim, catch e 0.7 at 500 went over the outer wall
                               # without it (bounced to z 87), delivered with it
@@ -72,8 +74,12 @@ P.update(
     E_WIRE=0.2,               # restitution of the sleeved (heat-shrink) T wire on the ball (knock3d)
     FINGER="T",               # Alex's horizontal 14ga wire T (crossbar between the nub ball and the next, stem along
                               # y); "ply": the C-plate's rubber-faced finger
-    T_H=6.0,                  # the T over the nub ball's centre: between two touching balls the gap there is 3.72
-                              # (2.05 wire: 0.83 each side); at 4.3 it would be zero
+    T_H=8.0,                  # the crossbar over the nub ball's centre. Red team: at 6, with the queue on its 3 deg slope
+                              # against the cut cap (square to the beam), the drawn bar overlapped the next ball. At 8
+                              # (bare wire) the bar's y window is 4.3 wide; derived() centres it (d["yb"]); 2.5 under
+                              # the next ball's top, so it still holds the queue
+    SLEEVE_R=1.3,             # the sleeved wire's radius (heat-shrink over 14ga): tooth + stem front only; crossbar BARE
+    E_BARE=0.6,               # restitution of bare wire (crossbar, lid) on the ball
     T_HALF=15.0,              # the crossbar's half length
     HOOD=True,                # the LID: wires 1-2.5 over the waiting ball's top each side (a sloped hood pressed the
                               # waiting ball before the tooth came; flat, it only stops the pop): knock3d, with the T +
@@ -93,7 +99,8 @@ P.update(
     CUP_SLOPE_Y=10.0,         # cup floors fall toward the plate (deg)
     CUP_SLOPE_X=6.0,          # ...and toward the valley line at x = +-LANE_X (deg)
     LANE_X=27.0,
-    WIN_W=26.0,               # the plate's window = the entry ramp's top (26 wide)
+    WIN_W=2 * R + 5.0,        # = the entry ramp's inner width between its guards (lift_ends_parts GUARD_DX: 24.05;
+                              # red team: it was 26, leaving a 1 mm end-grain step each side)               # the plate's window = the entry ramp's top (26 wide)
     FINGER_BELOW=1.0,         # the finger: from this under the nub ball's centre (clear of the 2-layer lip)...
     FINGER_ABOVE=9.0,         # ...to this over it (its face still spans the ball's equator)
     FINGER_TIP=4.0,           # its tip stops this short of the nub ball's centre (in -y): clear of the next ball
@@ -140,6 +147,21 @@ def derived(p=P):
     d["fin_tip"] = p["NUB_Y"] - p["FINGER_TIP"]
     d["chute_in"] = R + 1.0                                   # chute / nub inner half width
     d["chute_floor"] = lambda y: d["nub_floor"] + (p["NUB_Y"] - y) * sl   # floor top (rig z), any y
+    if p["NUB"] == "2020":
+        # the queue as it really lies: on the slot lips, against the cap's face (square to the sloped beam), each ball
+        # 2R further up the slope. (y, z) rig
+        sl_ = math.radians(p["CHUTE_SLOPE"])
+        up_, back_ = np.array([math.sin(sl_), math.cos(sl_)]), np.array([-math.cos(sl_), math.sin(sl_)])
+        hc = math.sqrt(R * R - (p["SLOT_W"] / 2) ** 2)
+        tf0 = d["chute_floor"](d["floor_front"]) + d["sink"]
+        d["q"] = [np.array([d["floor_front"], tf0]) + up_ * hc + back_ * R + back_ * 2 * R * k for k in range(4)]
+        zb_ = d["q"][0][1] + p["T_H"]
+        rw_ = p["GATE_WIRE"] / 2
+        ys_ = np.arange(d["q"][1][0], d["q"][0][0], 0.01)
+        ok_ = [y for y in ys_ if all(math.hypot(y - q_[0], zb_ - q_[1]) >= R + rw_ for q_ in d["q"][:2])]
+        d["yb_win"] = (min(ok_), max(ok_)) if ok_ else (float("nan"), float("nan"))
+        d["yb"] = sum(d["yb_win"]) / 2                       # the crossbar's centre: mid-window
+        d["zb"] = zb_
     # hopper (frame plane) at the chute's back end
     d["frame_y"] = -5.26 - p["FRAME_GAP"]
     d["hop_y"] = d["frame_y"] - 10.0
@@ -172,20 +194,25 @@ def checks(p=P, d=None):
                     fz = d["top_face"](y) - d["under_depth"] - p["PEND_L"]      # fixed underside (world)
                     worst = min(worst, fz - zw)
     out["cups under the nub/chute"] = worst
-    # 2. the finger's bottom over the nub's walls / lip (the finger is at rig x = 0 +- T/2)
-    worst = 1e9
-    for th in np.linspace(-th_max, th_max, 2001):
-        for x in (-T / 2, T / 2):
-            xw, zw = to_world(x, d["fin_z0"], th, p)
-            if abs(xw) <= half:
-                top = (p["CAP_H"] + d["sink"]) if p["NUB"] == "2020" else \
-                    max(p["LIP"], p["END_LIP"], (d["chute_in"] + T) * math.tan(math.radians(p["NUB_V"])))
-                worst = min(worst, zw - (d["nub_floor"] + top - p["PEND_L"]))
-    out["finger over the nub's walls"] = worst
-    # (by construction, from parameters: not checks) finger tip vs the next ball, C web vs the lip, finger band
-    out["(param) finger tip -> next ball's surface, y"] = (d["fin_tip"]) - (p["NUB_Y"] - 2 * R + R)
-    out["(param) C web -> nub lip, y"] = d["web_y0"] - (d["nub_end"] + T)
-    out["(param) finger band about the ball's centre"] = (d["fin_z0"] - d["c"], d["fin_z1"] - d["c"])
+    # 2. the escapement (FINGER "T"): the crossbar between the waiting ball and the next, as the queue really lies (on
+    # the slot lips, against the cut cap square to the sloped beam): its y window for bare wire, and the margin each
+    # way from where it is placed; and the bar under the next ball's top (it must hold the queue)
+    if p.get("FINGER") == "T" and "yb_win" in d:
+        out["crossbar y window (bare wire), rig y"] = tuple(round(float(v), 2) for v in d["yb_win"])
+        out["crossbar placement tolerance each way (mm)"] = (d["yb"] - d["yb_win"][0], d["yb_win"][1] - d["yb"])
+        out["crossbar under the next ball's top (mm)"] = d["q"][1][1] + R - (d["zb"] + p["GATE_WIRE"] / 2)
+        out["stem (sleeved) over the cap's top (mm)"] = (d["zb"] - p.get("SLEEVE_R", 1.025)) - (
+            d["chute_floor"](d["floor_front"]) + d["sink"] + p["CAP_H"])
+    else:
+        worst = 1e9
+        for th in np.linspace(-th_max, th_max, 2001):
+            for x in (-T / 2, T / 2):
+                xw, zw = to_world(x, d["fin_z0"], th, p)
+                if abs(xw) <= half:
+                    top = (p["CAP_H"] + d["sink"]) if p["NUB"] == "2020" else \
+                        max(p["LIP"], p["END_LIP"], (d["chute_in"] + T) * math.tan(math.radians(p["NUB_V"])))
+                    worst = min(worst, zw - (d["nub_floor"] + top - p["PEND_L"]))
+        out["finger over the nub's walls"] = worst
     # 3. the hopper's last ball must reach the gap ball over the chute's walls under the gap (red team blocker)
     zg = d["chute_floor"](d["hop_y"]) + R                     # gap ball centre (rig z), at the hopper's centre line
     zh = zg + p["HOP_STEP"]                                   # hopper balls' centres
@@ -210,7 +237,8 @@ def checks(p=P, d=None):
         x = T / 2 + R + u * 1000 * t
         land.append((u, x, x + R <= p["CUP_LEN"]))
     out["knocked ball inside the cup at"] = land
-    a = 9810 * math.sin(math.radians(p["CHUTE_SLOPE"])) * 5 / 7
+    rc = math.sqrt(R * R - (p["SLOT_W"] / 2) ** 2)            # rolling on the slot's two lips: radius to the contact line
+    a = 9810 * math.sin(math.radians(p["CHUTE_SLOPE"])) / (1 + 0.4 * (R / rc) ** 2)
     out["refill time (s)"] = math.sqrt(2 * 2 * R / a)
     out["half period (s)"] = p["PERIOD"] / 2
     return out, d

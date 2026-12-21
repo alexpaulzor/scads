@@ -140,9 +140,10 @@ def build(p, d):
                                    thick=20.0, name="2020 lip"))
             yN0 = p["NUB_Y"] - 12.0
             Lw = L - (yf - yN0)
-            fixed.append(Box((sx * (10 + T / 2), yN0 - Lw / 2, tf(yN0 - Lw / 2) + (p["CHUTE_WALL"] - 17) / 2),
-                             (T / 2, Lw / 2, (p["CHUTE_WALL"] + 17) / 2), name="keeper"))   # = pk2_keeper (17 under the top)
-        fixed.append(Box((0, yf + T / 2, tf(yf) + (p["CAP_H"] - 20) / 2), (10.0, T / 2, (p["CAP_H"] + 20) / 2), name="cap"))
+        import pickup2_parts as PP                            # cap + keepers: the cut parts themselves (red team:
+        for q in PP.fixed_2020(p, d):                         # the cap is square to the sloped beam, not vertical)
+            if not q.stock:
+                fixed.append(Prism(q))
         return fixed, build_rig(p, d)
     # one flat floor, falling CHUTE_SLOPE toward +y, from its front edge (under the lip piece) back L
     L = 90.0
@@ -177,33 +178,40 @@ def build_rig(p, d):
         # Alex's wire T (14ga), horizontal at T_H over the nub ball's centre: the crossbar along x between the nub ball
         # and the next one, the stem along y from the crossbar over the cap to the C-plate
         rw = p["GATE_WIRE"] / 2
-        yb = d["nub_end"] - R - R                              # between the nub ball and the next (their contact)
-        zt = d["c"] + p["T_H"]
-        rig.append(Seg((-p["T_HALF"], yb, zt), (p["T_HALF"], yb, zt), rw, kind="T", name="T bar"))
-        rig.append(Seg((0, yb, zt), (0, d["web_y0"], zt), rw, kind="T", name="T stem"))
-        if p.get("HOOD"):                                      # the LID: two wires along x at HOOD_Y, 1 over the
-            zl0 = d["c"] + R + 1.0 + rw                       # waiting ball's top at x = 0, rising to HOOD_Z1 at
-            zl1 = d["c"] + p["HOOD_Z1"]                       # x = +-HOOD_X1; joined by a y-bar at x = 0 that runs
-            for yh in p["HOOD_Y"]:                            # to the stem's riser over the web
-                rig.append(Seg((-4.0, yh, zl0), (4.0, yh, zl0), rw, kind="T", name="lid"))
-                for sx in (-1, 1):
-                    rig.append(Seg((sx * 4.0, yh, zl0), (sx * p["HOOD_X1"], yh, zl1), rw, kind="T", name="lid"))
-            rig.append(Seg((0, min(p["HOOD_Y"]), zl0), (0, d["web_y0"], zl0), rw, kind="T", name="lid y-bar"))
-            rig.append(Seg((0, d["web_y0"], zt), (0, d["web_y0"], zl0), rw, kind="T", name="stem riser"))
-            if p.get("FUNNEL"):                               # on along the spine web's top, down its side and through
-                ye_ = d["y_exit"]                             # its 2.4 hole (Alex's last mile: tie-off)
-                xs_ = T / 2 + rw
-                rig.append(Seg((0, d["web_y0"], zl0), (0, ye_ - 4.0, zl0), rw, kind="T", name="stem on web"))
-                rig.append(Seg((0, ye_ - 4.0, zl0), (xs_, ye_ - 4.0, zl0), rw, kind="T", name="stem on web"))
-                rig.append(Seg((xs_, ye_ - 4.0, zl0), (xs_, ye_ - 4.0, zl0 - rw - 5.0), rw, kind="T", name="tie-off"))
-                rig.append(Seg((xs_, ye_ - 4.0, zl0 - rw - 5.0), (-xs_ - 1.0, ye_ - 4.0, zl0 - rw - 5.0), rw, kind="T",
-                               name="tie-off"))
-        if p.get("T_TOOTH", 0.0) > 0:                         # a tooth down from the stem at the nub ball: pushes it at
-            yn = d["nub_end"] - R                             # its equator (no squeeze against the slot lip)
-            rig.append(Seg((0, yn, zt), (0, yn, d["c"] - p["T_TOOTH"]), rw, kind="T", name="T tooth"))
+        yb = d["yb"]                                           # mid-window between the real queue's balls
+        zt = d["zb"]
+        rs = p.get("SLEEVE_R", rw)
+        # WIRE 1 (music wire, ONE bent piece: the knock's load path, no solder in it): tooth tip up to the stem at the
+        # waiting ball, stem along +y to the web, riser up, along the web's top, tie-offs through two web holes.
+        # Sleeved where it meets balls (tooth, stem front).
+        # WIRE 2 (bare 14ga, soldered; light loads only): the lid's y-bar from the crossbar's drop to the riser's top,
+        # the two lid wires across it, the drop at yb and the crossbar (holds the queue: a few grams).
+        yn, zn = d["q"][0]
+        zl0 = d["c"] + R + 1.0 + rw
+        zl1 = d["c"] + p["HOOD_Z1"]
+        rig.append(Seg((0, yn, zn - p["T_TOOTH"]), (0, yn, zt), rs, kind="T", name="w1 tooth"))
+        rig.append(Seg((0, yn, zt), (0, d["web_y0"], zt), rs, kind="T", name="w1 stem"))
+        rig.append(Seg((0, d["web_y0"], zt), (0, d["web_y0"], zl0), rw, kind="T", name="w1 riser"))
+        rig.append(Seg((-p["T_HALF"], yb, zt), (p["T_HALF"], yb, zt), rw, kind="Tbare", name="w2 crossbar"))
+        rig.append(Seg((0, yb, zt), (0, yb, zl0), rw, kind="Tbare", name="w2 drop"))
+        rig.append(Seg((0, yb, zl0), (0, d["web_y0"], zl0), rw, kind="Tbare", name="w2 y-bar"))
+        for yh in p["HOOD_Y"]:
+            rig.append(Seg((-4.0, yh, zl0), (4.0, yh, zl0), rw, kind="Tbare", name="w2 lid"))
+            for sx in (-1, 1):
+                rig.append(Seg((sx * 4.0, yh, zl0), (sx * p["HOOD_X1"], yh, zl1), rw, kind="Tbare", name="w2 lid"))
+        if p.get("FUNNEL"):                                   # wire 1 on along the spine web's top; lashed through two
+            ye_ = d["y_exit"]                                 # 2.4 holes 5 under the top (d["web_holes"])
+            xs_ = T / 2 + rw
+            rig.append(Seg((0, d["web_y0"], zl0), (0, ye_ - 4.0, zl0), rw, kind="T", name="w1 on web"))
+            rig.append(Seg((0, ye_ - 4.0, zl0), (xs_, ye_ - 4.0, zl0), rw, kind="T", name="w1 on web"))
+            rig.append(Seg((xs_, ye_ - 4.0, zl0), (xs_, ye_ - 4.0, zl0 - rw - 5.0), rw, kind="T", name="w1 tie-off"))
+            rig.append(Seg((xs_, ye_ - 4.0, zl0 - rw - 5.0), (-xs_ - 1.0, ye_ - 4.0, zl0 - rw - 5.0), rw, kind="T",
+                           name="w1 tie-off"))
         if p.get("FUNNEL"):                                   # the cut parts (catch, spine, tie, hangers): exactly
             import pickup2_parts as PP                        # the outlines the cutter makes
             for q in PP.rig_parts(p, d):
+                rig.append(Prism(q))
+            for q in PP.ramp_parts(p, d):                     # the lift's ramp top ends (rails + guards)
                 rig.append(Prism(q))
             return rig
     else:
@@ -286,16 +294,23 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9, dirn=1):
         ln = math.log(max(ee, 1e-3))
         return 2 * (-ln / math.sqrt(math.pi ** 2 + ln ** 2)) * math.sqrt(K_C * M)
     c_w, c_f = damp(e), damp(e_finger)
-    c_t = damp(p.get("E_WIRE", 0.6))                          # bare steel wire on a steel ball
+    c_t = damp(p.get("E_WIRE", 0.6))                          # sleeved wire on a steel ball
+    c_tb = damp(p.get("E_BARE", 0.6))                         # bare steel wire on a steel ball
     s = math.tan(math.radians(p["CHUTE_SLOPE"]))
     nf = d["nub_floor"] - PL
     # balls: the nub ball pressed into the notch, the queue behind it up the chute
     zf = lambda y: d["chute_floor"](y) - PL
-    pos = [np.array([0.0, d["nub_end"] - R, zf(d["nub_end"] - R) + R])]
-    for k in range(1, n_queue + 1):
-        y = pos[-1][1] - 2 * R
-        pos.append(np.array([0.0, y, zf(y) + R]))
+    if "q" in d:                                              # the real queue (on the lips, against the cut cap)
+        pos = [np.array([0.0, q_[0], q_[1] - PL]) for q_ in d["q"][:n_queue + 1]]
+        while len(pos) < n_queue + 1:
+            pos.append(pos[-1] + (pos[-1] - pos[-2]))
+    else:
+        pos = [np.array([0.0, d["nub_end"] - R, zf(d["nub_end"] - R) + R])]
+        for k in range(1, n_queue + 1):
+            y = pos[-1][1] - 2 * R
+            pos.append(np.array([0.0, y, zf(y) + R]))
     pos = np.array(pos)
+    home0 = pos[0].copy()                                     # where the waiting ball rests (the refilled one returns here)
     vel = np.zeros_like(pos)
     x0 = 40.0 + (p["POCKET_A"] if p.get("FINGER") == "RINGS" else 0.0)   # start with everything short of the ball
     t0 = -math.asin(min(1.0, x0 / (PL - d["c"]) / th_a)) / w
@@ -335,7 +350,7 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9, dirn=1):
                     qw = Ry @ (q - np.array([0, 0, PL]))
                     vq = np.array([-om * qw[2], 0.0, om * qw[0]])   # d/dt of the rotation above
                     vn = (vel[i] - vq) @ n
-                    f = K_C * (R + b.rad - dist) - (c_f if b.kind == "finger" else c_t if b.kind == "T" else c_w) * vn
+                    f = K_C * (R + b.rad - dist) - (c_f if b.kind == "finger" else c_t if b.kind == "T" else c_tb if b.kind == "Tbare" else c_w) * vn
                     if f > 0:
                         F[i] += f * n
             for k, rg in enumerate(rings):                          # the hinged rings (rig coords + their own swing)
@@ -386,9 +401,16 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9, dirn=1):
         if len(hist) == 0 or t - hist[-1][0] > 0.005:
             hist.append((t, pos.copy(), th, [math.degrees(rg["phi"]) for rg in rings]))
             prr = rot("y", -math.degrees(th)).T @ pos[0] + np.array([0, 0, PL])
-            gate_y = d["ramp_y"] + 2 if p.get("NO_PLATE") else d["plate_y1"] + 1
+            gate_y = d["ramp_y"] + (25.0 if p.get("FUNNEL") else 2.0) if p.get("NO_PLATE") else d["plate_y1"] + 1
             if first is None and prr[1] > gate_y and abs(prr[0]) < p["CUP_LEN"] and prr[2] < d["wall_top"] + R:
-                inwin = abs(abs(prr[0]) - p["LANE_X"]) <= p["WIN_W"] / 2 - R + 3.0   # centre over the ramp's 26 top
+                # FUNNEL: 25 down the ramp, centre between the guards and riding the rails (ball centre within 2 of
+                # the ramp line + R); otherwise the old window test
+                if p.get("FUNNEL"):
+                    import lift_ends_parts as LP
+                    zr_ = LP.ramp_line(LP.entry_geometry()[0], prr[1]) + R
+                    inwin = abs(abs(prr[0]) - p["LANE_X"]) <= p["WIN_W"] / 2 - R + 0.3 and abs(prr[2] - zr_) < 2.0
+                else:
+                    inwin = abs(abs(prr[0]) - p["LANE_X"]) <= p["WIN_W"] / 2 - R + 3.0
                 first = ("+x" if prr[0] > 0 else "-x") + (" lane (onto its ramp)" if inwin else " lane MISSED THE RAMP")
                 first += f" x {prr[0]:+.1f}"
     # outcome
@@ -401,12 +423,12 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9, dirn=1):
         where = first
     elif delivered or in_cup:
         where = ("+x" if pr[0] > 0 else "-x") + (" lane (at the window)" if delivered else " cup")
-    elif np.linalg.norm(pos[0] - np.array([0, d["nub_end"] - R, zf(d["nub_end"] - R) + R])) < 5:
+    elif np.linalg.norm(pos[0] - home0) < 5:
         where = "stayed on the nub"
     else:
         where = "LOST"
     nxt = pos[1]
-    home = np.array([0, d["nub_end"] - R, zf(d["nub_end"] - R) + R])
+    home = home0
     nub_ok = abs(nxt[0]) < 2.0 and abs(nxt[1] - home[1]) < 2.0 and abs(nxt[2] - home[2]) < 1.0
     return dict(where=where, next_on_nub=nub_ok, next_pos=nxt - home, rig=pr,
                 hist=hist)

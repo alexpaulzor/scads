@@ -232,6 +232,27 @@ def edge_tab(g, e0, e1, f, width, dep):
     return Polygon([tuple(a - nn * 0.5), tuple(b - nn * 0.5), tuple(b + nn * dep), tuple(a + nn * dep)])
 
 
+def ramp_parts(p=P2.P, d=None, length=40.0):
+    """the lift's entry ramp top ends (NOT ours to cut: lift_ends_parts rail() / guard() plates), per lane, the first
+    `length` from their top end: for the sim (a ball is delivered only on the rails between the guards) and the sweep"""
+    import lift_ends_parts as LP
+    c = LP.entry_geometry()[0]
+    y0 = LP.Y_BASE - LP.RAMP_LEN
+    ys = np.linspace(y0, y0 + length, 9)
+    lift = math.sqrt(R * R - LP.RAIL_DX ** 2)
+    out = []
+    for sx in (-1, 1):
+        for nm, dx, top_off, h in (("ramp rail", LP.RAIL_DX, R - lift, LP.RAIL_H),
+                                   ("ramp guard", LP.GUARD_DX, 2 * R + 4, 2 * R + 14)):
+            for sd in (-1, 1):
+                x = sx * (p["LANE_X"] + sd * dx)
+                prof = [(y - y0, LP.ramp_line(c, y) + top_off) for y in ys] + \
+                       [(y - y0, LP.ramp_line(c, y) + top_off - h) for y in ys[::-1]]
+                q, _ = wall_part(nm, (x, y0), (x, y0 + length), prof, "teal")
+                out.append(q)
+    return out
+
+
 def rig_parts(p=P2.P, d=None):
     """no plate. Per lane a funnel catch: two valley floors, an inner wall on the ramp's inner edge, an outer wall angled
     from the far corner (x CUP_LEN) to the ramp's outer edge, a far wall across both lanes; the spine (x = 0) carries
@@ -296,8 +317,41 @@ def rig_parts(p=P2.P, d=None):
             yy = np.array([yfar + 0.0, ye])
             inner = [(sx * (x_of(y) - p["OUT_LIP_W"]), y) for y in yy]
             outer = [(sx * (x_oc(y) + T / 2 / math.cos(alpha) - 0.3), y) for y in yy[::-1]]
-            g = Polygon(inner + outer).buffer(0)
-            lips.append(Part("pk2_olip", g, (0, 0, wt - T), (1, 0, 0), (0, 1, 0), color="#8fbf5a"))
+            ang = math.radians(p.get("OUT_LIP_ANG", 0.0))
+            if ang == 0.0:
+                g = Polygon(inner + outer).buffer(0)
+                lips.append(Part("pk2_olip", g, (0, 0, wt - T), (1, 0, 0), (0, 1, 0), color="#8fbf5a"))
+            else:
+                # an EAVE: a strip along the wall, its outer edge in the wall's top, sloping DOWN toward the lane at
+                # OUT_LIP_ANG (a ball landing on it rolls back in; one rising under it is turned down). Plane: u
+                # along the wall (y), v inward-down; top face through the wall's outer face at the wall top
+                xw0, xw1 = x_oc(yfar) + T / 2 / math.cos(alpha) - 0.3, x_oc(ye) + T / 2 / math.cos(alpha) - 0.3
+                A = np.array([sx * xw0, yfar, wt])
+                B = np.array([sx * xw1, ye, wt])
+                uu = (B - A) / np.linalg.norm(B - A)
+                inward = np.cross([0, 0, 1.0], uu) * (-sx if np.cross([0, 0, 1.0], uu)[0] * sx > 0 else sx)
+                inward = inward / np.linalg.norm(inward)
+                if inward[0] * sx > 0:
+                    inward = -inward
+                vv = inward * math.cos(ang) - np.array([0, 0, 1.0]) * math.sin(ang)
+                W_ = (p["OUT_LIP_W"] + T / math.cos(alpha)) / math.cos(ang)
+                Lw = np.linalg.norm(B - A)
+                g = box(-5, 0, Lw + 5, W_)
+                # square its ends to y = yfar .. ye (both faces): half-planes in (u, v)
+                ay, uy, vy = A[1], uu[1], vv[1]
+                nrm = np.cross(uu, vv)
+                big = 500.0
+                for w_ in (0.0, -T if nrm[2] > 0 else T):
+                    y_of = lambda u_, v_: ay + u_ * uy + v_ * vy + w_ * nrm[1]
+                    # keep y_of >= yfar and <= ye: u bounds as functions of v (uy > 0 here)
+                    g = g.intersection(Polygon([((yfar - ay - w_ * nrm[1] - v_ * vy) / uy, v_) for v_ in (-big, big)] +
+                                               [((ye - T - 1.0 - ay - w_ * nrm[1] - v_ * vy) / uy, v_)
+                                                for v_ in (big, -big)]))   # (stops short of the hanger)
+                o = A if nrm[2] < 0 else A - nrm * T          # the solid lies under its top face
+                if nrm[2] < 0:
+                    lips.append(Part("pk2_olip", g, A, uu, vv, color="#8fbf5a"))
+                else:
+                    lips.append(Part("pk2_olip", g, A - nrm * T, uu, vv, color="#8fbf5a"))
     # spine: x = 0, from the far wall to the exit; its web (y web_y0 -> exit) carries the wire T + lid on its top edge
     rw = p["GATE_WIRE"] / 2
     zl0 = d["c"] + R + 1.0 + rw                               # the lid's y-bar (the T's riser joins it at web_y0)
@@ -309,7 +363,9 @@ def rig_parts(p=P2.P, d=None):
     zm = (zs0 + wt) / 2
     spine, _ = wall_part("pk2_spine", (0, yfar), (0, ye), prof, "#4f7f2a", [box(-tabL(0), zm - 4, 0.5, zm + 4)])
     # the wire's end: through a 2.4 hole 5 under the web's top, 4 from the exit end
-    spine.geom = spine.geom.difference(Point(L - 4.0, web_top - 5.0).buffer(1.2, 16))
+    # two lashing holes (2.4) 5 under the web's top: by the riser and 4 from the exit end (wire 1 can't turn)
+    spine.geom = spine.geom.difference(unary_union([Point(s_, web_top - 5.0).buffer(1.2, 16) for s_ in
+                                                    (L - 4.0, d["web_y0"] + rw + 0.3 - yfar + 4.0)]))
     # ---------------- tie (x-z at the exit: y ye - T .. ye) across the inner walls, the spine through it
     xt = x_wi + T / 2
     zb_t = fl(xt, ye) - T * 1.06 - 4.0 - 6.0
@@ -327,12 +383,16 @@ def rig_parts(p=P2.P, d=None):
         g = g.difference(unary_union([Point(sx * p["HANGER_X"], z).buffer(M5, 24) for z in p["HANGER_Z"]]))
         hangers.append(Part("pk2_hanger", g, (0, ye, 0), (1, 0, 0), (0, 0, 1), color="#8fbf5a"))
     # ---------------- far wall (x-z at y cup_far - T .. cup_far) across both lanes
-    X = p["CUP_LEN"] + T + 4.0
+    X = p["CUP_LEN"] + T + 6.0                               # (red team: +4 left a 3 mm web by the lip slots)
     zb_f = min(fl(x, yfar) for x in np.linspace(0, X, 40)) - T - 7.0
     far = Part("pk2_far", box(-X, zb_f, X, wt), (0, yfar, 0), (1, 0, 0), (0, 0, 1), color="#6f9f3a")
     # ---------------- slots: every part that passes through another
     def cut(B, As):
-        B.geom = B.geom.difference(unary_union([footprint(A, B) for A in As]))
+        g = B.geom.difference(unary_union([footprint(A, B) for A in As]))
+        if g.geom_type == "MultiPolygon":                     # crumbs a slot leaves (< 2 mm^2) fall out: drop them
+            big = [h for h in g.geoms if h.area >= 2.0]
+            g = big[0] if len(big) == 1 else g
+        B.geom = g
     cut(far, walls + floors + [spine])
     for w_ in walls:
         cut(w_, [f_ for f_ in floors] + lips)

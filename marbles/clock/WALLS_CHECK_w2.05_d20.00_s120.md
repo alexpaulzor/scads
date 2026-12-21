@@ -9,117 +9,86 @@ A clearance is the gap between surfaces; contacts that carry load (a ball in its
 | frame | s | M | worst clearance | between | largest fold | jams |
 |---|---|---|---|---|---|---|
 | 0 | -60.0 | up | -0.02 | ball 0 - ring F0 | 10.5 | - |
-| 1 | -57.5 | up | -0.02 | ball 0 - ring F0 | 3.0 | - |
-| 2 | -55.0 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
-| 3 | -52.5 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
-| 4 | -50.0 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
-| 5 | -47.5 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
-| 6 | -45.0 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
-| 7 | -42.5 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
-| 8 | -40.0 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
-| 9 | -37.5 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
-| 10 | -35.0 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
-| 11 | -32.5 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
-| 12 | -30.0 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
-| 13 | -27.5 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
-| 14 | -25.0 | up | -0.02 | ball 2 - ring F2 | 8.0 | - |
-| 15 | -22.5 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 16 | -20.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 17 | -17.5 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 18 | -15.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 19 | -12.5 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 20 | -10.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 21 | -7.5 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 22 | -5.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 23 | -2.5 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 24 | +0.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 25 | +2.5 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 26 | +5.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 27 | +7.5 | up | -0.02 | ball 0 - ring M0 | 3.0 | - |
-| 28 | +10.0 | up | -0.02 | ball 0 - ring M0 | 10.5 | - |
-| 29 | +12.5 | up | -0.02 | ball 0 - ring M0 | 18.5 | - |
-| 30 | +15.0 | up | -0.02 | ball 0 - ring M0 | 26.5 | - |
-| 31 | +17.5 | up | -0.02 | ball 0 - ring M0 | 35.0 | - |
-| 32 | +20.0 | up | -0.02 | ball 0 - ring M0 | 43.5 | - |
-| 33 | +22.5 | up | -0.02 | ball 0 - ring M0 | 51.5 | - |
-| 34 | +25.0 | up | -0.02 | ball 0 - ring M0 | 58.5 | - |
-| 35 | +27.5 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 36 | +30.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 37 | +32.5 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 38 | +35.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 39 | +37.5 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 40 | +40.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 41 | +42.5 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 42 | +45.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 43 | +47.5 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 44 | +50.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 45 | +52.5 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 46 | +55.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
-| 47 | +57.5 | up | -0.02 | ball 0 - ring M0 | 3.0 | - |
-| 48 | +60.0 | up | -0.02 | ball 0 - ring M0 | 10.5 | - |
-| 49 | +57.5 | down | -0.02 | ball 4 - ring F0 | 3.0 | - |
-| 50 | +55.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 51 | +52.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 52 | +50.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 53 | +47.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 54 | +45.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 55 | +42.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 56 | +40.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 57 | +37.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 58 | +35.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 59 | +32.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 60 | +30.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 61 | +27.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 62 | +25.0 | down | -0.02 | ball 1 - ring M1 | 8.0 | - |
-| 63 | +22.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 64 | +20.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 65 | +17.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 66 | +15.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 67 | +12.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 68 | +10.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 69 | +7.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 70 | +5.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 71 | +2.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 72 | +0.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 73 | -2.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 74 | -5.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 75 | -7.5 | down | -0.02 | ball 4 - ring F0 | 3.0 | - |
-| 76 | -10.0 | down | -0.02 | ball 4 - ring F0 | 10.5 | - |
-| 77 | -12.5 | down | -0.02 | ball 4 - ring F0 | 18.5 | - |
-| 78 | -15.0 | down | -0.02 | ball 4 - ring F0 | 26.5 | - |
-| 79 | -17.5 | down | -0.02 | ball 4 - ring F0 | 35.0 | - |
-| 80 | -20.0 | down | -0.02 | ball 4 - ring F0 | 43.5 | - |
-| 81 | -22.5 | down | -0.02 | ball 4 - ring F0 | 51.5 | - |
-| 82 | -25.0 | down | -0.02 | ball 4 - ring F0 | 58.5 | - |
-| 83 | -27.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 84 | -30.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 85 | -32.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 86 | -35.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 87 | -37.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 88 | -40.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 89 | -42.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 90 | -45.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 91 | -47.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 92 | -50.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 93 | -52.5 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 94 | -55.0 | down | -0.02 | ball 4 - ring F0 | 0.0 | - |
-| 95 | -57.5 | down | -0.02 | ball 4 - ring F0 | 3.0 | - |
-| 96 | -60.0 | down | -0.02 | ball 4 - ring F0 | 10.5 | - |
+| 1 | -55.0 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
+| 2 | -50.0 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
+| 3 | -45.0 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
+| 4 | -40.0 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
+| 5 | -35.0 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
+| 6 | -30.0 | up | -0.02 | ball 0 - ring F0 | 0.0 | - |
+| 7 | -25.0 | up | -0.02 | ball 2 - ring F2 | 8.0 | - |
+| 8 | -20.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 9 | -15.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 10 | -10.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 11 | -5.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 12 | +0.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 13 | +5.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 14 | +10.0 | up | -0.02 | ball 0 - ring M0 | 10.5 | - |
+| 15 | +15.0 | up | -0.02 | ball 0 - ring M0 | 26.5 | - |
+| 16 | +20.0 | up | -0.02 | ball 0 - ring M0 | 43.5 | - |
+| 17 | +25.0 | up | -0.02 | ball 0 - ring M0 | 58.5 | - |
+| 18 | +30.0 | up | -0.02 | ball 1 - ring F2 | 58.5 | - |
+| 19 | +35.0 | up | -0.02 | ball 0 - ring F1 | 58.5 | - |
+| 20 | +40.0 | up | -0.39 | ring M0 - ring F1 | 58.0 | - |
+| 21 | +45.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 22 | +50.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 23 | +55.0 | up | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 24 | +60.0 | up | -0.02 | ball 0 - ring M0 | 10.5 | - |
+| 25 | +55.0 | down | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 26 | +50.0 | down | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 27 | +45.0 | down | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 28 | +40.0 | down | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 29 | +35.0 | down | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 30 | +30.0 | down | -0.02 | ball 0 - ring M0 | 0.0 | - |
+| 31 | +25.0 | down | -0.02 | ball 1 - ring M1 | 8.0 | - |
+| 32 | +20.0 | down | -0.02 | ball 1 - ring F2 | 0.0 | - |
+| 33 | +15.0 | down | -0.02 | ball 1 - ring F2 | 0.0 | - |
+| 34 | +10.0 | down | -0.02 | ball 1 - ring F2 | 0.0 | - |
+| 35 | +5.0 | down | -0.02 | ball 1 - ring F2 | 0.0 | - |
+| 36 | +0.0 | down | -0.02 | ball 1 - ring F2 | 0.0 | - |
+| 37 | -5.0 | down | -0.02 | ball 1 - ring F2 | 0.0 | - |
+| 38 | -10.0 | down | -0.02 | ball 1 - ring F2 | 10.5 | - |
+| 39 | -15.0 | down | -0.02 | ball 1 - ring F2 | 26.5 | - |
+| 40 | -20.0 | down | -0.02 | ball 1 - ring F2 | 43.5 | - |
+| 41 | -25.0 | down | -0.02 | ball 1 - ring F2 | 58.5 | - |
+| 42 | -30.0 | down | -3.43 | ball 2 - ring M3 | 58.5 | - |
+| 43 | -35.0 | down | -0.02 | ball 4 - ring M0 | 58.5 | - |
+| 44 | -40.0 | down | -0.02 | ball 2 - ring F3 | 0.0 | - |
+| 45 | -45.0 | down | -0.02 | ball 2 - ring F3 | 0.0 | - |
+| 46 | -50.0 | down | -0.02 | ball 2 - ring F3 | 0.0 | - |
+| 47 | -55.0 | down | -0.02 | ball 2 - ring F3 | 0.0 | - |
+| 48 | -60.0 | down | -0.02 | ball 2 - ring F3 | 10.5 | - |
 
 Smallest clearance over the whole cycle, by kind (contact = under 0.05, a part carrying load or resting on a stop; gap = nothing touching, the near misses):
 
 | kind | clearance | between | frame |
 |---|---|---|---|
-| ball-ball (gap) | +30.95 | ball 0 - ball 1 | 0 |
-| ball-part (contact) | -0.00 | ball 3 - F strip | 0 |
-| ball-ring (contact) | -0.02 | ball 0 - ring F0 | 0 |
-| ball-ring (gap) | +0.05 | ball 0 - ring F1 | 28 |
+| ball-ball (gap) | +22.75 | ball 2 - ball 3 | 18 |
+| ball-part (contact) | -0.02 | ball 0 - M strip | 18 |
+| ball-ring (contact) | -3.43 | ball 2 - ring M3 | 42 |
+| ball-ring (gap) | +0.05 | ball 0 - ring F1 | 14 |
 | ring-part (contact) | +0.05 | ring M2 - M wall outer | 0 |
 | ring-part (gap) | +0.05 | ring F0 - F wall inner | 0 |
-| ring-ring (gap) | +0.07 | ring M3 - ring F3 | 14 |
+| ring-ring (contact) | -0.39 | ring M0 - ring F1 | 20 |
+| ring-ring (gap) | +0.07 | ring M3 - ring F3 | 7 |
 
 Hand-over drops (a ball rolling off a tilting ring into the other cup):
 
-- none
+- frame 18 to 19: ball 1 drops 1.2, moves +0.0 across and +1.1 front-back
+- frame 30 to 31: ball 0 drops 2.1, moves -0.2 across and +0.0 front-back
+- frame 30 to 31: ball 1 drops 2.1, moves +0.2 across and +0.0 front-back
+- frame 30 to 31: ball 2 drops 2.1, moves -0.2 across and +0.0 front-back
+- frame 31 to 32: ball 0 drops 2.9, moves +0.0 across and -3.1 front-back
+- frame 31 to 32: ball 1 drops 2.9, moves -0.0 across and -3.1 front-back
+- frame 31 to 32: ball 2 drops 2.9, moves +0.0 across and -3.1 front-back
+- frame 43 to 44: ball 0 drops 4.0, moves +7.4 across and +1.2 front-back
+- frame 43 to 44: ball 1 drops 3.6, moves -7.7 across and +1.4 front-back
+- frame 43 to 44: ball 4 drops 3.5, moves -7.6 across and +1.3 front-back
 
-Overlaps below -0.05 mm: 0
+Overlaps below -0.05 mm: 7
+- frame 20: ring M0 - ring F1 -0.39
+- frame 20: ring M1 - ring F2 -0.39
+- frame 20: ring M2 - ring F3 -0.39
+- frame 42: ball 2 - ring M3 -3.43
+- frame 42: ball 0 - ring M1 -3.43
+- frame 42: ball 1 - ring M2 -3.43
+- frame 42: ball 4 - ring M0 -3.27
