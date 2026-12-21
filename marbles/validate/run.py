@@ -44,18 +44,29 @@ def check(mod, kwargs=None, dynamic=True, gif=True, out_root=HERE / "reports", r
     res, extra = None, ""
     if dynamic and hasattr(mod, "dynamic") and not kwargs:
         import dyn
+        ad = a
         spec = mod.dynamic(a)
-        res = dyn.run(a, spec["seconds"], make_control=spec.get("make_control"), init=spec.get("init"))
+        if spec.get("build"):                   # the dynamic run may need extras (spare balls to feed)
+            ad = spec["build"]()
+            spec = mod.dynamic(ad)
+        res = dyn.run(ad, spec["seconds"], make_control=spec.get("make_control"), init=spec.get("init"),
+                      actuators=spec.get("actuators", ()), timestep=spec.get("timestep", 2e-4))
+        if spec.get("ignore_fell"):            # balls parked off the lift on purpose (spares, delivered)
+            for b in res["balls"].values():
+                b["fell"] = False
         if spec.get("analyse"):
-            extra, _ = spec["analyse"](res, a)
+            extra, dnotes = spec["analyse"](res, ad)
+            res["notes"] = dnotes
         if gif:
-            report.motion_gif(a, res, out / "motion.gif", t_from=spec.get("gif_from", 0.0))
+            report.motion_gif(ad, res, out / "motion.gif", t_from=spec.get("gif_from", 0.0),
+                              only=spec.get("gif_only"), bounds=spec.get("gif_bounds"), views_=spec.get("gif_views", report.GIF_VIEWS))
             if not kwargs:   # a small copy that is committed with the other views (reports/**/motion.gif is gitignored)
                 import subprocess
                 subprocess.run(["convert", str(out / "motion.gif"), "-layers", "Optimize", "-colors", "64",
                                 str(HERE.parent / "views" / f"validate_{a.name}.gif")], check=True)
     status, rep = report.write(a, out, clashes, res, notes=getattr(mod, "NOTES", []), extra_md=extra)
-    if register and not kwargs:
+    import os
+    if register and not kwargs and not any(k.endswith("_SIM") for k in os.environ):   # sensitivity runs don't register
         report.register(rep, out, REGISTRY)
     if not quiet:
         print(f"{a.name}: {status}  ({time.time() - t:.0f} s)  -> {out / 'report.md'}")

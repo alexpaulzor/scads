@@ -68,6 +68,7 @@ class Part:
     poly: Polygon | None = None   # cut parts: the outline in local x, y (z = 0..thickness)
     thick: float = 0.0
     slots: list = field(default_factory=list)   # 2020: (point, direction, face normal) local, slot centre lines
+    bores: list = field(default_factory=list)   # 2020 centre bores: (x, y) local, along local z
     prims: list = field(default_factory=list)   # MuJoCo primitives instead of mesh pieces: (type, size, local pose)
 
     def world(self):
@@ -99,6 +100,34 @@ def beam2020(name, length, pose, color="silver"):
     m = trimesh.creation.box((20, 20, length), T(0, 0, length / 2))
     slots = [((10 * nx, 10 * ny, 0), (0, 0, 1), (nx, ny, 0)) for nx, ny in ((1, 0), (-1, 0), (0, 1), (0, -1))]
     return Part(name, "bought", m, pose, ALU_2020, color, slots=slots, prims=[("box", (10, 10, length / 2), T(0, 0, length / 2))])
+
+
+def beam_profile(name, section, length, pose, slots=(), bores=(), color="silver", kg_per_m=0.5 * 2):
+    """an extrusion from its real cross-section (shapely, local x, y, slots cut), along local z 0..length.
+    MuJoCo gets the section's convex pieces extruded; mates use the declared slot lines and centre bores."""
+    d = kg_per_m / (1000 * section.area)
+    return Part(name, "bought", _poly_mesh(section, length), pose, d, color, poly=section, thick=length,
+                slots=list(slots), bores=list(bores))
+
+
+def slots_2040(y0):
+    """slot centre lines (point, direction, face normal) and bores of a 2040 centred on x = 0, y0 .. y0 + 40"""
+    sl = [((sx * 10, y0 + yc, 0), (0, 0, 1), (sx, 0, 0)) for sx in (-1, 1) for yc in (10, 30)]
+    sl += [((0, y0, 0), (0, 0, 1), (0, -1, 0)), ((0, y0 + 40, 0), (0, 0, 1), (0, 1, 0))]
+    return sl, [(0, y0 + 10), (0, y0 + 30)]
+
+
+def ring(name, centre, e, R=10.0, wire=2.05, n=24, color="darkorange"):
+    """a soldered wire ring: circle of radius R (wire centreline) in the plane of x and e, centred at `centre`"""
+    M = frame(centre, (1, 0, 0), e)
+    m = trimesh.creation.torus(R, wire / 2, major_sections=48, minor_sections=8)
+    ph = np.linspace(0, 2 * np.pi, n + 1)
+    pts = apply(M, np.c_[R * np.cos(ph), R * np.sin(ph), np.zeros(n + 1)])
+    caps = [("capsule", (wire / 2,), (a, b)) for a, b in zip(pts, pts[1:])]
+    p = Part(name, "wire", m, M, STEEL, color)
+    # capsules are given in world coordinates (like wire()); dyn reads them through the identity
+    p.prims = [("capsule_world", size, ab) for _, size, ab in caps]
+    return p
 
 
 def box_part(name, size, pose, kind="bought", density=ALU_2020 * 3, color="0.5"):
@@ -157,7 +186,7 @@ class Joint:
     why: str = ""
     range: tuple | None = None
     damping: float = 0.0
-
+    check: bool = True            # hole / slot check for this joint
 
 class Assembly:
     def __init__(self, name):
@@ -174,7 +203,7 @@ class Assembly:
     def fixed(self, a, b, why=""):
         self.joints.append(Joint("fixed", a, b, why=why))
 
-    def bolt(self, parts, at, out, d=5.0, head=True, why=""):
+    def bolt(self, parts, at, out, d=5.0, head=True, why="", head_d=8.5, head_h=5.0, washer=(10.0, 1.0)):
         """a bolt whose head sits at `at` on the outer face, shank going -out through every part in `parts`
         (in order from the head). All of them are fixed together; each cut part must have a hole on the axis."""
         out = np.asarray(out, float) / np.linalg.norm(out)
@@ -182,13 +211,13 @@ class Assembly:
             self.joints.append(Joint("bolt", parts[0], p, tuple(at), tuple(-out), d, why))
         if head:
             hn = f"M5_{parts[0]}_{len([j for j in self.joints if j.kind == 'bolt'])}"
-            self.add(socket_head(hn, at, out))
+            self.add(socket_head(hn, at, out, head_d, head_h, washer))
             self.joints.append(Joint("fixed", hn, parts[0], why="bolt head"))
             self.allow(hn, parts[0], "bolt head on its face")
         return self
 
-    def hinge(self, a, b, at, axis, d=8.0, range=None, damping=0.0, why=""):
-        self.joints.append(Joint("hinge", a, b, tuple(at), tuple(axis), d, why, range, damping))
+    def hinge(self, a, b, at, axis, d=8.0, range=None, damping=0.0, why="", check=True):
+        self.joints.append(Joint("hinge", a, b, tuple(at), tuple(axis), d, why, range, damping, check))
 
     def slide(self, a, b, at, axis, range=None, why=""):
         self.joints.append(Joint("slide", a, b, tuple(at), tuple(axis), 0.0, why, range))
@@ -249,6 +278,13 @@ class Assembly:
         """the joint axis must cross the sheet squarely through one of the part's real holes, with the shank inside it"""
         Minv = np.linalg.inv(p.pose)
         a_l = apply(Minv, at); v_l = Minv[:3, :3] @ np.asarray(axis, float)
+        if abs(v_l[2]) < 1e-3:       # axis in the sheet's plane (a ring's back wire in a void): the pivot must lie in a
+            hole_ok = [Polygon(r) for r in p.poly.interiors if Polygon(r).contains(Point(a_l[0], a_l[1]))]   # hole,
+            inside_t = -0.01 <= a_l[2] <= p.thick + 0.01                                                     # within the ply
+            if hole_ok and inside_t:
+                return True, f"pivot in a void of {p.name}"
+            return False, (f"pivot at local ({a_l[0]:.1f}, {a_l[1]:.1f}, {a_l[2]:.2f}) is not in a void of {p.name} "
+                           f"(part flipped, mirrored or misplaced?)")
         if abs(v_l[2]) < 0.999:      # not square to the sheet
             return False, f"axis is {math.degrees(math.acos(min(1, abs(v_l[2])))):.1f} deg off square to {p.name}'s sheet"
         t = -a_l[2] / v_l[2]
@@ -265,6 +301,12 @@ class Assembly:
     def _axis_hits_slot(self, p, at, axis):
         Minv = np.linalg.inv(p.pose)
         a_l = apply(Minv, at); v_l = Minv[:3, :3] @ np.asarray(axis, float)
+        for bx, by in p.bores:                       # along the beam, into a centre bore
+            if abs(abs(v_l[2]) - 1) < 1e-3:
+                t = -a_l[2] / v_l[2]
+                q = a_l + t * v_l
+                if math.hypot(q[0] - bx, q[1] - by) < 0.6:
+                    return True, f"into a centre bore of {p.name}"
         for pt, dirn, nrm in p.slots:
             nrm = np.asarray(nrm, float)
             if abs(v_l @ nrm) < 0.999:
@@ -282,13 +324,13 @@ class Assembly:
     def check_mates(self):
         n = 0
         for j in self.joints:
-            if j.kind not in ("bolt", "hinge"):
+            if j.kind not in ("bolt", "hinge") or not j.check:
                 continue
             for pn in (j.a, j.b):
                 p = self.parts[pn]
-                if p.kind == "cut" and p.poly is not None:
+                if p.kind == "cut" and p.poly is not None and not p.slots:
                     ok, msg = self._axis_hits_hole(p, j.at, j.axis, j.d)
-                elif p.slots and j.kind == "bolt":
+                elif (p.slots or p.bores) and j.kind == "bolt":
                     ok, msg = self._axis_hits_slot(p, j.at, j.axis)
                 else:
                     continue

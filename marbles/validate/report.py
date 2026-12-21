@@ -96,21 +96,24 @@ def clash_closeups(asm, clashes, path, n=6, pad=25.0):
     return path
 
 
-def motion_gif(asm, res, path, views_=(("front", 0, -90), ("iso", 25, -55)), every=1, max_frames=60, t_from=0.0):
+GIF_VIEWS = (("front", 0, -90), ("iso", 25, -55))
+
+
+def motion_gif(asm, res, path, views_=GIF_VIEWS, every=1, max_frames=60, t_from=0.0, only=None, bounds=None):
     """re-pose every part by its MuJoCo body's motion (bodies start at the world origin, so the body transform applies
     directly to each part's world mesh), draw ball paths so far"""
     import subprocess
     import tempfile
     m, info = res["model"], res["info"]
-    worlds = {n: p.world() for n, p in asm.parts.items()}
+    worlds = {n: p.world() for n, p in asm.parts.items() if only is None or only(n)}
     body_of = {}
-    for n in asm.parts:
+    for n in worlds:
         g = info["gid"][n]
         body_of[n] = 0 if g == info["ground"] else m.body(info["names"][g]).id
     frames = [f for f in res["frames"] if f[0] >= t_from][::every]
     if len(frames) > max_frames:
         frames = frames[:: int(np.ceil(len(frames) / max_frames))]
-    lo, hi = _bounds(asm, worlds)
+    lo, hi = (np.asarray(bounds[0]), np.asarray(bounds[1])) if bounds else _bounds(asm, worlds)
     with tempfile.TemporaryDirectory() as td:
         for fi, (t, xpos, xmat) in enumerate(frames):
             fig = plt.figure(figsize=(6 * len(views_), 6.5))
@@ -124,7 +127,8 @@ def motion_gif(asm, res, path, views_=(("front", 0, -90), ("iso", 25, -55)), eve
                 posed[n] = w.copy().apply_transform(M) if b else w
             for k, (nm, el, az) in enumerate(views_):
                 ax = fig.add_subplot(1, len(views_), k + 1, projection="3d", proj_type="ortho")
-                _draw(ax, asm, posed, [], el, az, label=False, bounds=(lo - 50, hi + 50))
+                _draw(ax, asm, posed, [], el, az, label=False, bounds=(lo, hi) if bounds else (lo - 50, hi + 50),
+                      clip=bool(bounds))
                 ax.set_title(f"{nm}  t {t:.2f} s", fontsize=9)
             fig.tight_layout(); fig.savefig(Path(td) / f"f{fi:04d}.png", dpi=70); plt.close(fig)
         dt = frames[1][0] - frames[0][0] if len(frames) > 1 else 0.1
@@ -139,7 +143,7 @@ def write(asm, out_dir, clashes, dyn_res=None, notes=(), extra_md=""):
     dyn_ok = True
     if dyn_res is not None:
         dyn_ok = not dyn_res["collisions"] and not any(b["fell"] or b["tunnel_risk"] for b in dyn_res["balls"].values()) \
-            and all(v < 2.0 for v in dyn_res["drift"].values())
+            and all(v < 2.0 for v in dyn_res["drift"].values()) and not dyn_res.get("notes")
     status = "PASS" if ok and dyn_ok else "FAIL"
     hashes = asm.part_hashes()
     rep = {"assembly": asm.name, "status": status, "date": datetime.datetime.now().isoformat(timespec="seconds"),

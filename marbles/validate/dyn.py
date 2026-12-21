@@ -31,7 +31,7 @@ def _geoms(p, assets, org=(0.0, 0.0, 0.0)):
     out = []
     dens = p.density * 1e9
     rgba = "0.6 0.6 0.6 1"
-    if p.kind == "cut" and p.poly is not None:
+    if p.poly is not None:                      # cut parts and profile beams: exact convex pieces, extruded
         for i, piece in enumerate(convex_pieces(p.poly)):
             xy = np.asarray(piece.exterior.coords)[:-1]
             v = np.vstack([np.c_[xy, np.zeros(len(xy))], np.c_[xy, np.full(len(xy), p.thick)]])
@@ -42,7 +42,7 @@ def _geoms(p, assets, org=(0.0, 0.0, 0.0)):
         return out
     for i, (typ, size, loc) in enumerate(p.prims):
         nm = f"{p.name}_p{i}"
-        if typ == "capsule":
+        if typ in ("capsule", "capsule_world"):
             a_, b_ = np.asarray(loc[0]) - org, np.asarray(loc[1]) - org
             out.append(f'<geom name="{nm}" type="capsule" size="{size[0] * MM:.6g}" fromto="{" ".join(f"{c * MM:.6g}" for c in (*a_, *b_))}" '
                        f'density="{dens:.6g}"/>')
@@ -96,7 +96,9 @@ def build_mjcf(asm, timestep=2e-4, friction=0.3, actuators=()):
         if i in via:
             j = via[i]
             jn = f"{j.kind}_{j.a}_{j.b}"[:80]; jnames[jn] = j
-            rng = f' range="{j.range[0]} {j.range[1]}" limited="true"' if j.range else ""
+            # joint stops near-hard: the default soft limit lets a 28 g ball push a 1.6 g ring 30 deg through its stop
+            rng = (f' range="{j.range[0]} {j.range[1]}" limited="true" solreflimit="0.0005 1" '
+                   f'solimplimit="0.99 0.999 0.0005"') if j.range else ""
             inner = (f'<joint name="{jn}" type="{j.kind}" pos="{" ".join(f"{c * MM:.6g}" for c in j.at)}" '
                      f'axis="{" ".join(f"{c:.6g}" for c in j.axis)}" damping="{j.damping}"{rng}/>') + inner
         elif i in free:
@@ -207,4 +209,5 @@ def run(asm, seconds=4.0, make_control=None, actuators=(), pen=0.5, pen_ball=2.0
                         "fell": bool(p[2] < -50), "vmax_mm_s": round(vmax[n] / MM), "tunnel_risk": bool(tunnel)}
     drift = {n: round(float(np.linalg.norm(d.xpos[m.body(n).id] - start[n]) / MM), 2) for n in free_parts}
     return {"collisions": sorted(worst.values(), key=lambda c: -c["depth"]), "balls": out_balls, "drift": drift,
+            "notes": [],
             "frames": frames, "paths": paths, "model": m, "info": info, "data": d}
