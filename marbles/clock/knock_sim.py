@@ -42,7 +42,13 @@ def rects(p, d):
         floors.append([(x, d["floor"](x, p["NUB_Y"])) for x in xs])
     PL = p["PEND_L"]
     ci, h = d["chute_in"], p["LIP"]
-    fixed = [(-ci - T, ci + T, d["nub_floor"] - T - PL, d["nub_floor"] - PL)]     # nub floor
+    fixed = [(-ci - T, ci + T, d["nub_floor"] - T - PL, d["nub_floor"] - PL)]     # nub floor (flat)
+    v = math.tan(math.radians(p.get("NUB_V", 0.0)))
+    if v > 0:                                                                       # a shallow V across x instead
+        fixed = []
+        fsegs = [((-ci - T, d["nub_floor"] + (ci + T) * v - PL), (0.0, d["nub_floor"] - PL)),
+                 ((0.0, d["nub_floor"] - PL), (ci + T, d["nub_floor"] + (ci + T) * v - PL))]
+        p["_fsegs"] = fsegs
     if h > 0:
         fixed += [(-ci - T, -ci, d["nub_floor"] - PL, d["nub_floor"] + h - PL),
                   (ci, ci + T, d["nub_floor"] - PL, d["nub_floor"] + h - PL)]
@@ -75,6 +81,7 @@ def run(p, d, amp, e, t_end=0.6, record=False):
     # start: finger 30 mm before the ball (rig going +x), at the time it is there
     t0 = -math.asin(min(1.0, 30.0 / (p["PEND_L"] - d["c"]) / th_a)) / w
     bx, bz = 0.0, d["c"] - p["PEND_L"]
+    rig_peak = 0.0
     vx = vz = 0.0
     t = t0
     peak, hit_v = bz, None
@@ -116,6 +123,12 @@ def run(p, d, amp, e, t_end=0.6, record=False):
             contact(qx_w, qz_w, vqx, vqz, nx_w, nz_w, dist)
             if hit_v is None and abs(qx_r) < 2 and qz_r > d["fin_z0"] - 0.1:
                 hit_v = -om * qz_w
+        for a_, b_ in p.get("_fsegs", []):
+            qx, qz = closest_seg(bx, bz, a_, b_)
+            dx, dz = bx - qx, bz - qz
+            dist = math.hypot(dx, dz)
+            if 1e-9 < dist < R:
+                contact(qx, qz, 0.0, 0.0, dx / dist, dz / dist, dist)
         for r in fixed:
             qx, qz = closest_rect(bx, bz, r)
             dx, dz = bx - qx, bz - qz
@@ -128,6 +141,7 @@ def run(p, d, amp, e, t_end=0.6, record=False):
         bx += vx * DT
         bz += vz * DT
         peak = max(peak, bz)
+        rig_peak = max(rig_peak, (-bx * sn + bz * cs + p["PEND_L"]) - d["c"])
         t += DT
         if record and int(round((t - t0) / DT)) % 400 == 0:
             path.append((t - t0, bx, bz, rx, rz, th))
@@ -137,20 +151,21 @@ def run(p, d, amp, e, t_end=0.6, record=False):
     rz = -bx * sn + bz * cs + p["PEND_L"]
     inside = (P2.T / 2 < abs(rx) < p["CUP_LEN"]) and rz < d["wall_top"] + R and rz > d["floor"](rx, p["NUB_Y"]) - 1
     where = ("+x cup" if rx > 0 else "-x cup") if inside else ("on the nub" if abs(bx) < 15 and abs(bz - (d["c"] - p["PEND_L"])) < 3 else "LOST")
-    return dict(amp=amp, e=e, where=where, rise=peak - (d["c"] - p["PEND_L"]), hit_v=hit_v, rig_x=rx, rig_z=rz,
+    return dict(amp=amp, e=e, where=where, rise=rig_peak, hit_v=hit_v, rig_x=rx, rig_z=rz,
                 path=path)
 
 
-def sweep(lips=(0.0, 1.0, 2.0, 3.0), es=(0.3, 0.6), amps=None):
+def sweep(lips=(0.0, 1.0, 2.0, 3.0), es=(0.3, 0.6), amps=None, vees=(0.0,)):
+    """rise = the ball's highest point over its rest height, measured in the RIG's frame (over the cups)"""
     rows = []
-    for lip in lips:
-        p = dict(P2.P, LIP=lip)
+    for lip, vee in [(a, b) for a in lips for b in vees]:
+        p = dict(P2.P, LIP=lip, NUB_V=vee)
         d = P2.derived(p)
         for amp in amps or (p["SWING_MIN"], p["SWING_NOM"], p["SWING_MAX"]):
             for e in es:
                 r = run(p, d, amp, e)
                 rows.append((lip, amp, e, r["where"], r["rise"], (r["hit_v"] or 0) / 1000, r["rig_x"], r["rig_z"] - d["wall_top"]))
-                print(f"LIP {lip:3.1f}  swing +-{amp:3.0f}  e {e:.1f}: {r['where']:10s} rise {r['rise']:5.1f} mm  "
+                print(f"LIP {lip:3.1f} V {vee:3.1f}  swing +-{amp:3.0f}  e {e:.1f}: {r['where']:10s} rise {r['rise']:5.1f} mm  "
                       f"finger {(r['hit_v'] or 0) / 1000:4.2f} m/s  ends at rig x {r['rig_x']:6.1f}, "
                       f"{r['rig_z'] - d['wall_top']:6.1f} vs wall top", flush=True)
     return rows
