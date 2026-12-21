@@ -34,7 +34,8 @@ P = dict(K.P)
 P.update(
     FRAME_GAP=120.2,          # F's frame-side face (its outer ply, lift y -5.26) -> the frame's front face (red team:
                               # this used to be measured from the lane face, y +2.63, while labelled as F's face)
-    HOP_GAP=29.0,             # the hopper rails' inner ends apart: the chute (outer 2R + 2 + 2T) fits between them
+    HOP_GAP=26.4,             # the hopper rails' inner ends apart = the chute's outside width (2R + 2 + 2T, +0.1):
+                              # its walls' ears screw into the rails' end bores
     NUB_Y=-76.0,              # the nub ball's centre (lift y)
     LIP=0.0,                  # the nub's SIDE lips: none (knock_sim: 3 / 2 / 1 / 0.5 mm lips launch, misroute or lose
                               # balls at some swing; 0 never did). The end lip (toward the rig) stays 3 high.
@@ -70,14 +71,18 @@ def derived(p=P):
     d["floor"] = lambda x, y: d["z_exit"] + (d["y_exit"] - y) * ty + abs(abs(x) - p["LANE_X"]) * tx
     d["cup_far"] = p["NUB_Y"] - 12.0                          # cups' far wall (inner face)
     d["wall_top"] = d["floor"](p["LANE_X"], p["NUB_Y"]) + p["CUP_WALL"]
-    d["nub_floor"] = d["wall_top"] + p["CLR"] + T             # nub floor's top (rig z at the crossing)
+    # ONE flat ply floor, chute and nub alike, falling CHUTE_SLOPE toward the rig (+y) all the way to its front edge
+    # (the end lip's back): its lowest point there clears the cups' walls by CLR
+    d["nub_end"] = p["NUB_Y"] + R + 0.5                       # the end lip's inner face (the notch's deepest point)
+    d["floor_front"] = d["nub_end"] + T                       # the floor's front edge (under the lip piece)
+    sl = math.tan(math.radians(p["CHUTE_SLOPE"]))
+    d["nub_floor"] = d["wall_top"] + p["CLR"] + T + (d["floor_front"] - p["NUB_Y"]) * sl   # floor top at the ball
     d["c"] = d["nub_floor"] + R                               # the nub ball's centre
-    d["nub_end"] = p["NUB_Y"] + R + 0.5                       # the end lip's inner face
     d["web_y0"] = d["nub_end"] + T + 2.0                      # the C-plate's web: clear of the lip
     d["fin_z0"], d["fin_z1"] = d["c"] - p["FINGER_BELOW"], d["c"] + p["FINGER_ABOVE"]
     d["fin_tip"] = p["NUB_Y"] - p["FINGER_TIP"]
     d["chute_in"] = R + 1.0                                   # chute / nub inner half width
-    d["chute_floor"] = lambda y: d["nub_floor"] + max(0.0, (p["NUB_Y"] - 10 - y)) * math.tan(math.radians(p["CHUTE_SLOPE"]))
+    d["chute_floor"] = lambda y: d["nub_floor"] + (p["NUB_Y"] - y) * sl   # floor top (rig z), any y
     # hopper (frame plane) at the chute's back end
     d["frame_y"] = -5.26 - p["FRAME_GAP"]
     d["hop_y"] = d["frame_y"] - 10.0
@@ -106,7 +111,7 @@ def checks(p=P, d=None):
         for x in np.linspace(-p["CUP_LEN"] - T, p["CUP_LEN"] + T, 89):
             xw, zw = to_world(x, d["wall_top"], th, p)
             if abs(xw) <= half:
-                for y in (d["cup_far"] - T, p["NUB_Y"], d["nub_end"]):
+                for y in (d["cup_far"] - T, p["NUB_Y"], d["nub_end"], d["floor_front"]):
                     fz = d["chute_floor"](y) - T - p["PEND_L"]      # fixed underside (world)
                     worst = min(worst, fz - zw)
     out["cups under the nub/chute"] = worst

@@ -43,7 +43,11 @@ def rects(p, d):
     PL = p["PEND_L"]
     ci, h = d["chute_in"], p["LIP"]
     fixed = [(-ci - T, ci + T, d["nub_floor"] - T - PL, d["nub_floor"] - PL)]     # nub floor (flat)
-    v = math.tan(math.radians(p.get("NUB_V", 0.0)))
+    hole = p.get("NUB_HOLE", 0.0)
+    if hole > 0:                                                                    # a round hole the ball sits in
+        fixed = [(-ci - T, -hole / 2, d["nub_floor"] - T - PL, d["nub_floor"] - PL),
+                 (hole / 2, ci + T, d["nub_floor"] - T - PL, d["nub_floor"] - PL)]
+    v = 0.0 if hole > 0 else math.tan(math.radians(p.get("NUB_V", 0.0)))
     if v > 0:                                                                       # a shallow V across x instead
         fixed = []
         fsegs = [((-ci - T, d["nub_floor"] + (ci + T) * v - PL), (0.0, d["nub_floor"] - PL)),
