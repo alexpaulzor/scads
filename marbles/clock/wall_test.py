@@ -53,6 +53,8 @@ T = 2.63                        # ply3
 OPEN, LIP, CAV_W, DEPTH = 6.2, 1.8, 11.0, 6.1          # 2020 slot (ASSUMED, not measured)
 CAV_BOT = 5.8                                           # slot bottom width (ASSUMED)
 W, P, S, B = 34.0, 50.0, 75.0, 25.0                    # lane (face to face), pitch, stroke, M ring offset
+import os as _os  # noqa: E402
+S = float(_os.environ.get("STROKE_SIM", S))             # stroke sweeps (sensitivity runs only)
 NK = 4                          # rings per face plate: 4 x pitch 50 = a 200 plate, 5 plates to a metre
 SCREW_RINGS = (1, 3)            # a centre M5 in the land below these rings: 50 in from each end, 100 apart
 NOTCH_CLR = 0.15                # wire to notch end
@@ -975,8 +977,8 @@ def main():
     steps = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--steps=")), 24)
     frames, amax, cf = sim.run(steps=steps)
     rep = report(frames, amax, cf, sim)
-    if "WIRE_SIM" in os.environ or "RING_D_SIM" in os.environ:     # a sensitivity run: parts as cut, another wire/ring
-        tag = f"_w{2 * RWS:.2f}_d{D_SIM:.2f}"
+    if "WIRE_SIM" in os.environ or "RING_D_SIM" in os.environ or "STROKE_SIM" in os.environ:     # a sensitivity run: parts as cut, another wire/ring
+        tag = f"_w{2 * RWS:.2f}_d{D_SIM:.2f}" + (f"_s{S:.0f}" if "STROKE_SIM" in os.environ else "")
         (HERE / f"WALLS_CHECK{tag}.md").write_text(f"Sensitivity: parts cut for a {WIRE} wire and {D} ring; simulated with a "
                                                    f"{2 * RWS:.2f} wire, ring {D_SIM:.2f} on its centreline.\n\n" + rep)
         print(rep.splitlines()[2])
