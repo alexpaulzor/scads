@@ -669,6 +669,18 @@ class Sim:
                             jam.append(f"{k[0]}{k[1]} can't fold clear")
                             break
                         a = min(amax, a + 0.5)
+                    # a ring only falls back by SWINGING: from where it stands, down toward that least fold, stopping
+                    # at the first angle its path would hit a ball (the old solve jumped 58.5 -> 0 through the ball:
+                    # the validation session's MuJoCo run, confirmed here, ring F1 path -10.2 mm at s +28)
+                    a_prev = ang[k]
+                    if a < a_prev:
+                        aa = a_prev
+                        while aa > a:
+                            nxt = max(a, aa - 0.5)
+                            if any(hits(pts_of(k, nxt), b) for b in balls):
+                                break
+                            aa = nxt
+                        a = aa
                     new[k] = a
                 moved = max(abs(new[k] - ang[k]) for k in zpiv)
                 ang = new
