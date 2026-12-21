@@ -979,6 +979,8 @@ def main():
     rep = report(frames, amax, cf, sim)
     if "WIRE_SIM" in os.environ or "RING_D_SIM" in os.environ or "STROKE_SIM" in os.environ:     # a sensitivity run: parts as cut, another wire/ring
         tag = f"_w{2 * RWS:.2f}_d{D_SIM:.2f}" + (f"_s{S:.0f}" if "STROKE_SIM" in os.environ else "")
+        (HERE.parent / "parts" / "walls" / f"frames{tag}.json").write_text(json.dumps(
+            [dict(i=f["i"], s=f["s"], balls=f["balls"], jam=f["jam"]) for f in frames]))
         (HERE / f"WALLS_CHECK{tag}.md").write_text(f"Sensitivity: parts cut for a {WIRE} wire and {D} ring; simulated with a "
                                                    f"{2 * RWS:.2f} wire, ring {D_SIM:.2f} on its centreline.\n\n" + rep)
         print(rep.splitlines()[2])
