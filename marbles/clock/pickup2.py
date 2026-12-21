@@ -54,15 +54,20 @@ P.update(
     CUP_FAR_M=30.0,           # the cups' far wall this far behind the nub ball (toward the frame). knock3d, 2020 nub:
                               # 12 lost 5/10 (the ball bounced over it), 30 + cups e <= 0.5: 10/10
     CUP_LINING="rubber",      # rubber on the cup floors (e ~0.3): margin over bare ply (e ~0.5, also 10/10)
-    CUP_LEN=110.0,            # each cup reaches x = +-CUP_LEN (knock_sim: 85 lost a ball at the max swing with bouncy cups)
+    CUP_LEN=65.0,             # the catch reaches x = +-this (the lid keeps the knocked ball within x 25..55)
+    NO_PLATE=True,            # no pickup plate: the catch floors run onto the lane ramps
+    E_WIRE=0.2,               # restitution of the sleeved (heat-shrink) T wire on the ball (knock3d)
     FINGER="T",               # Alex's horizontal 14ga wire T (crossbar between the nub ball and the next, stem along
                               # y); "ply": the C-plate's rubber-faced finger
     T_H=6.0,                  # the T over the nub ball's centre: between two touching balls the gap there is 3.72
                               # (2.05 wire: 0.83 each side); at 4.3 it would be zero
     T_HALF=15.0,              # the crossbar's half length
-    HOOD=False,               # Alex's deflector idea: hood wires over the knocked ball's path (knock3d sweeps)
+    HOOD=True,                # the LID: wires 1-2.5 over the waiting ball's top each side (a sloped hood pressed the
+                              # waiting ball before the tooth came; flat, it only stops the pop): knock3d, with the T +
+                              # sleeved tooth + compact catch, no plate: 10/10 onto the right ramp, 277..610, catch e
+                              # 0.5 and 0.7
     HOOD_Y=(-79.0, -72.0),    # their y (within the nub ball's span, clear of the next ball's top)
-    HOOD_Z1=4.0,              # each slopes from 1 over the ball's top (by the tooth) down to this over its centre...
+    HOOD_Z1=R + 1.5 + 1.025,  # flat-ish: from 1 over the ball's top (by the tooth) to 1.5 over it (wire centre) at...
     HOOD_X1=45.0,             # ...at x = +-this
     POCKET_A=16.0,            # Alex's ring snag: the two rings at x = -+ this (rig), folding inward only
     RING_AX=20.0,             # their hinge (top point) over the nub ball's centre: the hoop's bottom wire is level

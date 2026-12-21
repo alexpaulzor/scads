@@ -201,7 +201,7 @@ def ring_seg_pts(rg):
     return [rg["axle"] + np.array([q[0] * c - q[2] * s_, q[1], q[0] * s_ + q[2] * c]) for q in rg["pts"]]
 
 
-def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9):
+def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9, dirn=1):
     fixed, rig = build(p, d)
     rings = hinged_rings(p, d) if p.get("FINGER") == "RINGS" else []
     rw_ = p["GATE_WIRE"] / 2
@@ -234,8 +234,8 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9):
     first = None
     nb = len(pos)
     while t < t0 + t_end:
-        th = th_a * math.sin(w * t)
-        om = th_a * w * math.cos(w * t)
+        th = dirn * th_a * math.sin(w * t)                    # dirn -1: the -x pass (the rig sweeps toward -x)
+        om = dirn * th_a * w * math.cos(w * t)
         Ry = rot("y", -math.degrees(th))                      # world = Ry @ (rig - pivot): + th = bottom to +x
         F = np.zeros_like(pos)
         F[:, 2] -= M * G
