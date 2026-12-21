@@ -248,7 +248,8 @@ class EndSim(W.Sim):
                     a = math.radians(ang)
                     v = up * math.cos(a) + side * math.sin(a)
                     k = 0.25
-                    lim = SQUEEZE if best is None else best[0]     # small: a ball can't jump through a wall
+                    lim = (30.0 if ang == 0 else SQUEEZE / math.sin(a))  # sideways part small: no jumping through walls
+                    lim = lim if best is None else min(lim, best[0])
                     while k < lim and not self.ball_ok(p + v * k, s, sup):
                         k += 0.25
                     if k < lim and self.ball_ok(p + v * k, s, sup):
@@ -532,8 +533,8 @@ def anim(json_path, out_stem, every=2):
          if mode == "entry" else f"exit: stroke {c['S']:g} mm, wedge {c['WEDGE']}, spacer {c['SPACER']:g} mm, M wall top +{c['M_TOP_IN']:g}/"
          f"+{c['M_TOP_OUT']:g} over M's top ring (quasi-static sim, real outlines)")
     f3 = fz()[-1] if mode == "exit" else 5.0
-    views = [(f"27,20,{f3 + 10},90,0,90,150", {"CUT": 27, "HIDE_BEAMS": 1}),        # along x, cut at the lane centre
-             (f"27,20,{f3 + 5},62,0,28,260", {})]
+    views = [(f"27,20,{f3 + 5},90,0,90,330", {"CUT": 27, "HIDE_BEAMS": 1}),        # along x, cut at the lane centre
+             (f"27,20,{f3 + 5},65,0,205,420", {})]                                # from the viewer's side, above
     render_gif(scad, d["frames"], HERE.parent / "views" / f"{out_stem}.gif", views, t, every=every)
     return HERE.parent / "views" / f"{out_stem}.gif"
 
