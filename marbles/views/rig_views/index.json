@@ -1,0 +1,127 @@
+{
+ "frames": 80,
+ "per_cycle": 40,
+ "w": 480,
+ "h": 320,
+ "cols": 10,
+ "views": [
+  {
+   "name": "whole rig, viewer side",
+   "file": "view0.jpg"
+  },
+  {
+   "name": "whole rig, frame side",
+   "file": "view1.jpg"
+  },
+  {
+   "name": "bottom: hopper, ladder, pickup (frame side, above)",
+   "file": "view2.jpg"
+  },
+  {
+   "name": "bowl + side feed + gate (close, frame side)",
+   "file": "view3.jpg"
+  },
+  {
+   "name": "ladder's end + receiver hand-off (close, frame side)",
+   "file": "view4.jpg"
+  },
+  {
+   "name": "bowl, side feed and hopper gap (frame side, from above)",
+   "file": "view5.jpg"
+  },
+  {
+   "name": "lift bottom + pickup, diagonal (frame side, +x)",
+   "file": "view6.jpg"
+  },
+  {
+   "name": "top: exit toward the frame (frame side, above)",
+   "file": "view7.jpg"
+  },
+  {
+   "name": "top: exit, diagonal (frame side, +x)",
+   "file": "view8.jpg"
+  }
+ ],
+ "labels": [
+  "nominal swing +-305 mm, rig -16.9 deg: wait",
+  "nominal swing +-305 mm, rig -16.7 deg: wait",
+  "nominal swing +-305 mm, rig -16.1 deg: wait",
+  "nominal swing +-305 mm, rig -15.0 deg: wait",
+  "nominal swing +-305 mm, rig -13.7 deg: wait",
+  "nominal swing +-305 mm, rig -11.9 deg: wait",
+  "nominal swing +-305 mm, rig -9.9 deg: wait",
+  "nominal swing +-305 mm, rig -7.7 deg: wait",
+  "nominal swing +-305 mm, rig -5.2 deg: wait",
+  "nominal swing +-305 mm, rig -2.6 deg: push",
+  "nominal swing +-305 mm, rig +0.0 deg: push",
+  "nominal swing +-305 mm, rig +2.6 deg: push",
+  "nominal swing +-305 mm, rig +5.2 deg: push",
+  "nominal swing +-305 mm, rig +7.7 deg: push",
+  "nominal swing +-305 mm, rig +9.9 deg: push",
+  "nominal swing +-305 mm, rig +11.9 deg: push",
+  "nominal swing +-305 mm, rig +13.7 deg: recv",
+  "nominal swing +-305 mm, rig +15.0 deg: recv",
+  "nominal swing +-305 mm, rig +16.1 deg: recv",
+  "nominal swing +-305 mm, rig +16.7 deg: recv",
+  "nominal swing +-305 mm, rig +16.9 deg: recv",
+  "nominal swing +-305 mm, rig +16.7 deg: recv",
+  "nominal swing +-305 mm, rig +16.1 deg: recv",
+  "nominal swing +-305 mm, rig +15.0 deg: recv",
+  "nominal swing +-305 mm, rig +13.7 deg: recv",
+  "nominal swing +-305 mm, rig +11.9 deg: wait",
+  "nominal swing +-305 mm, rig +9.9 deg: wait",
+  "nominal swing +-305 mm, rig +7.7 deg: wait",
+  "nominal swing +-305 mm, rig +5.2 deg: wait",
+  "nominal swing +-305 mm, rig +2.6 deg: wait",
+  "nominal swing +-305 mm, rig +0.0 deg: wait",
+  "nominal swing +-305 mm, rig -2.6 deg: wait",
+  "nominal swing +-305 mm, rig -5.2 deg: wait",
+  "nominal swing +-305 mm, rig -7.7 deg: wait",
+  "nominal swing +-305 mm, rig -9.9 deg: wait",
+  "nominal swing +-305 mm, rig -11.9 deg: wait",
+  "nominal swing +-305 mm, rig -13.7 deg: wait",
+  "nominal swing +-305 mm, rig -15.0 deg: wait",
+  "nominal swing +-305 mm, rig -16.1 deg: wait",
+  "nominal swing +-305 mm, rig -16.7 deg: wait",
+  "nominal swing +-305 mm, rig -16.9 deg: wait",
+  "nominal swing +-305 mm, rig -16.7 deg: wait",
+  "nominal swing +-305 mm, rig -16.1 deg: wait",
+  "nominal swing +-305 mm, rig -15.0 deg: wait",
+  "nominal swing +-305 mm, rig -13.7 deg: wait",
+  "nominal swing +-305 mm, rig -11.9 deg: wait",
+  "nominal swing +-305 mm, rig -9.9 deg: wait",
+  "nominal swing +-305 mm, rig -7.7 deg: wait",
+  "nominal swing +-305 mm, rig -5.2 deg: wait",
+  "nominal swing +-305 mm, rig -2.6 deg: push",
+  "nominal swing +-305 mm, rig +0.0 deg: push",
+  "nominal swing +-305 mm, rig +2.6 deg: push",
+  "nominal swing +-305 mm, rig +5.2 deg: push",
+  "nominal swing +-305 mm, rig +7.7 deg: push",
+  "nominal swing +-305 mm, rig +9.9 deg: push",
+  "nominal swing +-305 mm, rig +11.9 deg: push",
+  "nominal swing +-305 mm, rig +13.7 deg: recv",
+  "nominal swing +-305 mm, rig +15.0 deg: recv",
+  "nominal swing +-305 mm, rig +16.1 deg: recv",
+  "nominal swing +-305 mm, rig +16.7 deg: recv",
+  "nominal swing +-305 mm, rig +16.9 deg: recv",
+  "nominal swing +-305 mm, rig +16.7 deg: recv",
+  "nominal swing +-305 mm, rig +16.1 deg: recv",
+  "nominal swing +-305 mm, rig +15.0 deg: recv",
+  "nominal swing +-305 mm, rig +13.7 deg: recv",
+  "nominal swing +-305 mm, rig +11.9 deg: wait",
+  "nominal swing +-305 mm, rig +9.9 deg: wait",
+  "nominal swing +-305 mm, rig +7.7 deg: wait",
+  "nominal swing +-305 mm, rig +5.2 deg: wait",
+  "nominal swing +-305 mm, rig +2.6 deg: wait",
+  "nominal swing +-305 mm, rig +0.0 deg: wait",
+  "nominal swing +-305 mm, rig -2.6 deg: wait",
+  "nominal swing +-305 mm, rig -5.2 deg: wait",
+  "nominal swing +-305 mm, rig -7.7 deg: wait",
+  "nominal swing +-305 mm, rig -9.9 deg: wait",
+  "nominal swing +-305 mm, rig -11.9 deg: wait",
+  "nominal swing +-305 mm, rig -13.7 deg: wait",
+  "nominal swing +-305 mm, rig -15.0 deg: wait",
+  "nominal swing +-305 mm, rig -16.1 deg: wait",
+  "nominal swing +-305 mm, rig -16.7 deg: wait"
+ ]
+}

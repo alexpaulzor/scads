@@ -1,0 +1,79 @@
+<title>Marble clock rig views</title>
+<meta name="claude:search" content="A synchronized multi-camera player for a marble clock's pendulum lift: nine static 3D views of the same two pendulum swings play together, with play/pause, frame stepping, speed and a timeline scrubber. Looks like a video wall of CAD renders: frame, hopper, wire ladder, pickup gate, lift entry and exit.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@800&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#120d0b);--ink:light-dark(#111,#f3ece8);--mut:light-dark(#5d5753,#b6aca6);--acc:#ff4a1c;--tile:light-dark(#f4f1ef,#1d1715);--line:light-dark(#e3dedb,#2e2623)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(18px,3vw,36px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1640px;margin:0 auto}
+h1{font:800 clamp(32px,5vw,52px)/1.05 "Sofia Sans Condensed",system-ui,sans-serif;margin:0 0 6px}
+.sub{color:var(--mut);margin:0;max-width:70ch}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-block:10px}
+button,select{font:600 15px "Instrument Sans",system-ui,sans-serif;min-height:44px;min-width:44px;border-radius:8px;border:1px solid var(--line);background:var(--tile);color:var(--ink);padding:0 14px;cursor:pointer}
+button#play{background:var(--acc);border-color:var(--acc);color:#fff;min-width:96px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#scrub{flex:1 1 260px;accent-color:var(--acc);height:44px}
+#fr{font-variant-numeric:tabular-nums;color:var(--mut);font-size:14px;flex:1 1 100%}
+#state{font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:14px}
+figure{margin:0;background:var(--tile);border-radius:10px;overflow:hidden;cursor:zoom-in}
+figure.big{grid-column:1/-1;cursor:zoom-out}
+canvas{display:block;width:100%;height:auto;aspect-ratio:3/2;background:#f7f7f7}
+figcaption{padding:8px 12px;font-size:14px}
+#load{color:var(--mut)}
+.note{color:var(--mut);font-size:14px;margin-top:18px}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+<div class="band">
+  <h1>The whole rig, nine cameras, one clock</h1>
+  <p class="sub">Two nominal swings (&plusmn;305 mm at the bottom) of the pendulum lift in its frame, from nine fixed cameras that all show the same instant. Click a view to enlarge it.</p>
+</div>
+<div class="bar"><div class="band ctl">
+  <button id="back" aria-label="Step back one frame">&#9664;</button>
+  <button id="play">Play</button>
+  <button id="fwd" aria-label="Step forward one frame">&#9654;</button>
+  <input id="scrub" type="range" min="0" max="0" value="0" aria-label="Timeline">
+  <select id="speed" aria-label="Speed"><option value="250">0.5&times;</option><option value="125" selected>1&times;</option><option value="62">2&times;</option></select>
+  <div id="fr"><span id="load">Loading views&hellip;</span> <span id="state"></span></div>
+</div></div>
+<div class="band"><div class="grid" id="grid"></div>
+<p class="note">Rendered from the OpenSCAD models (pickup.py, rig_views.py). The lift's entry and exit sections replay their quasi-static simulation; the pickup's ball motion is scripted from the geometry. Keys: space plays or pauses, the arrow keys step.</p></div>
+<script>
+{
+const $=id=>document.getElementById(id);
+let M=null,imgs=[],cv=[],f=0,timer=null;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function draw(){
+  if(!M)return;
+  const c=M.cols,w=M.w,h=M.h,sx=(f%c)*w,sy=Math.floor(f/c)*h;
+  cv.forEach((k,i)=>{const im=imgs[i];if(im&&im.complete&&im.naturalWidth){k.getContext('2d').drawImage(im,sx,sy,w,h,0,0,w,h)}});
+  $('scrub').value=f;
+  $('state').textContent=`frame ${f+1} / ${M.frames} · ${M.labels[f]}`;
+}
+function go(n){f=(n+M.frames)%M.frames;draw()}
+function stop(){clearInterval(timer);timer=null;$('play').textContent='Play'}
+function play(){stop();timer=setInterval(()=>go(f+1),+$('speed').value);$('play').textContent='Pause'}
+$('play').onclick=()=>timer?stop():play();
+$('back').onclick=()=>{stop();go(f-1)};
+$('fwd').onclick=()=>{stop();go(f+1)};
+$('scrub').oninput=e=>{stop();go(+e.target.value)};
+$('speed').onchange=()=>{if(timer)play()};
+document.addEventListener('keydown',e=>{if(!M||e.target.tagName==='SELECT')return;
+  if(e.key===' '){e.preventDefault();timer?stop():play()}
+  if(e.key==='ArrowRight'){e.preventDefault();stop();go(f+1)}
+  if(e.key==='ArrowLeft'){e.preventDefault();stop();go(f-1)}});
+fetch('index.json').then(r=>r.json()).then(m=>{
+  M=m;$('scrub').max=m.frames-1;
+  $('grid').innerHTML=m.views.map((v,i)=>`<figure id="v${i}"><canvas width="${m.w}" height="${m.h}"></canvas><figcaption>${esc(v.name)}</figcaption></figure>`).join('');
+  cv=[...document.querySelectorAll('#grid canvas')];
+  document.querySelectorAll('#grid figure').forEach(fg=>fg.onclick=()=>fg.classList.toggle('big'));
+  let n=0;
+  imgs=m.views.map(v=>{const im=new Image();im.onload=()=>{n++;$('load').textContent=n<m.views.length?`Loaded ${n} of ${m.views.length} views…`:'';draw()};im.src=v.file;return im});
+  draw();play();
+}).catch(()=>{$('load').textContent='Could not load the views.'});
+}
+</script>
