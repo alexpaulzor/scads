@@ -16,8 +16,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.patches import Circle, Polygon as MP, Rectangle  # noqa: E402
 
 p = K.P
-ps, d = K.parts(p)
-Z0 = d["r_ball"] + 40.0
+d = K.derived(p)
 R, T = K.R, K.T
 fig, ax = plt.subplots(figsize=(13, 7.5))
 fy, ht = d["frame_y"], d["hop_top0"]
@@ -27,17 +26,22 @@ ax.add_patch(Rectangle((fy - 20, ht - 20), 20, 20, fc="none", ec="gray", lw=0.8,
 ax.add_patch(Rectangle((fy, ht - 20), T, 20 + p["KEEP_H"], fc="none", ec="#b08a4e", lw=0.8, ls="--"))
 ax.add_patch(Rectangle((fy - 20 - T, ht - 20), T, 20 + p["KEEP_H"], fc="#c9a76e", ec="k", lw=0.6))
 ax.text(fy - 10, ht - 23, "hopper 2020s + front keeper\n(dashed: they stop at the gap);\nback keeper bridges the gap", ha="center", va="top", fontsize=7)
-# side feed rail (its outline in y-z)
-g = ps["pk_feed"]
-ax.add_patch(MP([(y, z - Z0) for y, z in g.exterior.coords], fc="#e3c79a", ec="k", lw=0.6, alpha=0.9))
-ax.text(-125, d["feed_zat"](-125) - 22, "side-feed rails (x2, 14 apart)\nhalf-lapped on the back plate,\ntab through the back keeper",
-        fontsize=8, ha="center")
-# ladder: rails at x = xq, back plate
+# the wire work at x = xq: side-feed wire, its cross wire + post, the feed cradle, the ladder's rail wires; an arm (dashed:
+# it is at another x)
+W = K.wire_parts(p, d)
+for pl in W["feed"][:1] + W["feed_cross"] + W["feed_post"]:
+    ax.plot([q[1] for q in pl], [q[2] for q in pl], color="#777", lw=2.2)
+c = W["cradles"][-1]
+ax.plot([q[1] for q in c], [q[2] for q in c], color="#d08a3a", lw=3)
+arm = W["arms"][1]
+ax.plot([q[1] for q in arm], [q[2] - K.track_center_z(arm[0][0], p, d) + K.track_center_z(d["xq"], p, d) for q in arm],
+        color="#9a6a3a", lw=1.5, ls="--")
 zt = K.track_center_z(d["xq"], p, d)
 for yy in (p["TRACK_Y"] - p["RAIL_GAP"] / 2, p["TRACK_Y"] + p["RAIL_GAP"] / 2):
-    ax.add_patch(Rectangle((yy - T / 2, zt - d["rail_lift"] - p["RAIL_H"]), T, p["RAIL_H"], fc="sienna", ec="k", lw=0.6))
-ax.add_patch(Rectangle((d["bp_rear"], zt - d["rail_lift"] - p["RAIL_H"] - 30), T, 30 + p["RAIL_H"] - 14, fc="peru", ec="k", lw=0.6))
-ax.text(d["bp_rear"] - 1, zt - 50, f"back plate\n(cut down here)\nM5 + {d['spacer']:.1f} spacer\nto the hopper", fontsize=7, ha="right")
+    ax.add_patch(Circle((yy, zt - d["rail_lift"]), p["GATE_WIRE"] / 2, fc="#888", ec="k"))
+ax.text(-128, d["feed_zat"](-128) - 14, "side-feed wires (x2, 14 apart, straight),\nback ends looped on the back keeper;\n"
+        "cross wire + post to the feed cradle's far tip", fontsize=8, ha="center")
+ax.text(-113, zt - 22, "arm (another x, dashed):\nback to the hopper's front slot", fontsize=7, color="#9a6a3a", ha="center")
 # balls: the queue at the bowl's bottom (its first ball), the feed line, one hopper ball beside the gap
 ax.add_patch(Circle((p["TRACK_Y"], zt), R, fc="#4a86c8", ec="k", lw=0.6))
 ax.text(p["TRACK_Y"], zt + R + 2, "queue at the\nbowl's bottom", ha="center", fontsize=8)

@@ -73,8 +73,19 @@ P = dict(                     # every number here is a parameter; the defaults a
                               # a bowl, so a ball left part way rolls back to the dip anyway; and any rise brings the
                               # rails up into the gate's bar (checked: 'bar over the rails')
     DIP=0.0,                  # a dip in the bowl's bottom (0: the bowl's own curvature holds the queue)
-    RAIL_GAP=14.0,            # rail plates' centre lines apart (ball centre 6.46 over their edges)
-    RAIL_H=12.0,
+    # LADDER (wire, Alex's ring-rail kit): two 14ga rails RAIL_GAP apart, each the same side-view polyline of LAD_SEGS
+    # straight segments per side with BEND_R bends at the vertices (one vertex at x = 0: the bowl's bottom is a V so
+    # the queue always settles there). The vertices sit low enough that every straight touches the ideal arc at its
+    # middle: the rails are never ABOVE the arc (the gate's bar runs on it). CRADLES: lift rings (RING_D) clipped to
+    # CRADLE_DEG of arc about their bottom, hanging across the track, the rails soldered inside them; one at every
+    # vertex and one under the feed. ARMS (Alex's last mile): a wire soldered to the far side of some cradles, back to the
+    # hopper's front slot (a loop under a keeper screw).
+    RAIL_GAP=14.0,            # rail wires' centre lines apart (ball centre 7.91 over them)
+    LAD_SEGS=3,               # straight segments each side of the bottom
+    BEND_R=60.0,              # bending jig at the vertices (15 / 30 / 45 / 60 available)
+    RING_D=20.0,              # the lift's rings (wire centreline)
+    CRADLE_DEG=150.0,         # arc kept, centred on the ring's bottom (a half ring's tips would touch the gate's bar)
+    ARM_VERTS=(-2, 1, 3),     # cradles (vertex index, 0 = bottom) that get an arm to the hopper
     TRACK_Y=-96.0,            # ball centre line y (lift y)
     PICK_ABOVE=6.0,           # the receiver's exit floor this far over the channel's floor at its high end
     RECV_SLOPE=12.0,          # the receiver tray's slope toward the rig (deg)
@@ -126,13 +137,28 @@ def derived(p=P):
     d["recv_exit_z"] = d["ch_z_lane"](d["ch_x1"]) + d["ch_w"] * ty + p["PICK_ABOVE"]       # over the channel's top end
     d["recv_y0"] = p["TRACK_Y"] - p["RAIL_GAP"] / 2 - 6.0                  # its far edge, under the far rail
     d["recv_z0"] = d["recv_exit_z"] + (d["recv_exit_y"] - d["recv_y0"]) * math.tan(math.radians(p["RECV_SLOPE"]))
-    # ladder: its rails' bottom (cross pieces) CLR over the receiver's far edge; ball centre RAIL_H + 6.46 over that
-    lift = math.sqrt(R * R - (p["RAIL_GAP"] / 2) ** 2)
+    # ladder (wire): ball centre over the rail wires' centres, the cradle ring's centre over them, the cradle's bottom
+    rw_ = p["GATE_WIRE"] / 2
+    lift = math.sqrt((R + rw_) ** 2 - (p["RAIL_GAP"] / 2) ** 2)
     d["rail_lift"] = lift
+    d["ring_h"] = math.sqrt((p["RING_D"] / 2 - 2 * rw_) ** 2 - (p["RAIL_GAP"] / 2) ** 2)    # ring centre over rail centres
+    d["lad_depth"] = lift - d["ring_h"] + p["RING_D"] / 2 + rw_                             # ball centre -> cradle bottom
+    tip = math.radians(p["CRADLE_DEG"] / 2)
+    d["tip"] = (p["RING_D"] / 2 * math.sin(tip), -lift + d["ring_h"] - p["RING_D"] / 2 * math.cos(tip))  # (y, z) about the ball
+    # its lowest part (the cradles at the vertices: sag under the arc) CLR over the receiver's far edge
     u = max(abs(p["RECV_AHEAD"]), abs(p["RECV_BEHIND"])) + abs(p["U_C"])  # a flat tray leaves the arc by u^2/2r
-    d["ladder_bot_z"] = d["recv_z0"] + 3.0 + p["CLR"] + p["DIP"] + u * u / (2 * (p["PEND_L"] - d["recv_z0"]))
-    d["ball_z"] = d["ladder_bot_z"] + p["RAIL_H"] + lift                    # ball centre on the push run (rig z)
-    d["r_ball"] = p["PEND_L"] - d["ball_z"]                                 # its radius from the pivot
+    sag = 0.0
+    for _ in range(3):                                                      # sag depends (weakly) on the radius
+        d["ladder_bot_z"] = d["recv_z0"] + 3.0 + p["CLR"] + p["DIP"] + u * u / (2 * (p["PEND_L"] - d["recv_z0"]))
+        d["ball_z"] = d["ladder_bot_z"] + d["lad_depth"] + sag              # ball centre on the ideal arc (rig z)
+        d["r_ball"] = math.hypot(p["PEND_L"] - d["ball_z"], p["U_C"])       # the bar's ball contact circles the pivot on
+                                                                            # this radius (the gate is U_C off the rig's axis)
+        th_min_ = math.asin(p["SWING_MIN"] / p["PEND_L"])
+        x_end_ = p["U_C"] + p["END_FRAC"] * d["r_ball"] * math.sin(th_min_)
+        dth = math.asin(x_end_ / d["r_ball"]) / p["LAD_SEGS"]
+        sag = d["r_ball"] * (1 / math.cos(dth / 2) - 1)
+    d["lad_dth"], d["sag"] = dth, sag
+    d["lad_rv"] = d["r_ball"] / math.cos(dth / 2)                           # ball-centre vertices on this radius
     d["pin_z"] = d["ball_z"] + p["GATE_AX"]                                 # the gate's axle (rig z)
     d["gate_h"] = p["GATE_AX"] + p["GATE_DROP"]                              # axle to the bar
     rw = p["GATE_WIRE"] / 2
@@ -141,6 +167,8 @@ def derived(p=P):
     th_min = math.asin(p["SWING_MIN"] / p["PEND_L"])
     d["x_end"] = p["U_C"] + p["END_FRAC"] * d["r_ball"] * math.sin(th_min)
     d["x_push0"] = -p["BACK_FRAC"] * d["x_end"] + 50.0                     # (parts start 50 before x_push0)
+    d["x_back"] = -d["lad_rv"] * math.sin(P_SEGS(p) * d["lad_dth"])         # the ladder's ends: its end vertices
+    d["x_end"] = -d["x_back"]
     d["x_dip"] = (p["QUEUE"] - 1) * R                                        # the queue: QUEUE balls around the bottom
     d["xq"] = d["x_dip"] - (p["QUEUE"] - 1) * 2 * R                          # the side feed's x
     d["bp_rear"] = p["TRACK_Y"] - p["RAIL_GAP"] / 2 - T / 2 - p["BP_OFF"] - T  # the ladder's back plate, rear face
@@ -148,7 +176,7 @@ def derived(p=P):
     # side feed: its front ball leans on the queue's ball (6 over it); the feed rails run back, rising FEED_SLOPE, to
     # the hopper's back keeper; the hopper gap's ball sits on them under the hopper's centre line
     d["feed_y1"] = p["TRACK_Y"] - math.sqrt((2 * R) ** 2 - 36.0)
-    d["feed_z1"] = -d["r_ball"] + 6.0                                        # world z (about the pivot), ~ bowl bottom
+    d["feed_z1"] = track_center_z(d["xq"], p, d) + 6.0                      # world z (about the pivot): 6 over the queue ball
     d["hop_y"] = d["feed_y1"] - p["FEED_K"] * 2 * R * math.cos(math.radians(p["FEED_SLOPE"]))   # hopper centre line
     d["frame_y"] = d["hop_y"] + 10.0                                         # verticals' (and the hopper's) front face
     d["frame_gap"] = 2.63 - d["frame_y"]                                     # F's frame-side face -> frame front face
@@ -163,11 +191,25 @@ def derived(p=P):
 
 def track_center_z(x_world, p, d):
     """the ball centre's world height along the ladder (world z measured up from the pivot, so negative)"""
-    rr = d["r_ball"]
-    base = -math.sqrt(max(rr * rr - x_world * x_world, 1.0))              # concentric with the gate's foot
+    # the polyline through the vertices (k * dth on radius lad_rv), its end segments extended
+    n, dth, rv = P_SEGS(p), d["lad_dth"], d["lad_rv"]
+    vx = [rv * math.sin(k * dth) for k in range(-n, n + 1)]
+    vz = [-rv * math.cos(k * dth) for k in range(-n, n + 1)]
+    i = min(max(np.searchsorted(vx, x_world) - 1, 0), len(vx) - 2)
+    base = vz[i] + (vz[i + 1] - vz[i]) * (x_world - vx[i]) / (vx[i + 1] - vx[i])
     rise = p["RISE"] * max(0.0, min(1.0, (x_world - (d["x_end"] - p["RISE_LEN"])) / p["RISE_LEN"])) ** 2
     dip = -p["DIP"] * max(0.0, 1 - abs(x_world - d["x_dip"]) / (p["QUEUE"] * R + 6))
     return base + rise + dip
+
+
+def P_SEGS(p):
+    return int(p["LAD_SEGS"])
+
+
+def lad_vertices(p, d):
+    """the ball-centre polyline's vertices (world x, z), bottom included"""
+    n = P_SEGS(p)
+    return [(d["lad_rv"] * math.sin(k * d["lad_dth"]), -d["lad_rv"] * math.cos(k * d["lad_dth"])) for k in range(-n, n + 1)]
 
 
 def to_world(xr, zr, th, p):
@@ -205,7 +247,7 @@ def checks(p=P):
     gate pin arm over it; and the timing/speeds of the hand-off"""
     d = derived(p)
     xs = np.linspace(d["x_push0"] - 40, d["x_end"], 200)
-    lad_bot = [(x, track_center_z(x, p, d) - d["rail_lift"] - p["RAIL_H"]) for x in xs]
+    lad_bot = [(x, track_center_z(x, p, d) - d["lad_depth"]) for x in xs]
     lad_top = [(x, track_center_z(x, p, d) + R) for x in xs]               # balls on it
     th_max = math.asin(p["SWING_MAX"] / p["PEND_L"])
     worst_recv, worst_arm = 1e9, 1e9
@@ -232,7 +274,9 @@ def checks(p=P):
     for th in np.linspace(-th_max, th_max, 1441):
         xw, zw = to_world(p["U_C"], zb, th, p)
         if d["x_push0"] - 40 <= xw <= d["x_end"]:
-            worst_bar = min(worst_bar, zw - (track_center_z(xw, p, d) - d["rail_lift"]))
+            tc = track_center_z(xw, p, d)
+            worst_bar = min(worst_bar, zw - (tc - d["rail_lift"] + p["GATE_WIRE"] / 2),       # rail wires' tops
+                            zw - (tc + d["tip"][1] + p["GATE_WIRE"] / 2))                   # cradle tips' tops
     d["bar_over_rails"] = worst_bar
     w = 2 * math.pi / p["PERIOD"]
     rows = []
@@ -247,7 +291,7 @@ def checks(p=P):
 
 def main():
     d, wr, wa, rows = checks()
-    print(json.dumps({k: round(v, 2) for k, v in d.items() if not callable(v)}, indent=0))
+    print(json.dumps({k: round(v, 2) for k, v in d.items() if isinstance(v, (int, float))}, indent=0))
     print(f"receiver under the ladder: worst gap {wr:.2f} mm (all swings to the maximum)")
     print(f"gate vs the side feed's waiting ball: worst gap {wa:.2f} mm")
     print(f"gate's bar over the ladder's rails: worst gap {d['bar_over_rails']:.2f} mm; fold to pass over a ball "
@@ -255,7 +299,8 @@ def main():
     hz = lambda z: d["pivot_above_frame"] + z
     print(f"hopper: 2 x 2020 {d['hop_len']:.1f} long between the verticals, {P['HOP_GAP']:.0f} gap at x {d['xq']:.1f}; top face "
           f"{hz(d['hop_top0']):.0f} over the frame's bottom edge at the gap, {hz(d['hop_top'](P['FRAME_W'] / 2 - 20)):.0f} at "
-          f"the verticals ({P['HOP_SLOPE']:.1f} deg); back plate -> front keeper spacers {d['spacer']:.1f} mm; "
+          f"the verticals ({P['HOP_SLOPE']:.1f} deg); "
+          f"ladder: wire rails, {P_SEGS(P) * 2} straights, bends {math.degrees(d['lad_dth']):.1f} deg on R{P['BEND_R']:.0f}, sag {d['sag']:.2f}; "
           f"frame front face -> F's frame-side face {d['frame_gap']:.1f} mm (set by FEED_K)")
     for r in rows:
         print(f"{r[0]:10s} +-{r[1]:.0f}: gate at the end {r[2]:.0f} mm/s, past the end {r[3]:.2f} s")
@@ -313,40 +358,101 @@ def frame_hopper_scad(p, d):
     return L
 
 
+def fillet(pts, r, n=8):
+    """a 2D polyline with each interior corner replaced by an arc of radius r (the bending jig)"""
+    out = [pts[0]]
+    for i in range(1, len(pts) - 1):
+        a, b, c = (np.array(v, float) for v in (pts[i - 1], pts[i], pts[i + 1]))
+        u, v = (a - b) / np.linalg.norm(a - b), (c - b) / np.linalg.norm(c - b)
+        ang = math.acos(max(-1.0, min(1.0, float(np.dot(u, v)))))
+        t = r / math.tan(ang / 2)
+        p0, p1 = b + u * t, b + v * t
+        bis = (u + v) / np.linalg.norm(u + v)
+        ctr = b + bis * r / math.sin(ang / 2)
+        a0, a1 = math.atan2(*(p0 - ctr)[::-1]), math.atan2(*(p1 - ctr)[::-1])
+        if a1 - a0 > math.pi:
+            a1 -= 2 * math.pi
+        if a0 - a1 > math.pi:
+            a1 += 2 * math.pi
+        out += [tuple(ctr + r * np.array([math.cos(a0 + (a1 - a0) * k / n), math.sin(a0 + (a1 - a0) * k / n)])) for k in range(n + 1)]
+    out.append(pts[-1])
+    return out
+
+
+def wire_parts(p=P, d=None):
+    """the fixed wire work, world coordinates (x, y, z about the pivot): rails (2 identical side views), cradles (clipped
+    rings), arms to the hopper (examples of Alex's last mile), the side feed (2 straight wires + a cross wire under their
+    front ends, soldered to the feed cradle's far tip). Returns dict name -> list of 3D polylines, plus the rail's 2D
+    side view (x, z of its centre line, vertices) for the template."""
+    d = d or derived(p)
+    rw = p["GATE_WIRE"] / 2
+    verts = [(x, z - d["rail_lift"]) for x, z in lad_vertices(p, d)]       # rail centre line, sharp corners
+    side = fillet(verts, p["BEND_R"])
+    out = {"rails": [[(x, p["TRACK_Y"] + sy * p["RAIL_GAP"] / 2, z) for x, z in side] for sy in (-1, 1)]}
+    # cradles: at every vertex but the bottom, and one under the feed (it carries the feed's front)
+    cx = [x for k, (x, _) in enumerate(lad_vertices(p, d)) if k != P_SEGS(p)] + [d["xq"]]
+    half = math.radians(p["CRADLE_DEG"] / 2)
+    cr = []
+    for x in cx:
+        zc = track_center_z(x, p, d) - d["rail_lift"] + d["ring_h"]
+        cr.append([(x, p["TRACK_Y"] + p["RING_D"] / 2 * math.sin(a), zc - p["RING_D"] / 2 * math.cos(a))
+                   for a in np.linspace(-half, half, 25)])
+    out["cradles"] = cr
+    # arms: from a cradle's far tip straight back (level) past the receiver's far edge, then to the hopper's front
+    # slot line at the front keeper's face, ending in a loop (an M5 under a keeper screw)
+    arms = []
+    verts_all = lad_vertices(p, d)
+    for k in p["ARM_VERTS"]:
+        x = verts_all[P_SEGS(p) + k][0]
+        ty, tz = p["TRACK_Y"] - d["tip"][0], track_center_z(x, p, d) + d["tip"][1]
+        zs = d["hop_top"](x) - 10.0
+        yk = d["wall_y"] + rw
+        arm = [(x, ty - rw, tz), (x, d["recv_y0"] - 4, tz), (x, yk + 6, zs), (x, yk, zs)]
+        loop = [(x + 4.5 * math.sin(a), yk, zs + 4.5 - 4.5 * math.cos(a)) for a in np.linspace(0, 2 * math.pi, 17)]
+        arms.append(arm + [(x, yk, zs - 0.0)] + loop)
+    out["arms"] = arms
+    # side feed: two straight wires along y at xq -+ 7 (FEED_SLOPE), from the hopper's back keeper to just short of the
+    # gate's bar; a cross wire under their front ends (soldered to both and to the feed cradle's far tip)
+    ye = p["TRACK_Y"] - p["RAIL_GAP"] / 2 - 2 * rw - 1.6 - 1.5            # the bar's tip + CLR
+    yw = d["frame_y"] - 20.0 - T - 2.0
+    fz = lambda y: d["feed_zat"](y) - d["rail_lift"]
+    out["feed"] = [[(d["xq"] + sx * p["RAIL_GAP"] / 2, yw, fz(yw)), (d["xq"] + sx * p["RAIL_GAP"] / 2, ye, fz(ye))] for sx in (-1, 1)]
+    out["feed_cross"] = [[(d["xq"] - p["RAIL_GAP"] / 2 - 3, ye + 0.5, fz(ye) - 2 * rw), (d["xq"] + p["RAIL_GAP"] / 2 + 3, ye + 0.5, fz(ye) - 2 * rw)]]
+    out["feed_post"] = [[(d["xq"], ye + 0.5, fz(ye) - 2 * rw), (d["xq"], p["TRACK_Y"] - d["tip"][0], track_center_z(d["xq"], p, d) + d["tip"][1])]]
+    out["_side"], out["_verts"], out["_ye"] = side, verts, ye
+    return out
+
+
+def wires_scad(p, d):
+    W = wire_parts(p, d)
+    rw = p["GATE_WIRE"] / 2
+    L = [f"module wpath(pts) {{ for (i = [0 : len(pts) - 2]) hull() {{ translate(pts[i]) sphere({rw:.3f}, $fn = 8); "
+         f"translate(pts[i + 1]) sphere({rw:.3f}, $fn = 8); }} }}", "module wires() {"]
+    col = {"rails": "#b8b8c0", "cradles": "#d08a3a", "arms": "#9a6a3a", "feed": "#b8b8c0", "feed_cross": "#9a6a3a",
+           "feed_post": "#9a6a3a"}
+    for k, c in col.items():
+        for pl in W[k]:
+            L.append(f"  color(\"{c}\") wpath([" + ",".join(f"[{a:.2f},{b:.2f},{z:.2f}]" for a, b, z in pl) + "]);")
+    L.append("}")
+    return L
+
+
 def scad_text(p=P):
     d = derived(p)
-    xs = np.linspace(d["x_push0"] - 60, d["x_end"], 80)
-    top = [(x, track_center_z(x, p, d) - d["rail_lift"]) for x in xs]
-    rail = top + [(x, z - p["RAIL_H"]) for x, z in top[::-1]]
     xq = d["xq"]
     yr0, yr1 = p["TRACK_Y"] - p["RAIL_GAP"] / 2, p["TRACK_Y"] + p["RAIL_GAP"] / 2
     yf = p["TRACK_Y"] - p["RAIL_GAP"] / 2 - 2 * R - 6
     pl = lambda pts: "[" + ",".join(f"[{x:.2f},{z:.2f}]" for x, z in pts) + "]"
     zf = lambda z: z - p["PEND_L"]                                           # rig z -> about the pivot
-    ps_, dp_ = parts(p)                                                      # the fixed plates' real outlines
-    Z0_ = dp_["r_ball"] + 40.0
-
-    def pg(g):                                                               # outline (x, z + Z0) -> polygon(points, paths)
-        rings = [list(g.exterior.coords)[:-1]] + [list(r.coords)[:-1] for r in g.interiors]
-        pts, paths, k = [], [], 0
-        for r_ in rings:
-            pts += r_
-            paths.append(list(range(k, k + len(r_))))
-            k += len(r_)
-        return ("[" + ",".join(f"[{a:.2f},{b - Z0_:.2f}]" for a, b in pts) + "], " + str(paths)).replace(" ", "")
     L = [f"// entry pickup, generated by pickup.py. Do not edit.",
          "TH = 0; GATE = 0; BR = []; BF = []; HIDE_WALL = 1; $fn = 24;",
          f"R = {R}; PL = {p['PEND_L']}; T = {T};",
          "module xz(pts, paths, y0, y1, c) { color(c) translate([0, y1, 0]) rotate([90, 0, 0]) linear_extrude(y1 - y0) polygon(pts, paths); }",
          "module yz(pts, paths, x0, x1, c) { color(c) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) polygon(pts, paths); }",
          *frame_hopper_scad(p, d),
+         *wires_scad(p, d),
          "module fixed() {",
-         f"  xz({pg(ps_['pk_rail'])}, {yr0 - T / 2}, {yr0 + T / 2}, \"sienna\");",
-         f"  xz({pg(ps_['pk_rail'])}, {yr1 - T / 2}, {yr1 + T / 2}, \"sienna\");",
-         f"  for (x = [{xs[5]:.1f}, {xs[40]:.1f}, {xs[75]:.1f}]) color(\"saddlebrown\") translate([x - T / 2, {d['bp_rear']:.2f}, "
-         f"{track_center_z(xs[40], p, d) - d['rail_lift'] - p['RAIL_H']:.2f}]) cube([T, {yr1 + T / 2 - d['bp_rear']:.2f}, 3]);",
-         f"  xz({pg(ps_['pk_back'])}, {d['bp_rear']:.2f}, {d['bp_rear'] + T:.2f}, \"peru\");",
-         f"  for (s = [-1, 1]) yz({pg(ps_['pk_feed'])}, {xq:.2f} + s * 7 - {T / 2}, {xq:.2f} + s * 7 + {T / 2}, \"burlywood\");",
+         "  wires();",
          "  frame(); hopper();",
          "  for (b = BF) color(\"steelblue\") translate(b) sphere(R);",
          "}",
@@ -500,51 +606,7 @@ def parts(p=P):
     """2D outlines. Fixed parts in (world x along the track, world z + Z0); rig parts in their own planes."""
     d = derived(p)
     Z0 = d["r_ball"] + 40.0                         # world z offset so the fixed plates sit at positive z
-    xs = np.linspace(d["x_push0"] - 50, d["x_end"], 90)
-    top = [(x, track_center_z(x, p, d) - d["rail_lift"] + Z0) for x in xs]
-    H_r = p["RAIL_H"] - 4.0                         # rungs stay 4 under the rails' tops (the ball sags 3.06)
-    rung_x = [xs[3], xs[45], xs[-4]]
-    bot_at = lambda x: np.interp(x, xs, [z for _, z in top]) - p["RAIL_H"]
-    # rails: top = ball line - 6.46, slots from the bottom (half the rung height) for the rungs
-    rail = Polygon(top + [(x, z - p["RAIL_H"]) for x, z in top[::-1]])
-    rail = rail.difference(unary_union([slot(x, bot_at(x) - 1, bot_at(x) + H_r / 2) for x in rung_x]))
-    # rungs (y-z): y from the rig-side rail's outer face to through the back plate; slots from the top at the rails
-    y_rig = p["TRACK_Y"] + p["RAIL_GAP"] / 2 + T / 2 + 1.0
-    y_far = p["TRACK_Y"] - p["RAIL_GAP"] / 2 - T / 2
-    y_bp0 = y_far - p["BP_OFF"]                      # back plate's inner face
-    rung = box(y_bp0 - T, 0, y_rig, H_r).union(box(y_bp0 - T - 3, 1.5, y_bp0 - T, H_r - 1.5))   # tab beyond the plate
-    rung = rung.difference(unary_union([box(yy - T / 2 - SL, H_r / 2, yy + T / 2 + SL, H_r + 1)
-                                        for yy in (p["TRACK_Y"] - p["RAIL_GAP"] / 2, p["TRACK_Y"] + p["RAIL_GAP"] / 2)]))
-    rung = rung.difference(box(y_bp0 - T - SL, -1, y_bp0 + SL, 1.5)).difference(box(y_bp0 - T - SL, H_r - 1.5, y_bp0 + SL, H_r + 1))
-    # back plate (x-z): a band following the ladder, slots for the rungs' tabs, cut down where the side feed crosses
-    # it; 2 M5 (on spacer tubes through the hopper's front keeper) into the hopper rails' front slots
-    band_top = [(x, z - p["RAIL_H"] + H_r - 1.5) for x, z in top]
-    band = Polygon(band_top + [(x, z - p["RAIL_H"] - 30) for x, z in top[::-1]])
-    m5_pts = [(x, d["hop_top"](x) - 10.0 + Z0) for x in (-BP_M5_X, BP_M5_X)]
-    for x, z in m5_pts:
-        if not band.buffer(-5.0).contains(Point(x, z)):
-            print(f"!! back plate M5 at x {x:.0f} is not inside the plate (move BP_M5_X)")
-    m5 = unary_union([Point(x, z).buffer(2.6, 24) for x, z in m5_pts])
-    rs = unary_union([box(x - T / 2 - SL, bot_at(x) + 1.5 - SL, x + T / 2 + SL, bot_at(x) + H_r - 1.5 + SL) for x in rung_x])
-    xq = d["xq"]                                                    # the side feed comes in here
-    dipcut = box(xq - 14 - SL, bot_at(xq) - 2, xq + 14 + SL, 999)
-    dip_top = bot_at(xq) - 2
-    back = band.difference(unary_union([m5, rs, dipcut]))
-    back = back.union(box(xq - 14, dip_top - 12, xq + 14, dip_top)).difference(        # a ledge for the feed rails,
-        unary_union([box(xq + sx * 7 - T / 2 - SL, dip_top - 6, xq + sx * 7 + T / 2 + SL, dip_top + 1) for sx in (-1, 1)]))
-    # side feed rails (y-z): from the wall to the far rail, falling 10 deg toward the ladder, ending with the ball centre
-    # 6 over the dip's (so it drops in over the far rail)
-    ye, yw = y_far - 1.0, d["frame_y"] - 20.0                      # ladder's far rail .. the hopper's back face
-    f_top = lambda y: d["feed_zat"](y) + Z0 - d["rail_lift"]
-    fys = np.linspace(yw, ye, 12)
-    feed = Polygon([(y, f_top(y)) for y in fys] + [(y, f_top(y) - 10) for y in fys[::-1]])
-    # half-lap: a notch up from the feed rail's bottom where it crosses the back plate's ledge (y_bp0 - T .. y_bp0)
-    # it sits in the ledge's slot (bottom dip_top - 6); its legs either side of the plate reach 3 lower; its back end
-    # tabs through the hopper's back keeper (the piece that bridges the gap)
-    leg_bot = dip_top - 9
-    feed = feed.union(box(yw - T - 1.0, f_top(yw) - 8, yw + 0.1, f_top(yw) - 3))
-    feed = feed.union(box(y_bp0 - T - 3, leg_bot, y_bp0 - T + 0.1, f_top(y_bp0) - 4)).difference(   # rear leg only:
-        box(y_bp0 - T - SL, leg_bot - 1, y_bp0 + SL, dip_top - 6))                          # the receiver passes in front
+    # (the fixed ladder, side feed and their supports are wire now: see wire_parts() and the bending template)
     # ---- rig: spine (x-z, rig z): channel wall, window for the receiver's exit, arm tower, standoff holes
     zch = d["ch_z_lane"]
     x0, x1 = p["CH_X0"] - 5, d["ch_x1"] + 5
@@ -601,13 +663,12 @@ def parts(p=P):
         x0_, x1_ = xc - R - 1.5, xc + R + 1.5
         return Polygon([(x0_, zch(x0_) - 0.5), (x1_, zch(x1_) - 0.5), (x1_, 999), (x0_, 999)])
     cw = cw.difference(unary_union([opening(sx * p["LANE_X"]) for sx in (-1, 1)]))
-    out = dict(pk_rail=rail, pk_rung=rung, pk_back=back, pk_feed=feed, pk_spine=spine, pk_brg=brg, pk_rfloor=rfloor,
+    out = dict(pk_spine=spine, pk_brg=brg, pk_rfloor=rfloor,
                pk_rside_b=rside_back, pk_rside_f=rside_front, pk_cfloor=cfloor, pk_cwall=cw)
     return out, d
 
 
-KIT = {"pickup_fixed": [("pk_rail", 2), ("pk_rung", 3), ("pk_back", 1), ("pk_feed", 2)],          # the ladder + side feed
-       "pickup_rig": [("pk_spine", 1), ("pk_brg", 1), ("pk_rfloor", 1), ("pk_rside_b", 1), ("pk_rside_f", 1),
+KIT = {"pickup_rig": [("pk_spine", 1), ("pk_brg", 1), ("pk_rfloor", 1), ("pk_rside_b", 1), ("pk_rside_f", 1),
                       ("pk_cfloor", 1), ("pk_cwall", 1)]}                                          # the C-frame
 
 
