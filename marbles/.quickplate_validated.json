@@ -1,0 +1,82 @@
+{
+ "33e9c50f5c60ab49950e855552e83eedb61e17aad73f62045c3388256aa4eb8b": {
+  "file": "parts/spiral_rib_jig/rib0.json",
+  "assemblies": {
+   "spiral_rib_jig": {
+    "status": "FAIL",
+    "date": "2026-12-21T20:32:32",
+    "report": "validate/reports/spiral_rib_jig/report.md"
+   }
+  }
+ },
+ "b42c61a10c32df7f4320fd377d1f6cf2fcc812e679fd1add5537e8e3a42987a3": {
+  "file": "parts/spiral_rib_jig/rib1.json",
+  "assemblies": {
+   "spiral_rib_jig": {
+    "status": "FAIL",
+    "date": "2026-12-21T20:32:32",
+    "report": "validate/reports/spiral_rib_jig/report.md"
+   }
+  }
+ },
+ "14ad8cbfefd3185a6b0028dbe1e42b28e5fad6b25cee176b01ab5055fdbce0f2": {
+  "file": "parts/spiral_rib_jig/rib2.json",
+  "assemblies": {
+   "spiral_rib_jig": {
+    "status": "FAIL",
+    "date": "2026-12-21T20:32:32",
+    "report": "validate/reports/spiral_rib_jig/report.md"
+   }
+  }
+ },
+ "59a90c79d6a777f222880c0256f8f56c2567f125b5912f1301d9d7a4d95717a1": {
+  "file": "parts/spiral_rib_jig/rib3.json",
+  "assemblies": {
+   "spiral_rib_jig": {
+    "status": "FAIL",
+    "date": "2026-12-21T20:32:32",
+    "report": "validate/reports/spiral_rib_jig/report.md"
+   }
+  }
+ },
+ "1817c79ff2bf4dd7e09d738634d8508ff36f3d3077d3f6028d4d6f87b02972e0": {
+  "file": "parts/spiral_rib_jig/rib4.json",
+  "assemblies": {
+   "spiral_rib_jig": {
+    "status": "FAIL",
+    "date": "2026-12-21T20:32:32",
+    "report": "validate/reports/spiral_rib_jig/report.md"
+   }
+  }
+ },
+ "1846ba12b16fccc77e0e9e0deb95935c371ec4dc29617c84457e506e008fd63f": {
+  "file": "parts/spiral_rib_jig/rib5.json",
+  "assemblies": {
+   "spiral_rib_jig": {
+    "status": "FAIL",
+    "date": "2026-12-21T20:32:32",
+    "report": "validate/reports/spiral_rib_jig/report.md"
+   }
+  }
+ },
+ "1b82a5eb4a7ef96bcaf3554f2048b7f9ac45e3707a581d8cd47254be4fdd1a26": {
+  "file": "parts/spiral_rib_jig/rib6.json",
+  "assemblies": {
+   "spiral_rib_jig": {
+    "status": "FAIL",
+    "date": "2026-12-21T20:32:32",
+    "report": "validate/reports/spiral_rib_jig/report.md"
+   }
+  }
+ },
+ "79ce3c05d37ed733a6e531933205333fe85e7848618a0cfc0b09aeb1d4430556": {
+  "file": "parts/spiral_rib_jig/rib7.json",
+  "assemblies": {
+   "spiral_rib_jig": {
+    "status": "FAIL",
+    "date": "2026-12-21T20:32:32",
+    "report": "validate/reports/spiral_rib_jig/report.md"
+   }
+  }
+ }
+}

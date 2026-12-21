@@ -1,0 +1,149 @@
+{
+ "assembly": "pendulum_fourbar",
+ "status": "PASS",
+ "date": "2026-12-21T20:33:28",
+ "static": [
+  {
+   "check": "pose",
+   "ok": true,
+   "msg": "40 poses checked"
+  },
+  {
+   "check": "connected",
+   "ok": true,
+   "msg": "every part reaches the ground through joints / resting contact",
+   "parts": []
+  },
+  {
+   "check": "mate",
+   "ok": true,
+   "msg": "0 bolt/axle passages checked against real holes and slots"
+  },
+  {
+   "check": "interference",
+   "ok": true,
+   "msg": "40 parts, 0 clashing pairs (> 0.05 mm^3)"
+  }
+ ],
+ "part_files": {},
+ "notes": [
+  "Links, axle positions, masses: real (bar48_sweep.py, top pivots 160 apart). Everything named ph_* is a PLACEHOLDER (no cut files for the stream-1 rig yet): this assembly can't gate a cut until they are real part files.",
+  "Drive: 3 N m on one top hinge, only within +-0.04 rad of hanging and in the direction of motion (like the door-lock actuator's push), until the rig bottom first swings 300 out; then it coasts."
+ ],
+ "dynamic": {
+  "collisions": [],
+  "balls": {
+   "ball_t0_0": {
+    "start": [
+     -15.0,
+     0.0,
+     142.3
+    ],
+    "end": [
+     230.0,
+     10.0,
+     144.5
+    ],
+    "moved": 245.2,
+    "touching": [
+     "ph_tray0_floor"
+    ],
+    "fell": false,
+    "vmax_mm_s": 874,
+    "tunnel_risk": false
+   },
+   "ball_t0_1": {
+    "start": [
+     15.0,
+     0.0,
+     142.3
+    ],
+    "end": [
+     230.0,
+     -10.4,
+     144.5
+    ],
+    "moved": 215.3,
+    "touching": [
+     "ph_tray0_floor"
+    ],
+    "fell": false,
+    "vmax_mm_s": 874,
+    "tunnel_risk": false
+   },
+   "ball_t1_0": {
+    "start": [
+     -15.0,
+     0.0,
+     542.3
+    ],
+    "end": [
+     264.5,
+     -10.5,
+     543.6
+    ],
+    "moved": 279.7,
+    "touching": [
+     "ph_tray1_floor"
+    ],
+    "fell": false,
+    "vmax_mm_s": 971,
+    "tunnel_risk": false
+   },
+   "ball_t1_1": {
+    "start": [
+     15.0,
+     0.0,
+     542.3
+    ],
+    "end": [
+     264.5,
+     10.5,
+     543.6
+    ],
+    "moved": 249.7,
+    "touching": [
+     "ph_tray1_floor"
+    ],
+    "fell": false,
+    "vmax_mm_s": 971,
+    "tunnel_risk": false
+   },
+   "ball_t2_0": {
+    "start": [
+     -15.0,
+     0.0,
+     992.3
+    ],
+    "end": [
+     288.2,
+     -8.9,
+     995.6
+    ],
+    "moved": 303.3,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 1081,
+    "tunnel_risk": false
+   },
+   "ball_t2_1": {
+    "start": [
+     15.0,
+     0.0,
+     992.3
+    ],
+    "end": [
+     288.2,
+     10.2,
+     995.6
+    ],
+    "moved": 273.4,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 1081,
+    "tunnel_risk": false
+   }
+  },
+  "drift": {}
+ }
+}

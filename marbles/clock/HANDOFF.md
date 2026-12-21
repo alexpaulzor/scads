@@ -7,6 +7,10 @@ History and lessons are in `NOTES.md`, the roadmap in `ROADMAP.md`, the pickup c
 
 - **Repos:** `alexpaulzor/scads` (this project, `marbles/clock`) and `alexpaulzor/cnc_vibes` (the laser toolchain:
   `quickcut/gcode.py`, `quickcut/quickplate.py`). Clone cnc_vibes next to scads (`/home/user/cnc_vibes`); the scripts import it.
+- **Check the assembly before plating** (`marbles/validate/`, README there): a manifest places the real part files
+  plus bought hardware in 3D. `run.py <assembly>` checks holes/slots/clashes (trimesh + manifold3d) and the motion
+  with gravity (MuJoCo), and records the part files' hashes. quickplate warns about uncovered part files
+  (`--require-validated` refuses). One-off jigs: `save_part(..., validate=False)`.
 - **Laser G-code only through quickcut; layouts only through quickplate** (cnc_vibes `CLAUDE.md`): geometry -> part
   files (`quickplate.save_part`) -> `quickplate.plate(files, (300, 290), "ply3", out_dir, stem)` -> `gcode.write`.
   Machine: AnoleX 4030, 10 W diode; safe travel X <= 379, Y < 292; file names <= 57 chars, lines < 255 chars.

@@ -122,6 +122,12 @@ Not worth pursuing now: Pyslvs or Linkage (nothing left to synthesise), Simscape
 for no gain), FEA (ply3 parts fail at slivers and joints, which the design rules already avoid), and PyBullet (barely
 maintained; MuJoCo covers it).
 
+## Follow-up (built 2026-12-21)
+
+Route A became an assembly validation gate: `marbles/validate/` (README there). trimesh + manifold3d handle the static
+checks on the real part files and hardware: holes and slots line up, interference, floating parts. MuJoCo runs the
+motion with gravity, and quickplate warns about (or, with a flag, refuses) part files without a passing report.
+
 ## Sources
 
 - FreeCAD 1.1 release: https://blog.freecad.org/2026/03/25/freecad-version-1-1-released/ , https://wiki.freecad.org/Release_notes_1.1

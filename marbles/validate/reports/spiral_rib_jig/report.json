@@ -1,0 +1,299 @@
+{
+ "assembly": "spiral_rib_jig",
+ "status": "FAIL",
+ "date": "2026-12-21T20:32:32",
+ "static": [
+  {
+   "check": "pose",
+   "ok": true,
+   "msg": "53 poses checked"
+  },
+  {
+   "check": "connected",
+   "ok": true,
+   "msg": "every part reaches the ground through joints / resting contact",
+   "parts": []
+  },
+  {
+   "check": "mate",
+   "ok": true,
+   "msg": "64 bolt/axle passages checked against real holes and slots"
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "post_lo rests on table: closest 0.00 mm",
+   "parts": [
+    "post_lo",
+    "table"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "spoke0 rests on table: closest 0.00 mm",
+   "parts": [
+    "spoke0",
+    "table"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "spoke1 rests on table: closest 0.00 mm",
+   "parts": [
+    "spoke1",
+    "table"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "spoke2 rests on table: closest 0.00 mm",
+   "parts": [
+    "spoke2",
+    "table"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "spoke3 rests on table: closest 0.00 mm",
+   "parts": [
+    "spoke3",
+    "table"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "spoke4 rests on table: closest 0.00 mm",
+   "parts": [
+    "spoke4",
+    "table"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "spoke5 rests on table: closest 0.00 mm",
+   "parts": [
+    "spoke5",
+    "table"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "spoke6 rests on table: closest 0.00 mm",
+   "parts": [
+    "spoke6",
+    "table"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "spoke7 rests on table: closest 0.00 mm",
+   "parts": [
+    "spoke7",
+    "table"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "wire_spiral rests on rib0: closest 0.01 mm",
+   "parts": [
+    "wire_spiral",
+    "rib0"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "wire_spiral rests on rib1: closest 0.00 mm",
+   "parts": [
+    "wire_spiral",
+    "rib1"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "wire_spiral rests on rib2: closest 0.05 mm",
+   "parts": [
+    "wire_spiral",
+    "rib2"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "wire_spiral rests on rib3: closest 0.01 mm",
+   "parts": [
+    "wire_spiral",
+    "rib3"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "wire_spiral rests on rib4: closest 0.00 mm",
+   "parts": [
+    "wire_spiral",
+    "rib4"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "wire_spiral rests on rib5: closest 0.00 mm",
+   "parts": [
+    "wire_spiral",
+    "rib5"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "wire_spiral rests on rib6: closest 0.01 mm",
+   "parts": [
+    "wire_spiral",
+    "rib6"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "wire_spiral rests on rib7: closest 0.00 mm",
+   "parts": [
+    "wire_spiral",
+    "rib7"
+   ]
+  },
+  {
+   "check": "interference",
+   "ok": false,
+   "msg": "post_hi x wire_spiral: 0.182 mm^3 overlap near [0.10000000149011612, 13.800000190734863, 97.5]",
+   "a": "post_hi",
+   "b": "wire_spiral",
+   "volume": 0.182,
+   "at": [
+    0.10000000149011612,
+    13.800000190734863,
+    97.5
+   ]
+  },
+  {
+   "check": "interference",
+   "ok": false,
+   "msg": "spoke0 x wire_spiral: 61.481 mm^3 overlap near [130.0, 0.30000001192092896, 19.0]",
+   "a": "spoke0",
+   "b": "wire_spiral",
+   "volume": 61.481,
+   "at": [
+    130.0,
+    0.30000001192092896,
+    19.0
+   ]
+  },
+  {
+   "check": "interference",
+   "ok": false,
+   "msg": "spoke1 x wire_spiral: 65.665 mm^3 overlap near [93.30000305175781, 93.19999694824219, 17.899999618530273]",
+   "a": "spoke1",
+   "b": "wire_spiral",
+   "volume": 65.665,
+   "at": [
+    93.30000305175781,
+    93.19999694824219,
+    17.899999618530273
+   ]
+  },
+  {
+   "check": "interference",
+   "ok": false,
+   "msg": "spoke2 x wire_spiral: 65.663 mm^3 overlap near [-0.0, 133.6999969482422, 16.700000762939453]",
+   "a": "spoke2",
+   "b": "wire_spiral",
+   "volume": 65.663,
+   "at": [
+    -0.0,
+    133.6999969482422,
+    16.700000762939453
+   ]
+  },
+  {
+   "check": "interference",
+   "ok": false,
+   "msg": "rib3 x wire_spiral: 0.82 mm^3 overlap near [-0.20000000298023224, 16.799999237060547, 95.0999984741211]",
+   "a": "rib3",
+   "b": "wire_spiral",
+   "volume": 0.82,
+   "at": [
+    -0.20000000298023224,
+    16.799999237060547,
+    95.0999984741211
+   ]
+  },
+  {
+   "check": "interference",
+   "ok": false,
+   "msg": "spoke3 x wire_spiral: 7.525 mm^3 overlap near [-94.69999694824219, 95.9000015258789, 15.399999618530273]",
+   "a": "spoke3",
+   "b": "wire_spiral",
+   "volume": 7.525,
+   "at": [
+    -94.69999694824219,
+    95.9000015258789,
+    15.399999618530273
+   ]
+  },
+  {
+   "check": "interference",
+   "ok": false,
+   "msg": "rib5 x wire_spiral: 5.153 mm^3 overlap near [-7.699999809265137, 9.0, 96.0]",
+   "a": "rib5",
+   "b": "wire_spiral",
+   "volume": 5.153,
+   "at": [
+    -7.699999809265137,
+    9.0,
+    96.0
+   ]
+  },
+  {
+   "check": "interference",
+   "ok": false,
+   "msg": "spoke7 x wire_spiral: 14.345 mm^3 overlap near [90.9000015258789, -90.30000305175781, 19.700000762939453]",
+   "a": "spoke7",
+   "b": "wire_spiral",
+   "volume": 14.345,
+   "at": [
+    90.9000015258789,
+    -90.30000305175781,
+    19.700000762939453
+   ]
+  },
+  {
+   "check": "interference",
+   "ok": false,
+   "msg": "53 parts, 8 clashing pairs (> 0.05 mm^3)"
+  }
+ ],
+ "part_files": {
+  "/home/user/scads/marbles/parts/spiral_rib_jig/rib0.json": "33e9c50f5c60ab49950e855552e83eedb61e17aad73f62045c3388256aa4eb8b",
+  "/home/user/scads/marbles/parts/spiral_rib_jig/rib1.json": "b42c61a10c32df7f4320fd377d1f6cf2fcc812e679fd1add5537e8e3a42987a3",
+  "/home/user/scads/marbles/parts/spiral_rib_jig/rib2.json": "14ad8cbfefd3185a6b0028dbe1e42b28e5fad6b25cee176b01ab5055fdbce0f2",
+  "/home/user/scads/marbles/parts/spiral_rib_jig/rib3.json": "59a90c79d6a777f222880c0256f8f56c2567f125b5912f1301d9d7a4d95717a1",
+  "/home/user/scads/marbles/parts/spiral_rib_jig/rib4.json": "1817c79ff2bf4dd7e09d738634d8508ff36f3d3077d3f6028d4d6f87b02972e0",
+  "/home/user/scads/marbles/parts/spiral_rib_jig/rib5.json": "1846ba12b16fccc77e0e9e0deb95935c371ec4dc29617c84457e506e008fd63f",
+  "/home/user/scads/marbles/parts/spiral_rib_jig/rib6.json": "1b82a5eb4a7ef96bcaf3554f2048b7f9ac45e3707a581d8cd47254be4fdd1a26",
+  "/home/user/scads/marbles/parts/spiral_rib_jig/rib7.json": "79ce3c05d37ed733a6e531933205333fe85e7848618a0cfc0b09aeb1d4430556"
+ },
+ "notes": [
+  "Ribs are the real part files (marbles/parts/spiral_rib_jig/rib*.json); post, spokes, rod, M5 heads (socket 8.5 x 5 + washer 10 x 1) and the wire are drawn from HANDOFF stream 3 / spiral_rib_jig.py. 2020 is drawn as a solid 20 x 20 box (no slots, sharp corners).",
+  "Spokes: drawn on the table from 25 to 135 from the axis. HANDOFF says ~15..135, but flat spokes 45 deg apart overlap closer than ~24 (try build(spoke_start=15))."
+ ]
+}
