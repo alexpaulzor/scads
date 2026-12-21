@@ -141,6 +141,9 @@ def build_rig(p, d):
         zt = d["c"] + p["T_H"]
         rig.append(Seg((-p["T_HALF"], yb, zt), (p["T_HALF"], yb, zt), rw, kind="T", name="T bar"))
         rig.append(Seg((0, yb, zt), (0, d["web_y0"], zt), rw, kind="T", name="T stem"))
+        if p.get("T_TOOTH", 0.0) > 0:                         # a tooth down from the stem at the nub ball: pushes it at
+            yn = d["nub_end"] - R                             # its equator (no squeeze against the slot lip)
+            rig.append(Seg((0, yn, zt), (0, yn, d["c"] - p["T_TOOTH"]), rw, kind="T", name="T tooth"))
     else:
         rig.append(Box((0, (d["fin_tip"] + d["web_y0"]) / 2, (fz0 + fz1) / 2), (T / 2, (d["web_y0"] - d["fin_tip"]) / 2,
                        (fz1 - fz0) / 2), kind="finger", name="finger"))

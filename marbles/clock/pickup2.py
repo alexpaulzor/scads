@@ -60,6 +60,9 @@ P.update(
     T_H=6.0,                  # the T over the nub ball's centre: between two touching balls the gap there is 3.72
                               # (2.05 wire: 0.83 each side); at 4.3 it would be zero
     T_HALF=15.0,              # the crossbar's half length
+    T_TOOTH=2.0,              # a tooth down from the stem to this under the nub ball's centre: pushes at the equator
+                              # (knock3d: the bare stem at +6 squeezed the ball against the slot lip: pop 13-24 mm,
+                              # landing 90-230 mm out, even sleeved)
     FINGER_PAD=True,          # felt / rubber on the finger's faces (knock_sim: an unpadded ply finger lost balls at the
                               # max swing; padded (e 0.3) + 110 cups landed every run, cups e 0.6 and 0.8)
     CUP_SLOPE_Y=10.0,         # cup floors fall toward the plate (deg)
