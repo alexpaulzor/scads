@@ -55,6 +55,11 @@ P.update(
                               # 12 lost 5/10 (the ball bounced over it), 30 + cups e <= 0.5: 10/10
     CUP_LINING="rubber",      # rubber on the cup floors (e ~0.3): margin over bare ply (e ~0.5, also 10/10)
     CUP_LEN=110.0,            # each cup reaches x = +-CUP_LEN (knock_sim: 85 lost a ball at the max swing with bouncy cups)
+    FINGER="T",               # Alex's horizontal 14ga wire T (crossbar between the nub ball and the next, stem along
+                              # y); "ply": the C-plate's rubber-faced finger
+    T_H=6.0,                  # the T over the nub ball's centre: between two touching balls the gap there is 3.72
+                              # (2.05 wire: 0.83 each side); at 4.3 it would be zero
+    T_HALF=15.0,              # the crossbar's half length
     FINGER_PAD=True,          # felt / rubber on the finger's faces (knock_sim: an unpadded ply finger lost balls at the
                               # max swing; padded (e 0.3) + 110 cups landed every run, cups e 0.6 and 0.8)
     CUP_SLOPE_Y=10.0,         # cup floors fall toward the plate (deg)

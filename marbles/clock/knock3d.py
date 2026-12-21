@@ -47,11 +47,24 @@ class Box:
         self.h = np.array(half, float)
         self.R = np.eye(3) if Rm is None else np.array(Rm, float)
         self.kind, self.name = kind, name
+        self.rad = 0.0
 
     def closest(self, p):
         q = self.R.T @ (p - self.c)
         q = np.clip(q, -self.h, self.h)
         return self.R @ q + self.c
+
+
+class Seg:
+    """a wire (capsule): segment a-b, radius rad"""
+    def __init__(self, a, b, rad, kind="wire", name=""):
+        self.a, self.b = np.array(a, float), np.array(b, float)
+        self.rad, self.kind, self.name = rad, kind, name
+
+    def closest(self, p):
+        ab = self.b - self.a
+        t = np.clip((p - self.a) @ ab / (ab @ ab), 0.0, 1.0)
+        return self.a + t * ab
 
 
 def plane_box(p0, p1, p2, thick=T, kind="floor", name=""):
@@ -120,8 +133,17 @@ def build(p, d):
 def build_rig(p, d):
     rig = []
     fz0, fz1 = d["fin_z0"], d["fin_z1"]
-    rig.append(Box((0, (d["fin_tip"] + d["web_y0"]) / 2, (fz0 + fz1) / 2), (T / 2, (d["web_y0"] - d["fin_tip"]) / 2,
-                   (fz1 - fz0) / 2), kind="finger", name="finger"))
+    if p.get("FINGER") == "T":
+        # Alex's wire T (14ga), horizontal at T_H over the nub ball's centre: the crossbar along x between the nub ball
+        # and the next one, the stem along y from the crossbar over the cap to the C-plate
+        rw = p["GATE_WIRE"] / 2
+        yb = d["nub_end"] - R - R                              # between the nub ball and the next (their contact)
+        zt = d["c"] + p["T_H"]
+        rig.append(Seg((-p["T_HALF"], yb, zt), (p["T_HALF"], yb, zt), rw, kind="T", name="T bar"))
+        rig.append(Seg((0, yb, zt), (0, d["web_y0"], zt), rw, kind="T", name="T stem"))
+    else:
+        rig.append(Box((0, (d["fin_tip"] + d["web_y0"]) / 2, (fz0 + fz1) / 2), (T / 2, (d["web_y0"] - d["fin_tip"]) / 2,
+                       (fz1 - fz0) / 2), kind="finger", name="finger"))
     zj0 = d["floor"](p["LANE_X"], d["plate_y0"]) - 5
     rig.append(Box((0, (d["cup_far"] + d["plate_y0"]) / 2, (zj0 + d["wall_top"]) / 2),
                    (T / 2, (d["plate_y0"] - d["cup_far"]) / 2, (d["wall_top"] - zj0) / 2), name="jaw"))
@@ -160,6 +182,7 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9):
         ln = math.log(max(ee, 1e-3))
         return 2 * (-ln / math.sqrt(math.pi ** 2 + ln ** 2)) * math.sqrt(K_C * M)
     c_w, c_f = damp(e), damp(e_finger)
+    c_t = damp(p.get("E_WIRE", 0.6))                          # bare steel wire on a steel ball
     s = math.tan(math.radians(p["CHUTE_SLOPE"]))
     nf = d["nub_floor"] - PL
     # balls: the nub ball pressed into the notch, the queue behind it up the chute
@@ -188,10 +211,10 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9):
                 q = b.closest(pnt)
                 dv = pnt - q
                 dist = np.linalg.norm(dv)
-                if 1e-9 < dist < R:
+                if 1e-9 < dist < R + b.rad:
                     n = dv / dist
                     vn = vel[i] @ n
-                    f = K_C * (R - dist) - c_w * vn
+                    f = K_C * (R + b.rad - dist) - c_w * vn
                     if f > 0:
                         F[i] += f * n
             # rig (in rig coords)
@@ -200,12 +223,12 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9):
                 q = b.closest(pr)
                 dv = pr - q
                 dist = np.linalg.norm(dv)
-                if 1e-9 < dist < R:
+                if 1e-9 < dist < R + b.rad:
                     n = Ry @ (dv / dist)
                     qw = Ry @ (q - np.array([0, 0, PL]))
                     vq = np.array([-om * qw[2], 0.0, om * qw[0]])   # d/dt of the rotation above
                     vn = (vel[i] - vq) @ n
-                    f = K_C * (R - dist) - (c_f if b.kind == "finger" else c_w) * vn
+                    f = K_C * (R + b.rad - dist) - (c_f if b.kind == "finger" else c_t if b.kind == "T" else c_w) * vn
                     if f > 0:
                         F[i] += f * n
             for j in range(i + 1, nb):
