@@ -133,7 +133,9 @@ def build(p, d):
 def build_rig(p, d):
     rig = []
     fz0, fz1 = d["fin_z0"], d["fin_z1"]
-    if p.get("FINGER") == "T":
+    if p.get("FINGER") == "RINGS":
+        pass                                                   # the two hinged rings are dynamic bodies (see run)
+    elif p.get("FINGER") == "T":
         # Alex's wire T (14ga), horizontal at T_H over the nub ball's centre: the crossbar along x between the nub ball
         # and the next one, the stem along y from the crossbar over the cap to the C-plate
         rw = p["GATE_WIRE"] / 2
@@ -141,6 +143,11 @@ def build_rig(p, d):
         zt = d["c"] + p["T_H"]
         rig.append(Seg((-p["T_HALF"], yb, zt), (p["T_HALF"], yb, zt), rw, kind="T", name="T bar"))
         rig.append(Seg((0, yb, zt), (0, d["web_y0"], zt), rw, kind="T", name="T stem"))
+        if p.get("HOOD"):                                      # Alex's deflector: hood wires over the ball's path each
+            for sx in (-1, 1):                                # side, sloping down ahead: no pop, pressed down/sideways
+                for yh in p["HOOD_Y"]:                       # once it has cleared the 2020's edge
+                    z0, z1 = d["c"] + R + 1.0 + rw, d["c"] + p["HOOD_Z1"]
+                    rig.append(Seg((sx * 4.0, yh, z0), (sx * p["HOOD_X1"], yh, z1), rw, kind="T", name="hood"))
         if p.get("T_TOOTH", 0.0) > 0:                         # a tooth down from the stem at the nub ball: pushes it at
             yn = d["nub_end"] - R                             # its equator (no squeeze against the slot lip)
             rig.append(Seg((0, yn, zt), (0, yn, d["c"] - p["T_TOOTH"]), rw, kind="T", name="T tooth"))
@@ -175,8 +182,31 @@ def build_rig(p, d):
     return rig
 
 
+def hinged_rings(p, d):
+    """Alex's snag: two lift rings (D RING_D, 14ga) on the rig at x = -+POCKET_A, hoops across the track (y-z plane),
+    each hanging from its top point (axle along y at c + RING_AX), folding INWARD only (outward: stopped at 0)"""
+    out = []
+    rr = p["RING_D"] / 2
+    yn = d["nub_end"] - R
+    for sx in (-1, 1):
+        out.append(dict(sx=sx, axle=np.array([sx * p["POCKET_A"], yn, d["c"] + p["RING_AX"]]), phi=0.0, om=0.0,
+                        pts=[np.array([0.0, rr * math.sin(b), -rr - rr * math.cos(b)])
+                             for b in np.linspace(0, 2 * math.pi, 17)]))
+    return out
+
+
+def ring_seg_pts(rg):
+    c, s_ = math.cos(rg["phi"]), math.sin(rg["phi"])
+    return [rg["axle"] + np.array([q[0] * c - q[2] * s_, q[1], q[0] * s_ + q[2] * c]) for q in rg["pts"]]
+
+
 def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9):
     fixed, rig = build(p, d)
+    rings = hinged_rings(p, d) if p.get("FINGER") == "RINGS" else []
+    rw_ = p["GATE_WIRE"] / 2
+    m_r = 7.85e-6 * math.pi * rw_ ** 2 * math.pi * p["RING_D"]          # kg (steel, the hoop's wire)
+    I_r = 1.5 * m_r * (p["RING_D"] / 2) ** 2                             # about a tangent axis in its plane
+    K_S, FOLD = 1.0e7, math.radians(85.0)
     PL = p["PEND_L"]
     th_a = math.asin(amp / PL)
     w = d["w"]
@@ -207,6 +237,8 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9):
         Ry = rot("y", -math.degrees(th))                      # world = Ry @ (rig - pivot): + th = bottom to +x
         F = np.zeros_like(pos)
         F[:, 2] -= M * G
+        segs = [ring_seg_pts(rg) for rg in rings]
+        Q = [0.0 for _ in rings]
         for i in range(nb):
             pnt = pos[i]
             # fixed
@@ -234,6 +266,27 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9):
                     f = K_C * (R + b.rad - dist) - (c_f if b.kind == "finger" else c_t if b.kind == "T" else c_w) * vn
                     if f > 0:
                         F[i] += f * n
+            for k, rg in enumerate(rings):                          # the hinged rings (rig coords + their own swing)
+                P_ = segs[k]
+                for a_, b_ in zip(P_[:-1], P_[1:]):
+                    ab = b_ - a_
+                    tt = np.clip((pr - a_) @ ab / (ab @ ab), 0.0, 1.0)
+                    q = a_ + tt * ab
+                    dv = pr - q
+                    dist = np.linalg.norm(dv)
+                    if 1e-9 < dist < R + rw_:
+                        nr = dv / dist
+                        rel = q - rg["axle"]
+                        vrig_ring = rg["om"] * np.array([-rel[2], 0.0, rel[0]])          # the ring's own swing (rig frame)
+                        n = Ry @ nr
+                        qw = Ry @ (q - np.array([0, 0, PL]))
+                        vq = np.array([-om * qw[2], 0.0, om * qw[0]]) + Ry @ vrig_ring
+                        vn = (vel[i] - vq) @ n
+                        f = K_C * (R + rw_ - dist) - c_t * vn
+                        if f > 0:
+                            F[i] += f * n
+                            fr = -f * nr                                  # on the ring (rig frame)
+                            Q[k] += fr[0] * (-rel[2]) + fr[2] * rel[0]
             for j in range(i + 1, nb):
                 dv = pos[i] - pos[j]
                 dist = np.linalg.norm(dv)
@@ -246,9 +299,20 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9):
                         F[j] -= f * n
         vel += F / M * DT
         pos += vel * DT
+        g_r = Ry.T @ np.array([0.0, 0.0, -G])                              # gravity in the rig frame
+        for k, rg in enumerate(rings):
+            ph = rg["phi"]
+            cm = np.array([(p["RING_D"] / 2) * math.sin(ph), 0.0, -(p["RING_D"] / 2) * math.cos(ph)])
+            q_ = Q[k] + m_r * (g_r[0] * (-cm[2]) + g_r[2] * cm[0]) - 2e-4 * rg["om"]
+            if rg["sx"] * ph > 0:                                           # outward: the stop
+                q_ += -K_S * ph - 2 * math.sqrt(K_S * I_r) * 0.5 * rg["om"]
+            if abs(ph) > FOLD:                                              # folded flat: the void's end
+                q_ += -K_S * (ph - math.copysign(FOLD, ph)) - math.sqrt(K_S * I_r) * rg["om"]
+            rg["om"] += q_ / I_r * DT
+            rg["phi"] += rg["om"] * DT
         t += DT
         if len(hist) == 0 or t - hist[-1][0] > 0.005:
-            hist.append((t, pos.copy(), th))
+            hist.append((t, pos.copy(), th, [math.degrees(rg["phi"]) for rg in rings]))
             prr = rot("y", -math.degrees(th)).T @ pos[0] + np.array([0, 0, PL])
             if first is None and prr[1] > d["plate_y1"] + 1 and abs(prr[0]) < p["CUP_LEN"] and prr[2] < d["wall_top"] + R:
                 first = ("+x" if prr[0] > 0 else "-x") + " lane (out through its window)"

@@ -71,7 +71,7 @@ def render(amp=305.0, e=0.6, every=6):
             ("from +x, along the swing", f"0,-70,{zc - 10:.1f},70,0,70,380")]
     frames = []
     hist = r["hist"][::max(1, every // 5)] if every > 5 else r["hist"]
-    for i, (t, pos, th) in enumerate(hist):
+    for i, (t, pos, th, *_) in enumerate(hist):
         row = Image.new("RGB", (1000, 400), "white")
         for k, (lab, cam) in enumerate(cams):
             out = TMP / f"f{k}_{i:03d}.png"

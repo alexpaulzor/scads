@@ -60,6 +60,13 @@ P.update(
     T_H=6.0,                  # the T over the nub ball's centre: between two touching balls the gap there is 3.72
                               # (2.05 wire: 0.83 each side); at 4.3 it would be zero
     T_HALF=15.0,              # the crossbar's half length
+    HOOD=False,               # Alex's deflector idea: hood wires over the knocked ball's path (knock3d sweeps)
+    HOOD_Y=(-79.0, -72.0),    # their y (within the nub ball's span, clear of the next ball's top)
+    HOOD_Z1=4.0,              # each slopes from 1 over the ball's top (by the tooth) down to this over its centre...
+    HOOD_X1=45.0,             # ...at x = +-this
+    POCKET_A=16.0,            # Alex's ring snag: the two rings at x = -+ this (rig), folding inward only
+    RING_AX=20.0,             # their hinge (top point) over the nub ball's centre: the hoop's bottom wire is level
+                              # with the ball's centre (the cap's top is 3 under it)
     T_TOOTH=2.0,              # a tooth down from the stem to this under the nub ball's centre: pushes at the equator
                               # (knock3d: the bare stem at +6 squeezed the ball against the slot lip: pop 13-24 mm,
                               # landing 90-230 mm out, even sleeved)
