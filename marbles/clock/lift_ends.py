@@ -52,7 +52,7 @@ def exit_world(c):
     xm, xf = 10.0, 10.0 + W.W
     ftop = fz()[-1] + c["F_TOP"]
     m2 = mz(0.0)[-1]
-    pr = [Prism("M beam", beam2040(M_Y0), (0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), -60, m2 + c["M_TOP_IN"], True, "beam"),
+    pr = [Prism("M beam", beam2040(M_Y0), (0, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), -60, m2 + 120, True, "beam"),
           Prism("F beam", beam2040(F_Y0), (xf + 10, 0, 0), (1, 0, 0), (0, 1, 0), (0, 0, 1), -40, ftop, False, "beam")]
     # F wall: up past the top ring; M wall: ends at the exit (outer ply lower than the inner)
     fin, fout = wall_plies("F", fz(), -40.0, ftop)
@@ -97,8 +97,7 @@ def mz_e(s):
 
 def ramp_z(c, y):
     """the entry ramp's floor (outside the F wall, y < its outer face) at y: down toward +y at RAMP deg to the sill"""
-    y_end = W.FACE["F"] - 2 * T - 0.5
-    return c["SILL"] + (y_end - y) * math.tan(math.radians(c["RAMP"]))
+    return c["SILL"] + (W.FACE["F"] - y) * math.tan(math.radians(c["RAMP"]))      # SILL: at the inner ply's lane face
 
 
 def ball_sweep(path, y0, y1, clr):
@@ -116,10 +115,8 @@ def ball_sweep(path, y0, y1, clr):
 def entry_path(c):
     """ball centres: down the ramp, over the sill (rolling round the inner ply's top edge), then down into the feed
     ring's cup (x = XC throughout)"""
-    pts = [(XC, y, ramp_z(c, y) + R) for y in np.linspace(-60, W.FACE["F"] - 2 * T - 0.5, 30)]
     ey, ez = W.FACE["F"], c["SILL"]                                  # the sill's lane-side edge
-    for y in np.linspace(pts[-1][1], ey, 10):
-        pts.append((XC, y, ez + R))
+    pts = [(XC, y, ramp_z(c, y) + R) for y in np.linspace(-60, ey, 40)]
     for a in np.linspace(0, 70, 15):                                 # round the edge
         t = math.radians(a)
         pts.append((XC, ey + R * math.sin(t), ez + R * math.cos(t)))
@@ -241,6 +238,12 @@ class EndSim(W.Sim):
             # squeezed: find the shortest way out, straight up or up-and-sideways (a ball slides along what holds it)
             up = -self.d
             best = None
+            k = 0.25                                           # a ring rising in the rig pushes straight up the rig
+            zup = np.array([0.0, 0.0, 1.0])
+            while k < 30 and not self.ball_ok(p + zup * k, s, sup):
+                k += 0.25
+            if k < 30:
+                best = (k, zup)
             for side in (self.e2, -self.e2, self.e1, -self.e1):
                 for ang in (0, 10, 20, 30, 40, 50, 60, 70, 80):
                     if ang == 0 and side is not self.e2:
@@ -375,7 +378,8 @@ class EndSim(W.Sim):
                     sup = [cur[k] for k in zpiv if (k, b["id"]) not in over and zpiv[k] < b["p"][2] - 0.5]
                     kind, r = self.rest_p(b["p"], s, sup)
                     if kind == "fall":
-                        b["gone"] = "exit" if (self.mode == "exit" and r[1] > W.FACE["M"]) else "fell"
+                        b["gone"] = ("exit" if (self.mode == "exit" and r[1] > W.FACE["M"] and r[2] > F[-1] - 20)
+                                     else "fell")
                         b["p"] = r
                         continue
                     if kind == "blocked":
