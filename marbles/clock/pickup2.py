@@ -49,11 +49,15 @@ P.update(
     CUP_WALL=22.0,            # the cups' walls over their floor (at the nub's y, valley line)
     NUB="2020",               # "2020": Alex's 2020 chute + ply end cap; "ply": the ply floor + V-notched lip
     SLOT_W=6.2,               # 2020's top slot opening (the ball rides its lips)
-    CAP_H=6.0,                # the end cap over the 2020's top face (the finger passes over it)
+    CAP_H=11.0,               # the end cap over the 2020's top face: 2 over the ball's centre (9.01) so the ball meets a flat
+                              # face (at 6 the queue pushed it 0.5-0.7 up onto the cap's edge, off its home: the crossbar
+                              # then hit the next ball on the return pass, knock3d cycle 277 e 0.7); the T stem clears its top
     CHUTE_LEN=100.0,          # the 2020 chute (stock length), its front end at the nub
     CUP_FAR_M=30.0,           # the cups' far wall this far behind the nub ball (toward the frame). knock3d, 2020 nub:
                               # 12 lost 5/10 (the ball bounced over it), 30 + cups e <= 0.5: 10/10
-    CUP_LINING="rubber",      # rubber on the cup floors (e ~0.3): margin over bare ply (e ~0.5, also 10/10)
+    CUP_LINING="rubber",      # rubber/felt on the catch floors (e <= 0.3): REQUIRED at the max swing. knock3d full cycles
+                              # (cut parts, cap 11): e 0.3 all 5 swings both balls; e 0.7 lost ball 1 at 610 (bounced up
+                              # through the open top while the rig decelerates at 35 deg: outward pull 0.58 g)
     CUP_LEN=65.0,             # the catch reaches x = +-this (the lid keeps the knocked ball within x 25..55)
     NO_PLATE=True,            # no pickup plate: the catch floors run onto the lane ramps
     FUNNEL=True,              # each lane's catch: an outer wall angled from x CUP_LEN (far) to the ramp's outer edge, an

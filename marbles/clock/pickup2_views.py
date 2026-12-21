@@ -45,7 +45,7 @@ def main(amp=305.0, e=0.5, every=2):
     txt, d = PR.scene(p)
     scad = TMP / "p2v.scad"
     scad.write_text(txt)
-    r = K3.run(p, d, amp, e, n_queue=3, t_end=1.25)
+    r = K3.run(p, d, amp, e, n_queue=3, t_end=1.55)
     fates = [fate(p, d, r["hist"], i) for i in range(2)]
     print("ball 0:", fates[0], "| ball 1:", fates[1], flush=True)
     hist = r["hist"][::every]
