@@ -378,8 +378,7 @@ class EndSim(W.Sim):
                     sup = [cur[k] for k in zpiv if (k, b["id"]) not in over and zpiv[k] < b["p"][2] - 0.5]
                     kind, r = self.rest_p(b["p"], s, sup)
                     if kind == "fall":
-                        b["gone"] = ("exit" if (self.mode == "exit" and r[1] > W.FACE["M"] and r[2] > F[-1] - 20)
-                                     else "fell")
+                        b["gone"] = ("exit" if (self.mode == "exit" and r[1] > W.FACE["M"] + 2 * T) else "fell")
                         b["p"] = r
                         continue
                     if kind == "blocked":
