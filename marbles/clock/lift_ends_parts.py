@@ -2,20 +2,17 @@
 """Cut parts for the ring lift's ENTRY (bottom) and EXIT (top), from the geometry lift_ends.py simulates.
 
 Stack after the change (F coords along F, mm):
-  F:  entry piece 0..100 (feed ring 25 + standard ring 75) | 4 standard sections 100..900 | exit piece 900..1000
-      (one ring at 925 = the top ring, two fins behind its ball, the wall on up to 1000 as the guard; no ring at 975)
-  M:  4 standard sections 0..800 (unchanged) | top piece 800..886.5 (rings 825, 875; its top edge 11.5 over 875)
+  F:  entry piece 0..100 (feed ring 25 + standard ring 75) | 4 standard sections 100..900 (shifted up 100) |
+      exit piece 900..986.5 (rings 925, 975 = the top ring; the wall ends 11.5 over it, outer ply 6 over)
+  M:  unchanged, except its topmost ring (per lane) comes out: no M ring above the top F ring (the wall stays: guard)
 
 Per F wall (cut twice; the left lane's is the same parts turned over):
   fent_in, fent_out   entry piece plies: window for the ball above the feed ring through both plies; the inner ply's
                       void follows the feed ring's real fold sweep, so a bridge stays over its back wire (hold-down)
   fent_slo, fent_shi  entry strips: one over the feed ring's wire only (to 3 over it), one from 61 up
-  fext_in, fext_out   exit piece plies (ring 25, fin slots in the inner ply)
-  fext_s              exit strip, 18 wide where it carries the fin slots
-  fin (x2)            edge-on backstops: face 9.6 off the F wall's lane face (A sits 1.0 toward the viewer of B)
+  fext_in, fext_out   exit piece plies (rings 25, 75; top edges 86.5 / 81)
+  fext_s              exit strip (to 86)
   rbase, rail (x2), guard (x2)  entry ramp on the plywood side (ASSUMED 45 mm of room beyond the base plate)
-Once:
-  mtop_in, mtop_out   M top piece plies (both lanes); mtop_s (x2) its strips
 
     python3 marbles/clock/lift_ends_parts.py [--gcode]   # parts json, views/lift_ends_parts.png, G-code
 """
@@ -85,55 +82,23 @@ def f_entry(c, win_in, win_out, void0):
     return inner, outer, slo, shi
 
 
-# ---------------------------------------------------------------- F exit piece (top ring at 25 local = 925)
-RING_X = 25.0
-FIN_Z = (RING_X + 2.0, RING_X + 60.0)              # the fin's face (front) part
-FIN_TAB = (RING_X + 12.0, RING_X + 55.0)            # its tab, through the strip and the inner ply, above the tab/void
-EXT_SCREWS = (6.0, 94.0)
-
-
-def fin_slots():
-    return unary_union([box(XC + sx * C["FIN_DX"] - T / 2 - SLOT_CLR, FIN_TAB[0] - SLOT_CLR,
-                            XC + sx * C["FIN_DX"] + T / 2 + SLOT_CLR, FIN_TAB[1] + SLOT_CLR) for sx in (-1, 1)])
+# ---------------------------------------------------------------- F exit piece (rings 25, 75 local = 925, 975)
+# The exit goes toward the plywood (X1 in lift_ends.py): the top ball A sits on the F side of the next ball B, so when
+# B lifts it, it rolls off B over the F wall's top edge. The wall ends 11.5 over the top ring (inner ply, strip 11),
+# the outer ply 6 over it (a step down outward); no spacer, no wedge, no fins.
+X_RINGS = (25.0, 75.0)
+X_TOP_IN, X_TOP_OUT, X_STRIP = 75.0 + 11.5, 75.0 + 6.0, 75.0 + 11.0
+EXT_SCREWS = (6.0, 50.0)
 
 
 def f_exit():
-    base = box(FX0, 0, FX1, 100)
     m3 = holes([(XC, z) for z in EXT_SCREWS], W.M3_HOLE)
-    m5 = holes([(FB_X, 30.0), (FB_X, 80.0)], W.M5_HOLE)
-    view = W.view_rect(XC, RING_X)
-    inner = base.difference(unary_union([W.void_shape(XC, RING_X), view, m3, m5, fin_slots()]))
-    outer = base.difference(unary_union([W.outer_window(XC, RING_X), view, m3, m5]))
-    # strip: standard width over the void, 12 wide above it to carry the fin slots, lands at the screws
-    st = unary_union([strip_shape(XC, 0.0, 100.0, list(EXT_SCREWS)), box(XC - 9, RING_X + 8, XC + 9, 100 - 12)])
-    st = st.difference(unary_union([fin_slots(), holes([(XC, z) for z in EXT_SCREWS], W.M3_HOLE)]))
-    return inner, outer, st
-
-
-def fin():
-    """the fin's profile in (y, z), y = lift y (0 = the outer ply's lane face): a tab through the inner ply and the strip
-    (y 0..5.26) and the face part in front of the strip (y 5.26..FIN_Y) that the top ring's ball leans on"""
-    ys = W.FACE["F"] + T                                                            # strip face, 5.26
-    face = box(ys, FIN_Z[0], C["FIN_Y"], FIN_Z[1])
-    tab = box(0.0, FIN_TAB[0], ys + 0.01, FIN_TAB[1])
-    return unary_union([face, tab])
-
-
-# ---------------------------------------------------------------- M top piece (rings 25, 75 local = 825, 875)
-M_TOP = 75.0 + C["M_TOP_IN"]                        # 86.5
-MT_SCREWS = (6.0, 50.0)
-
-
-def m_top():
-    base = box(-MX, 0, MX, M_TOP)
-    m3 = holes([(sx * XC, z) for sx in (-1, 1) for z in MT_SCREWS], W.M3_HOLE)
-    m5 = holes([(0.0, 50.0)], W.M5_HOLE)
-    views = unary_union([W.view_rect(sx * XC, r) for sx in (-1, 1) for r in (25.0, 75.0)])
-    voids = unary_union([W.void_shape(sx * XC, r) for sx in (-1, 1) for r in (25.0, 75.0)])
-    outw = unary_union([W.outer_window(sx * XC, r) for sx in (-1, 1) for r in (25.0, 75.0)])
-    inner = base.difference(unary_union([voids, views, m3, m5]))
-    outer = base.difference(unary_union([outw, views, m3, m5]))
-    st = strip_shape(0.0, 0.0, 75.0 + C["M_STRIP_TOP"], list(MT_SCREWS))
+    m5 = holes([(FB_X, 30.0), (FB_X, 55.0)], W.M5_HOLE)
+    views = unary_union([W.view_rect(XC, r) for r in X_RINGS])
+    inner = box(FX0, 0, FX1, X_TOP_IN).difference(unary_union([W.void_shape(XC, r) for r in X_RINGS] + [views, m3, m5]))
+    outer = box(FX0, 0, FX1, X_TOP_OUT).difference(unary_union([W.outer_window(XC, X_RINGS[0]), views, m3, m5]))
+    # (no outer window at the top ring: it would break through the low top edge; the outer ply stays solid there)
+    st = strip_shape(XC, 0.0, X_STRIP, list(EXT_SCREWS))
     return inner, outer, st
 
 
@@ -187,11 +152,10 @@ def all_parts():
     c, win_in, win_out, void0 = entry_geometry()
     ei, eo, slo, shi = f_entry(c, win_in, win_out, void0)
     xi, xo, xs = f_exit()
-    mi, mo, ms = m_top()
     path = L.entry_path(c)
     win_back = translate(L.ball_sweep(path, Y_BASE, Y_BACK, c["CLR"]), 0, RING_E)
     return dict(fent_in=ei, fent_out=eo, fent_slo=slo, fent_shi=shi, rbase=ramp_base(c, win_back), rail=rail(c),
-                guard=guard(c), fext_in=xi, fext_out=xo, fext_s=xs, fin=fin(), mtop_in=mi, mtop_out=mo, mtop_s=ms), c
+                guard=guard(c), fext_in=xi, fext_out=xo, fext_s=xs), c
 
 
 def draw(parts, path):
@@ -200,7 +164,7 @@ def draw(parts, path):
     import matplotlib.pyplot as plt
     from matplotlib.patches import Polygon as MP
     names = list(parts)
-    fig, axs = plt.subplots(2, 7, figsize=(22, 11))
+    fig, axs = plt.subplots(2, 5, figsize=(18, 11))
     for ax, n in zip(axs.flat, names):
         g = parts[n]
         for gg in getattr(g, "geoms", [g]):
@@ -215,8 +179,8 @@ def draw(parts, path):
         ax.tick_params(labelsize=6)
     for ax in list(axs.flat)[len(names):]:
         ax.axis("off")
-    fig.suptitle("Ring lift entry + exit parts (ply3). F pieces: cut 2 (left lane: turned over). Fins, rails, guards: "
-                 "2 per lane. M top: 1 (+2 strips).", fontsize=11)
+    fig.suptitle("Ring lift entry + exit parts (ply3), one lane; cut 2 of everything (left lane: the same parts turned "
+                 "over), rails and guards 2 per lane", fontsize=11)
     fig.tight_layout()
     fig.savefig(path, dpi=90)
 
@@ -224,8 +188,7 @@ def draw(parts, path):
 KITS = {   # one kit per file; counts for BOTH lanes
     "lift_entry": [("fent_in", 2), ("fent_out", 2), ("fent_slo", 2), ("fent_shi", 2), ("rbase", 2), ("rail", 4),
                    ("guard", 4)],
-    "lift_exit": [("fext_in", 2), ("fext_out", 2), ("fext_s", 2), ("fin", 4), ("mtop_in", 1), ("mtop_out", 1),
-                  ("mtop_s", 2)],
+    "lift_exit": [("fext_in", 2), ("fext_out", 2), ("fext_s", 2)],
 }
 
 

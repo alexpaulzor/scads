@@ -552,11 +552,12 @@ def anim(json_path, out_stem, every=2):
     scad = HERE / f"{out_stem}.scad"
     write_scad(sim.prisms, d["frames"], scad)
     t = (f"entry: stroke {c['S']:g} mm, sill {c['SILL']:g}, ramp {c['RAMP']:g} deg (quasi-static sim, real outlines)"
-         if mode == "entry" else f"exit: stroke {c['S']:g} mm, wedge {c['WEDGE']}, spacer {c['SPACER']:g} mm, M wall top +{c['M_TOP_IN']:g}/"
+         if mode == "entry" else (f"exit toward the plywood: stroke {c['S']:g} mm, F wall top +{c['F_TOP_IN']:g} over the top ring "
+                                  "(quasi-static sim, real outlines)") if c.get("F_TOP_IN") else f"exit: stroke {c['S']:g} mm, wedge {c['WEDGE']}, spacer {c['SPACER']:g} mm, M wall top +{c['M_TOP_IN']:g}/"
          f"+{c['M_TOP_OUT']:g} over M's top ring (quasi-static sim, real outlines)")
     f3 = fz()[-1] if mode == "exit" else 5.0
     views = [(f"27,20,{f3 + 5},90,0,90,330", {"CUT": 27, "HIDE_BEAMS": 1}),        # along x, cut at the lane centre
-             (f"27,20,{f3 + 5},65,0,{205 if mode == 'exit' else 335},420", {})]   # exit: viewer's side; entry: plywood
+             (f"27,20,{f3 + 5},65,0,{205 if (mode == 'exit' and not c.get('F_TOP_IN')) else 335},420", {})]   # exit: viewer's side; entry: plywood
     render_gif(scad, d["frames"], HERE.parent / "views" / f"{out_stem}.gif", views, t, every=every)
     return HERE.parent / "views" / f"{out_stem}.gif"
 
