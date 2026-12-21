@@ -7,7 +7,8 @@ carries M's weight in tension. As the rig swings, M slides along F by s(theta):
 
     s(theta) ~= -E theta - (H/2)(1 - H/L) theta^2           (small-angle; theta in rad, s + = M up the rig)
 
-  * the E term is the stroke: S = s(-TH) - s(+TH) ~= 2 E tan(TH)  ->  E ~= S / (2 tan TH)
+  * the E term is the stroke. Solved exactly (below), with L = H it comes out S = 2 E sin(TH) to within 0.1,
+    so E = S / (2 sin TH)
   * the theta^2 term lifts M equally at both ends (M overshoots, then comes back) unless L = H, i.e. the ANCHOR AT THE
     PIVOT'S HEIGHT, E to the side of it. Then M's slide is (nearly) proportional to the swing, monotonic, centred.
   * mid-stroke height (rings midway, B = P/2) is set by the link length / anchor height; stroke by E only.
