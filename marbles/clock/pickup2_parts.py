@@ -287,6 +287,17 @@ def rig_parts(p=P2.P, d=None):
             tab = box(-tabL(a), zm - 4, 2.0, zm + 4)
             q, _ = wall_part(nm, P0, P1, prof, "#6f9f3a", [tab], ylim=(yfar, ye))
             walls.append(q)
+    # return lips: flat strips in a rebate along each outer wall's top (z wall_top - T .. wall_top), reaching
+    # OUT_LIP_W inward past its inner face: a ball bouncing up along the wall meets the underside and goes back down
+    # (the walls cannot be taller: the whole rig passes under the nub)
+    lips = []
+    if p.get("OUT_LIP_W", 0) > 0:
+        for sx in (-1, 1):
+            yy = np.array([yfar + 0.0, ye])
+            inner = [(sx * (x_of(y) - p["OUT_LIP_W"]), y) for y in yy]
+            outer = [(sx * (x_oc(y) + T / 2 / math.cos(alpha) - 0.3), y) for y in yy[::-1]]
+            g = Polygon(inner + outer).buffer(0)
+            lips.append(Part("pk2_olip", g, (0, 0, wt - T), (1, 0, 0), (0, 1, 0), color="#8fbf5a"))
     # spine: x = 0, from the far wall to the exit; its web (y web_y0 -> exit) carries the wire T + lid on its top edge
     rw = p["GATE_WIRE"] / 2
     zl0 = d["c"] + R + 1.0 + rw                               # the lid's y-bar (the T's riser joins it at web_y0)
@@ -324,11 +335,14 @@ def rig_parts(p=P2.P, d=None):
         B.geom = B.geom.difference(unary_union([footprint(A, B) for A in As]))
     cut(far, walls + floors + [spine])
     for w_ in walls:
-        cut(w_, [f_ for f_ in floors])
+        cut(w_, [f_ for f_ in floors] + lips)
     cut(tie, [w_ for w_ in walls if w_.name == "pk2_win"] + [spine])
     for h in hangers:
         cut(h, walls + floors)
-    out = floors + walls + [spine, tie] + hangers + [far]
+    cut(far, lips)
+    for h in hangers:
+        cut(h, lips)
+    out = floors + walls + lips + [spine, tie] + hangers + [far]
     return out
 
 
