@@ -105,7 +105,7 @@ def f_exit():
     inner = base.difference(unary_union([W.void_shape(XC, RING_X), view, m3, m5, fin_slots()]))
     outer = base.difference(unary_union([W.outer_window(XC, RING_X), view, m3, m5]))
     # strip: standard width over the void, 12 wide above it to carry the fin slots, lands at the screws
-    st = unary_union([strip_shape(XC, 0.0, 100.0, list(EXT_SCREWS)), box(XC - 9, RING_X + 10, XC + 9, 100 - 12)])
+    st = unary_union([strip_shape(XC, 0.0, 100.0, list(EXT_SCREWS)), box(XC - 9, RING_X + 8, XC + 9, 100 - 12)])
     st = st.difference(unary_union([fin_slots(), holes([(XC, z) for z in EXT_SCREWS], W.M3_HOLE)]))
     return inner, outer, st
 
@@ -138,8 +138,8 @@ def m_top():
 
 
 # ---------------------------------------------------------------- entry ramp (plywood side), per lane
-RAIL_DX, RAIL_H = 7.0, 10.0
-GUARD_DX = R + 1.5 + T / 2                          # guard plates' centre lines, x = XC +- this
+RAIL_DX, RAIL_H = 7.0, 14.0
+GUARD_DX = R + 2.5 + T / 2                          # guard plates' centre lines, x = XC +- this
 Y_BACK = W.FACE["F"] - 2 * T                        # the outer ply's plywood-side face (lift y -5.26)
 Y_BASE = Y_BACK - T                                 # the base plate's plywood-side face
 BASE_SCREWS = (6.0, 67.0)                           # shared with the strips' screws (longer M3s)
@@ -162,12 +162,12 @@ def plate_profile(c, top_off, height, tab_z):
 def rail(c):
     lift = math.sqrt(R * R - RAIL_DX ** 2)          # ball centre over the rail edges
     zt = ramp_line(c, Y_BASE) + R - lift
-    return plate_profile(c, R - lift, RAIL_H, (zt - RAIL_H + 1.5, zt - 2.5))
+    return plate_profile(c, R - lift, RAIL_H, (zt - RAIL_H + 0.8, zt - 7.0))
 
 
 def guard(c):
     zb = ramp_line(c, Y_BASE) - 6
-    return plate_profile(c, 2 * R + 4, 2 * R + 10, (zb + 1.5, zb + 9))
+    return plate_profile(c, 2 * R + 4, 2 * R + 14, (zb - 6.0, zb + 2.0))
 
 
 def ramp_base(c, win_back):
@@ -176,10 +176,10 @@ def ramp_base(c, win_back):
     lift = math.sqrt(R * R - RAIL_DX ** 2)
     zt = ramp_line(c, Y_BASE) + R - lift
     zb = ramp_line(c, Y_BASE) - 6
-    slots = [box(XC + sx * RAIL_DX - T / 2 - SLOT_CLR, zt - RAIL_H + 1.5 - SLOT_CLR, XC + sx * RAIL_DX + T / 2 + SLOT_CLR,
-                 zt - 2.5 + SLOT_CLR) for sx in (-1, 1)]
-    slots += [box(XC + sx * GUARD_DX - T / 2 - SLOT_CLR, zb + 1.5 - SLOT_CLR, XC + sx * GUARD_DX + T / 2 + SLOT_CLR,
-                  zb + 9 + SLOT_CLR) for sx in (-1, 1)]
+    slots = [box(XC + sx * RAIL_DX - T / 2 - SLOT_CLR, zt - RAIL_H + 0.8 - SLOT_CLR, XC + sx * RAIL_DX + T / 2 + SLOT_CLR,
+                 zt - 7.0 + SLOT_CLR) for sx in (-1, 1)]
+    slots += [box(XC + sx * GUARD_DX - T / 2 - SLOT_CLR, zb - 6.0 - SLOT_CLR, XC + sx * GUARD_DX + T / 2 + SLOT_CLR,
+                  zb + 2.0 + SLOT_CLR) for sx in (-1, 1)]
     return g.difference(unary_union([win_back] + slots + [holes([(XC, z) for z in BASE_SCREWS], W.M3_HOLE)]))
 
 
