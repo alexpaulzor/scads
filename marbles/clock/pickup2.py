@@ -36,13 +36,18 @@ P.update(
                               # this used to be measured from the lane face, y +2.63, while labelled as F's face)
     HOP_GAP=29.0,             # the hopper rails' inner ends apart: the chute (outer 2R + 2 + 2T) fits between them
     NUB_Y=-76.0,              # the nub ball's centre (lift y)
-    LIP=3.0,                  # the nub's side walls and end lip over its floor (hop: ball rises 3.0 over the edge)
+    LIP=0.0,                  # the nub's SIDE lips: none (knock_sim: 3 / 2 / 1 / 0.5 mm lips launch, misroute or lose
+                              # balls at some swing; 0 never did). The end lip (toward the rig) stays 3 high.
+    END_LIP=3.0,              # the nub's end lip (toward the rig): the finger passes over it too
+    NUB_V=2.0,                # instead, the nub's floor is a shallow V across x (deg) that keeps the resting ball centred
     CHUTE_SLOPE=5.0,          # the chute falls toward the nub (deg); the queue's next ball takes ~0.25 s to follow
     CHUTE_WALL=14.0,          # the chute's side walls over its floor, between the hopper's front face and the nub
     CHUTE_WALL_GAP=2.0,       # ...and under the hopper's gap, where the hopper's last balls must lean on the gap ball
     CLR=3.0,                  # running clearance rig <-> fixed (vertical, at the crossing)
     CUP_WALL=22.0,            # the cups' walls over their floor (at the nub's y, valley line)
-    CUP_LEN=85.0,             # each cup reaches x = +-CUP_LEN (a knocked ball flies ahead while it drops)
+    CUP_LEN=110.0,            # each cup reaches x = +-CUP_LEN (knock_sim: 85 lost a ball at the max swing with bouncy cups)
+    FINGER_PAD=True,          # felt / rubber on the finger's faces (knock_sim: an unpadded ply finger lost balls at the
+                              # max swing; padded (e 0.3) + 110 cups landed every run, cups e 0.6 and 0.8)
     CUP_SLOPE_Y=10.0,         # cup floors fall toward the plate (deg)
     CUP_SLOPE_X=6.0,          # ...and toward the valley line at x = +-LANE_X (deg)
     LANE_X=27.0,
@@ -111,7 +116,8 @@ def checks(p=P, d=None):
         for x in (-T / 2, T / 2):
             xw, zw = to_world(x, d["fin_z0"], th, p)
             if abs(xw) <= half:
-                worst = min(worst, zw - (d["nub_floor"] + p["LIP"] - p["PEND_L"]))
+                top = max(p["LIP"], p["END_LIP"], (d["chute_in"] + T) * math.tan(math.radians(p["NUB_V"])))
+                worst = min(worst, zw - (d["nub_floor"] + top - p["PEND_L"]))
     out["finger over the nub's walls"] = worst
     # (by construction, from parameters: not checks) finger tip vs the next ball, C web vs the lip, finger band
     out["(param) finger tip -> next ball's surface, y"] = (d["fin_tip"]) - (p["NUB_Y"] - 2 * R + R)

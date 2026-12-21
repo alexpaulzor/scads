@@ -68,7 +68,7 @@ def closest_seg(px, pz, a, b):
     return ax + t * vx, az + t * vz
 
 
-def run(p, d, amp, e, t_end=0.6, record=False):
+def run(p, d, amp, e, t_end=0.6, record=False, e_finger=None):
     R = P2.R
     th_a = math.asin(amp / p["PEND_L"])
     w = d["w"]
@@ -78,6 +78,9 @@ def run(p, d, amp, e, t_end=0.6, record=False):
     lne = math.log(max(e, 1e-3))
     zeta = -lne / math.sqrt(math.pi ** 2 + lne ** 2)
     c = 2 * zeta * math.sqrt(kk * M)
+    ef = e if e_finger is None else e_finger                  # a padded finger (felt) is deader than the cups
+    lnf = math.log(max(ef, 1e-3))
+    c_f = 2 * (-lnf / math.sqrt(math.pi ** 2 + lnf ** 2)) * math.sqrt(kk * M)
     # start: finger 30 mm before the ball (rig going +x), at the time it is there
     t0 = -math.asin(min(1.0, 30.0 / (p["PEND_L"] - d["c"]) / th_a)) / w
     bx, bz = 0.0, d["c"] - p["PEND_L"]
@@ -95,13 +98,13 @@ def run(p, d, amp, e, t_end=0.6, record=False):
         rx = bx * cs + bz * sn
         rz = -bx * sn + bz * cs + p["PEND_L"]
 
-        def contact(qx, qz, vqx, vqz, nx_w, nz_w, dist):
+        def contact(qx, qz, vqx, vqz, nx_w, nz_w, dist, cc=None):
             nonlocal fx, fz
             pen = R - dist
             if pen <= 0:
                 return
             vn = (vx - vqx) * nx_w + (vz - vqz) * nz_w
-            f = kk * pen - c * vn
+            f = kk * pen - (c if cc is None else cc) * vn
             if f > 0:
                 fx += f * nx_w
                 fz += f * nz_w
@@ -110,7 +113,7 @@ def run(p, d, amp, e, t_end=0.6, record=False):
         for pts in floors:
             for a_, b_ in zip(pts[:-1], pts[1:]):
                 cands.append(closest_seg(rx, rz, a_, b_))
-        for qx_r, qz_r in cands:
+        for ic, (qx_r, qz_r) in enumerate(cands):
             dx, dz = rx - qx_r, rz - qz_r
             dist = math.hypot(dx, dz)
             if dist >= R or dist < 1e-9:
@@ -120,7 +123,7 @@ def run(p, d, amp, e, t_end=0.6, record=False):
             qzz = qz_r - p["PEND_L"]
             qx_w, qz_w = qx_r * cs - qzz * sn, qx_r * sn + qzz * cs
             vqx, vqz = -om * qz_w, om * qx_w                                 # omega (about y, + = bottom to +x)
-            contact(qx_w, qz_w, vqx, vqz, nx_w, nz_w, dist)
+            contact(qx_w, qz_w, vqx, vqz, nx_w, nz_w, dist, c_f if ic == 0 else None)
             if hit_v is None and abs(qx_r) < 2 and qz_r > d["fin_z0"] - 0.1:
                 hit_v = -om * qz_w
         for a_, b_ in p.get("_fsegs", []):
