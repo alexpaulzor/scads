@@ -549,7 +549,7 @@ def anim(json_path, out_stem, every=2):
          f"+{c['M_TOP_OUT']:g} over M's top ring (quasi-static sim, real outlines)")
     f3 = fz()[-1] if mode == "exit" else 5.0
     views = [(f"27,20,{f3 + 5},90,0,90,330", {"CUT": 27, "HIDE_BEAMS": 1}),        # along x, cut at the lane centre
-             (f"27,20,{f3 + 5},65,0,205,420", {})]                                # from the viewer's side, above
+             (f"27,20,{f3 + 5},65,0,{205 if mode == 'exit' else 335},420", {})]   # exit: viewer's side; entry: plywood
     render_gif(scad, d["frames"], HERE.parent / "views" / f"{out_stem}.gif", views, t, every=every)
     return HERE.parent / "views" / f"{out_stem}.gif"
 
