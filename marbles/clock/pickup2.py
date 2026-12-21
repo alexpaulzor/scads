@@ -59,6 +59,9 @@ P.update(
     FUNNEL=True,              # each lane's catch: an outer wall angled from x CUP_LEN (far) to the ramp's outer edge, an
                               # inner wall on the ramp's inner edge (knock3d: without them the ball left at x 41-45 at
                               # 277/305, off the 26 ramp top). The sim then collides with the cut parts themselves.
+    OUT_LIP_W=8.0,            # return lip along each outer wall's top, reaching this far inward (in a T rebate, so no
+                              # higher than the walls): knock3d parts-sim, catch e 0.7 at 500 went over the outer wall
+                              # without it (bounced to z 87), delivered with it
     EXIT_GAP=0.3,             # the catch floor's tip stops this short of the ramp's top end (same rig: no motion)
     HANGER_X=54.0,            # the hangers' M5s (F's frame-side M5s, x +-this, z HANGER_Z): standoffs to F
     HANGER_Z=(30.0, 80.0),
