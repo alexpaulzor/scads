@@ -85,7 +85,7 @@ def parts(p=P2.P):
         prof = [(-y, top_z(y) - PL) for y in ys] + [(-y, zf(y) - PL) for y in ys[::-1]]
         g = Polygon(prof).buffer(0)
         for y in wall_tabs:                                   # tabs down through the floor
-            g = g.union(Polygon([(-(y - 4), zf(y - 4) - PL), (-(y + 4), zf(y + 4) - PL),
+            g = g.union(Polygon([(-(y - 4), zf(y - 4) - PL + 0.5), (-(y + 4), zf(y + 4) - PL + 0.5),   # overlap: no hairline
                                  (-(y + 4), zf(y + 4) - T - PL), (-(y - 4), zf(y - 4) - T - PL)]))
         zc = d["hop_top"](0) - 10.0                           # the hopper rail's centre bore (world z)
         ear = box(-ear1, zc - 7.0, -ear0, zf(ear0) - PL + 0.1)
@@ -196,6 +196,8 @@ def extent3d(q):
 
 if __name__ == "__main__":
     ps, d = parts()
+    bad = [q.name for q in ps if q.geom.geom_type != "Polygon"]
+    assert not bad, f"parts in more than one piece: {bad}"
     for q in ps:
         g = q.geom
         lo, hi = extent3d(q)

@@ -47,6 +47,7 @@ P.update(
     CHUTE_WALL_GAP=2.0,       # ...and under the hopper's gap, where the hopper's last balls must lean on the gap ball
     CLR=3.0,                  # running clearance rig <-> fixed (vertical, at the crossing)
     CUP_WALL=22.0,            # the cups' walls over their floor (at the nub's y, valley line)
+    CUP_FAR_M=12.0,           # the cups' far wall this far behind the nub ball (toward the frame)
     CUP_LEN=110.0,            # each cup reaches x = +-CUP_LEN (knock_sim: 85 lost a ball at the max swing with bouncy cups)
     FINGER_PAD=True,          # felt / rubber on the finger's faces (knock_sim: an unpadded ply finger lost balls at the
                               # max swing; padded (e 0.3) + 110 cups landed every run, cups e 0.6 and 0.8)
@@ -70,7 +71,7 @@ def derived(p=P):
     d["y_exit"], d["z_exit"] = yr + 1.3, zr + 1.5             # cup floor's tip over the ramp's top end
     ty, tx = math.tan(math.radians(p["CUP_SLOPE_Y"])), math.tan(math.radians(p["CUP_SLOPE_X"]))
     d["floor"] = lambda x, y: d["z_exit"] + (d["y_exit"] - y) * ty + abs(abs(x) - p["LANE_X"]) * tx
-    d["cup_far"] = p["NUB_Y"] - 12.0                          # cups' far wall (inner face)
+    d["cup_far"] = p["NUB_Y"] - p["CUP_FAR_M"]                # cups' far wall (inner face)
     d["wall_top"] = d["floor"](p["LANE_X"], p["NUB_Y"]) + p["CUP_WALL"]
     # ONE flat ply floor, chute and nub alike, falling CHUTE_SLOPE toward the rig (+y) all the way to its front edge
     # (the end lip's back): its lowest point there clears the cups' walls by CLR
