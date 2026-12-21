@@ -34,7 +34,7 @@ from wall_test import (B, BLOCKED, F_Y0, M_Y0, NK, P, PIV, R, SY, T, TOL, XC, Pr
 E_LINK = 110.0
 OUT = HERE.parent / "parts" / "ends"
 
-DEFAULT = dict(S=64.0, TILT_K=1.0, TILT_SIGN=1.0, STEPS=24, CYCLES=3, SILL=8.0, RAMP=12.0, CLR=0.6, STRIP0=3.0, QUEUE=3,
+DEFAULT = dict(S=64.0, TILT_K=1.0, TILT_SIGN=1.0, STEPS=24, CYCLES=3, SILL=8.0, RAMP=12.0, CLR=0.6, STRIP0=3.0, QUEUE=3, FIN_Y=0.0, FIN_DX=3.6, FIN_Z0=2.0,
                WEDGE=40.0, WEDGE_Y0=None, SPACER=0.0,
                M_TOP_IN=16.7, M_TOP_OUT=12.0, M_STRIP_TOP=12.0, F_TOP=80.0)
 
@@ -73,6 +73,15 @@ def exit_world(c):
         sp = box(XC - W.STRIP_W / 2, f3 + 1.0, XC + W.STRIP_W / 2, ftop - 5)
         f = W.FACE["F"] + T
         pr.append(Prism("F spacer", sp, (0, 0, 0), (1, 0, 0), (0, 0, 1), (0, 1, 0), f, f + c["SPACER"], False, "part"))
+    if c.get("FIN_Y"):
+        # two edge-on fins (y-z profile plates, ply thick in x) at x = XC +- FIN_DX, their lane-side face at y = FIN_Y,
+        # from just over the top ring's tab to the guard's top
+        f3 = fz()[-1]
+        y0 = W.FACE["F"] + T
+        prof = box(y0, f3 + c["FIN_Z0"], c["FIN_Y"], ftop - 2)
+        for sx in (-1, 1):
+            xc = XC + sx * c["FIN_DX"]
+            pr.append(Prism("F fin", prof, (0, 0, 0), (0, 1, 0), (0, 0, 1), (1, 0, 0), xc - T / 2, xc + T / 2, False, "part"))
     if c["WEDGE"]:
         # underside through A's contact point at rest, rising toward +y at WEDGE deg; stays 1 mm short of M's wall
         f3 = fz()[-1]
@@ -219,7 +228,9 @@ class EndSim(W.Sim):
         self.others = np.zeros((0, 3))
         z = self.F()[k]
         pts = ring_pts("F", None, z, 0)
-        y0 = W.FACE["F"] + T + (self.c.get("SPACER") or 0.0) + R + 0.2      # just off the backstop
+        back = max(W.FACE["F"] + T + (self.c.get("SPACER") or 0.0),
+                   (self.c.get("FIN_Y") or 0.0) - R + math.sqrt(R * R - (self.c.get("FIN_DX") or 0.0) ** 2))
+        y0 = back + R + 0.2                                                  # just off the backstop
         r = self.rest_p(np.array([XC, y0, z + 15]), 0.0, [pts])
         return (r[1][0], r[1][1], r[1][2] - z)
 
@@ -425,7 +436,7 @@ def parse(argv):
     return c
 
 
-def tag_of(c, keys=("S", "TILT_K", "TILT_SIGN", "WEDGE", "SPACER", "M_TOP_IN", "M_TOP_OUT", "M_STRIP_TOP")):
+def tag_of(c, keys=("S", "TILT_K", "TILT_SIGN", "WEDGE", "SPACER", "FIN_Y", "M_TOP_IN", "M_TOP_OUT", "M_STRIP_TOP")):
     return "_".join(f"{k}{c[k]:g}" if c[k] is not None else f"{k}N" for k in keys).replace("-", "m")
 
 
@@ -477,7 +488,8 @@ module prism(m, w0, w1) { multmatrix(m) translate([0, 0, w0]) linear_extrude(w1 
         if p.name == "wedge":
             col = '"crimson"'
         hide = "HIDE_BEAMS" if p.kind == "beam" else ("HIDE_M" if p.moves else "0")
-        mods[p.moves].append(f"  if (!{hide}) color({col}) prism({json.dumps(m)}, {p.w0}, {p.w1}) {W._poly(p.poly)}  // {p.name}")
+        for g in getattr(p.poly, "geoms", [p.poly]):
+            mods[p.moves].append(f"  if (!{hide}) color({col}) prism({json.dumps(m)}, {p.w0}, {p.w1}) {W._poly(g)}  // {p.name}")
     L.append("module mparts() {\n" + "\n".join(mods[True]) + "\n}")
     L.append("module fparts() {\n" + "\n".join(mods[False]) + "\n}")
     L.append("""
