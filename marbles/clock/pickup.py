@@ -47,8 +47,16 @@ P = dict(                     # every number here is a parameter; the defaults a
     PEND_L=1050.0,            # pivot to F's bottom end
     PERIOD=2.05,
     SWING_MIN=277.0, SWING_NOM=305.0, SWING_MAX=610.0,   # at F's bottom end, each side (stroke 58 / 64 / 128)
-    WALL_GAP=130.0,           # F's plywood-side face (lift y 2.63) to the wall
+    # FRAME (nothing mounts to the wall): 2020 verticals FRAME_H long at the sides, a 2020 across under their bottoms,
+    # a 2040 laid flat on their tops (overhanging 20 toward the rig); SK8s on it carry the pivot shaft (along y).
+    # The pickup's fixed parts hang on XRAIL: a 48" 2020 bolted across the verticals' FRONT faces (no cutting: 48" =
+    # the frame's outer width; slide it up/down the verticals, slide the pickup along it on T-nuts).
+    FRAME_GAP=136.0,          # F's frame-side face (lift y 2.63) to the verticals' front face (>= 90; more -> spacers)
+    FRAME_W=1219.2, FRAME_H=1219.2,
+    PIVOT_UP=20.0,            # the pivot shaft's axis over the 2040's top face (SK8)
     QUEUE=2,                  # balls per push (two lanes: 1 each)
+    FEED_LEN=60.0,            # the side feed's rails: from the ladder's far rail back this far (over XRAIL; the return
+                              # track lands on them anywhere along it)
     END_FRAC=0.85,            # the ladder's end at this fraction of the smallest working swing (at its radius)
     PUSH_LEN=110.0,           # the push run before the rise (world x)
     RISE=0.0, RISE_LEN=40.0,  # a rise over the gate's arc in the last RISE_LEN. 0: the arc is concentric with the pivot,
@@ -124,7 +132,11 @@ def derived(p=P):
     d["x_end"] = p["U_C"] + p["END_FRAC"] * d["r_ball"] * math.sin(th_min)
     d["x_push0"] = d["x_end"] - p["RISE_LEN"] - p["PUSH_LEN"]
     d["x_dip"] = d["x_push0"] + (p["QUEUE"] - 0.5) * 2 * R
-    d["wall_y"] = 2.63 - p["WALL_GAP"]
+    d["frame_y"] = 2.63 - p["FRAME_GAP"]                                    # verticals' front face
+    d["wall_y"] = d["frame_y"] + 20.0                                        # XRAIL's front face: the fixed parts' "wall"
+    d["bp_rear"] = p["TRACK_Y"] - p["RAIL_GAP"] / 2 - T / 2 - 6.0 - T        # the ladder's back plate, rear face
+    d["spacer"] = d["bp_rear"] - d["wall_y"]                                 # M5 spacers between XRAIL and the back plate
+    d["pivot_above_frame"] = 20.0 + p["FRAME_H"] + 20.0 + p["PIVOT_UP"]      # pivot over the frame's bottom edge
     return d
 
 
@@ -141,6 +153,12 @@ def to_world(xr, zr, th, p):
     """rig (x, z from F's bottom) -> world (x, z from the pivot), rig turned th (rad, + = bottom toward +x)"""
     zz = zr - p["PEND_L"]
     return xr * math.cos(th) - zz * math.sin(th), xr * math.sin(th) + zz * math.cos(th)
+
+
+def xrail_z(p, d):
+    """XRAIL's centre (world z about the pivot): 10 over the back plate's level bottom, 30 under the lowest rail bottom"""
+    xs = np.linspace(d["x_push0"] - 50, d["x_end"], 90)
+    return min(track_center_z(x, p, d) for x in xs) - d["rail_lift"] - p["RAIL_H"] - 30 + 10.0
 
 
 def gate_wire(p, d, fold):
@@ -213,6 +231,9 @@ def main():
     print(f"gate vs the side feed's waiting ball: worst gap {wa:.2f} mm")
     print(f"gate's bar over the ladder's rails: worst gap {d['bar_over_rails']:.2f} mm; fold to pass over a ball "
           f"{d['fold_need']:.1f} deg (slot allows {P['GATE_FOLD']:.0f})")
+    print(f"frame: XRAIL (48\" 2020 across the verticals' front faces) centre {d['pivot_above_frame'] + xrail_z(P, d):.0f} mm "
+          f"over the frame's bottom edge; M5 spacers XRAIL -> back plate {d['spacer']:.1f} mm"
+          + ("" if d["spacer"] >= 0 else "  !! NEGATIVE: FRAME_GAP too small for TRACK_Y"))
     for r in rows:
         print(f"{r[0]:10s} +-{r[1]:.0f}: gate at the end {r[2]:.0f} mm/s, past the end {r[3]:.2f} s")
 
@@ -231,26 +252,37 @@ def scad_text(p=P):
     xq = d["x_dip"] - (p["QUEUE"] - 1) * 2 * R
     ye = p["TRACK_Y"] - p["RAIL_GAP"] / 2 - T / 2 - 1.0
     f_top = lambda y: track_center_z(xq, p, d) + 6.0 - d["rail_lift"] + (ye - y) * math.tan(math.radians(10))
-    fys = np.linspace(d["wall_y"] + 3.0, ye, 12)
+    fys = np.linspace(ye - p["FEED_LEN"], ye, 12)
     feed_poly = [(y, f_top(y)) for y in fys] + [(y, f_top(y) - 10) for y in fys[::-1]]
     yr0, yr1 = p["TRACK_Y"] - p["RAIL_GAP"] / 2, p["TRACK_Y"] + p["RAIL_GAP"] / 2
     yf = p["TRACK_Y"] - p["RAIL_GAP"] / 2 - 2 * R - 6
     pl = lambda pts: "[" + ",".join(f"[{x:.2f},{z:.2f}]" for x, z in pts) + "]"
     zf = lambda z: z - p["PEND_L"]                                           # rig z -> about the pivot
+    ps_, dp_ = parts(p)                                                      # the fixed plates' real outlines
+    Z0_ = dp_["r_ball"] + 40.0
+
+    def pg(g):                                                               # outline (x, z + Z0) -> polygon(points, paths)
+        rings = [list(g.exterior.coords)[:-1]] + [list(r.coords)[:-1] for r in g.interiors]
+        pts, paths, k = [], [], 0
+        for r_ in rings:
+            pts += r_
+            paths.append(list(range(k, k + len(r_))))
+            k += len(r_)
+        return ("[" + ",".join(f"[{a:.2f},{b - Z0_:.2f}]" for a, b in pts) + "], " + str(paths)).replace(" ", "")
     L = [f"// entry pickup, generated by pickup.py. Do not edit.",
          "TH = 0; GATE = 0; BR = []; BF = []; HIDE_WALL = 1; $fn = 24;",
          f"R = {R}; PL = {p['PEND_L']}; T = {T};",
-         "module xz(pts, y0, y1, c) { color(c) translate([0, y1, 0]) rotate([90, 0, 0]) linear_extrude(y1 - y0) polygon(pts); }",
-         "module yz(pts, x0, x1, c) { color(c) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) polygon(pts); }",
+         "module xz(pts, paths, y0, y1, c) { color(c) translate([0, y1, 0]) rotate([90, 0, 0]) linear_extrude(y1 - y0) polygon(pts, paths); }",
+         "module yz(pts, paths, x0, x1, c) { color(c) translate([x0, 0, 0]) rotate([90, 0, 90]) linear_extrude(x1 - x0) polygon(pts, paths); }",
          "module fixed() {",
-         f"  xz({pl(rail)}, {yr0 - T / 2}, {yr0 + T / 2}, \"sienna\");",
-         f"  xz({pl(rail)}, {yr1 - T / 2}, {yr1 + T / 2}, \"sienna\");",
-         f"  for (x = [{xs[5]:.1f}, {xs[40]:.1f}, {xs[75]:.1f}]) color(\"saddlebrown\") translate([x - T / 2, {yr0 - 14:.2f}, "
-         f"{track_center_z(xs[40], p, d) - d['rail_lift'] - p['RAIL_H']:.2f}]) cube([T, {yr1 - yr0 + 14 + T / 2:.2f}, 3]);",
-         f"  xz([[{xs[0] - 10:.1f},{top[0][1] - 30:.1f}],[{xs[-1] + 10:.1f},{top[-1][1] - 30:.1f}],[{xs[-1] + 10:.1f},"
-         f"{top[-1][1] + 15:.1f}],[{xs[0] - 10:.1f},{top[0][1] + 15:.1f}]], {yr0 - 14 - T:.2f}, {yr0 - 14:.2f}, \"peru\");",
-         f"  for (s = [-1, 1]) yz({pl(feed_poly)}, {xq:.2f} + s * 7 - {T / 2}, {xq:.2f} + s * 7 + {T / 2}, \"burlywood\");",
-         f"  if (!HIDE_WALL) color(\"tan\", 0.4) translate([-650, {d['wall_y'] - 5:.2f}, {zf(-40):.1f}]) cube([1300, 5, 260]);   // the wall",
+         f"  xz({pg(ps_['pk_rail'])}, {yr0 - T / 2}, {yr0 + T / 2}, \"sienna\");",
+         f"  xz({pg(ps_['pk_rail'])}, {yr1 - T / 2}, {yr1 + T / 2}, \"sienna\");",
+         f"  for (x = [{xs[5]:.1f}, {xs[40]:.1f}, {xs[75]:.1f}]) color(\"saddlebrown\") translate([x - T / 2, {d['bp_rear']:.2f}, "
+         f"{track_center_z(xs[40], p, d) - d['rail_lift'] - p['RAIL_H']:.2f}]) cube([T, {yr1 + T / 2 - d['bp_rear']:.2f}, 3]);",
+         f"  xz({pg(ps_['pk_back'])}, {d['bp_rear']:.2f}, {d['bp_rear'] + T:.2f}, \"peru\");",
+         f"  for (s = [-1, 1]) yz({pg(ps_['pk_feed'])}, {xq:.2f} + s * 7 - {T / 2}, {xq:.2f} + s * 7 + {T / 2}, \"burlywood\");",
+         # XRAIL: 48" 2020 across the frame verticals' front faces; the back plate bolts to its front face
+         f"  color(\"dimgray\") translate([{-p['FRAME_W'] / 2:.1f}, {d['wall_y'] - 20:.2f}, {xrail_z(p, d) - 10:.2f}]) cube([{p['FRAME_W']:.1f}, 20, 20]);",
          "  for (b = BF) color(\"steelblue\") translate(b) sphere(R);",
          "}",
          "module rig() {",
@@ -420,8 +452,12 @@ def parts(p=P):
     # back plate (x-z): a band following the ladder, slots for the rungs' tabs, 2 M5 to the wall's standoffs,
     # lowered at the dip so the side feed can cross it
     band_top = [(x, z - p["RAIL_H"] + H_r - 1.5) for x, z in top]
-    band = Polygon(band_top + [(x, z - p["RAIL_H"] - 30) for x, z in top[::-1]])
-    m5 = unary_union([Point(x, bot_at(x) - 18).buffer(2.6, 32) for x in (xs[10], xs[-12])])
+    # its bottom is level: XRAIL (20 tall) behind it, the M5 line on XRAIL's slot centre 10 over the plate's bottom;
+    # the M5 holes are slots along x (+-4) to trim it along the rail
+    zb = min(z for _, z in top) - p["RAIL_H"] - 30
+    d["xrail_z"] = zb + 10.0 - Z0                                            # XRAIL's centre (world z about the pivot)
+    band = Polygon(band_top + [(xs[-1], zb), (xs[0], zb)])
+    m5 = unary_union([LineString([(x - 4, zb + 10), (x + 4, zb + 10)]).buffer(2.6, 16) for x in (xs[10], xs[-12])])
     rs = unary_union([box(x - T / 2 - SL, bot_at(x) + 1.5 - SL, x + T / 2 + SL, bot_at(x) + H_r - 1.5 + SL) for x in rung_x])
     dipcut = box(d["x_dip"] - (p["QUEUE"] + 0.5) * 2 * R - 9, bot_at(d["x_dip"]) - 2, d["x_dip"] - (p["QUEUE"] - 1.5) * 2 * R + 9, 999)
     xq = d["x_dip"] - (p["QUEUE"] - 1) * 2 * R                     # the side feed comes in at the dip's first ball
@@ -432,14 +468,18 @@ def parts(p=P):
     # side feed rails (y-z): from the wall to the far rail, falling 10 deg toward the ladder, ending with the ball centre
     # 6 over the dip's (so it drops in over the far rail)
     zc_end = track_center_z(d["x_dip"] - (p["QUEUE"] - 1) * 2 * R, p, d) + Z0 + 6.0
-    ye, yw = y_far - 1.0, d["wall_y"] + 3.0
+    ye, yw = y_far - 1.0, y_far - 1.0 - p["FEED_LEN"]
     f_top = lambda y: zc_end - d["rail_lift"] + (ye - y) * math.tan(math.radians(10))
     fys = np.linspace(yw, ye, 12)
     feed = Polygon([(y, f_top(y)) for y in fys] + [(y, f_top(y) - 10) for y in fys[::-1]])
     # half-lap: a notch up from the feed rail's bottom where it crosses the back plate's ledge (y_bp0 - T .. y_bp0)
-    # it sits in the ledge's slot (bottom dip_top - 6); legs either side of the plate reach down to dip_top - 12
-    feed = feed.union(box(y_bp0 - T - 3, dip_top - 12, y_bp0 + 3, f_top(y_bp0) - 4)).difference(
-        box(y_bp0 - T - SL, dip_top - 13, y_bp0 + SL, dip_top - 6))
+    # it sits in the ledge's slot (bottom dip_top - 6); its legs either side of the plate reach 3 lower (and stay
+    # 1 over XRAIL's top)
+    leg_bot = max(dip_top - 9, zb + 21)
+    feed = feed.union(box(y_bp0 - T - 3, leg_bot, y_bp0 + 3, f_top(y_bp0) - 4)).difference(
+        box(y_bp0 - T - SL, leg_bot - 1, y_bp0 + SL, dip_top - 6))
+    if np.min(np.array(feed.exterior.coords)[:, 1]) < zb + 20.5:
+        print("!! side feed rail reaches down to XRAIL")
     # ---- rig: spine (x-z, rig z): channel wall, window for the receiver's exit, arm tower, standoff holes
     zch = d["ch_z_lane"]
     x0, x1 = p["CH_X0"] - 5, d["ch_x1"] + 5

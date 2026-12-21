@@ -53,6 +53,23 @@ _XY_RE = re.compile(r"\b([XY])(-?[0-9.]+)")
 sys.path.insert(0, str(find_quickcut(None)))
 import gcode  # noqa: E402,F401
 
+# every .nc written through gcode.write gets a footprint render drawn from its own G-code (<name>_nc.png alongside)
+_gcode_write = gcode.write
+
+
+def _write_and_render(path, lines, *a, **k):
+    out = _gcode_write(path, lines, *a, **k)
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import nc_render
+        nc_render.render(out)
+    except Exception as e:  # a render failure must never lose the G-code
+        print(f"  (footprint render failed: {e})")
+    return out
+
+
+gcode.write = _write_and_render
+
 
 def cut_extent(lines):
     """(w, h) of the G1 moves in a job: gcode.cut_extent"""
