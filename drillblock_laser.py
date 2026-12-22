@@ -1,34 +1,38 @@
 #!/usr/bin/env python3
 """Drill block + mm / inch conversion chart, laser-cut: the flat, two-column successor to drillblock.scad's round one.
 
-A layer is one W x H board with two sections side by side (small sizes, then big ones). In each section:
-  * a SPINE mm solid strip with an etched centre line; metric holes on its left, inch holes on its right, every hole's
-    inner edge flush against the strip
+A layer is one board with two sections side by side (small sizes, then big ones), a double line between them. In each:
+  * a SPINE mm solid strip with an etched centre line. EVERYTHING left of the line is mm, everything right of it is
+    inches; metric holes stand on the left, inch holes on the right, inner edges flush against the strip
   * ONE size scale down the centre line, shared by both columns: a hole's height IS its size, so 7/32 (5.56) sits just
-    below 5.5 and every connector is a straight horizontal line. The scale is not linear (big holes need more room): it
-    is the smoothest curve that keeps the gaps below, solved by solve_scale()
+    below 5.5. The scale is not linear (big holes need more room): solve_scale() finds the smoothest curve that keeps
+    the gaps below
+  * a hole's own label is past the hole. Its value in the other unit is on the other side of the line, on a connector
+    that starts at the same spot of the centre line and slips between that side's holes (route())
   * a few in-between metric sizes (OVERFLOW) sit in a second column further out, still at their true height
-  * label past each hole; inch labels carry the mm value too
-Sizes over 1 in are a printed table only (no holes): see BIG_ONLY.
+  * bits over FULL_TO have 1/4 in hex shanks and stand head up: an etched circle of their size round a hex hole
+Sizes over 1 in are a printed table only, under the 24 mm circle.
 
-Stack, top to bottom: top layer (etched) / 2020 rail / bottom layer / 2020 rail / scrap floor. The rails run under the three
-label strips (left edge, middle, right edge), clear of every hole. The bottom layer leaves out the holes for bits up
-to BLIND_TO: those are so short they would drop out of sight, so they stand on the bottom layer instead of the floor.
-It also has a second set of M5 holes, LOWER_DY along from the first, for the lower rail pieces: use short offcuts, so
-no rail piece sits on a screw head of the other set.
+Stack, top to bottom: top layer (etched) / 2020 / bottom layer / 2020 / scrap floor. The 2020 runs down the middle, between
+the sections (RAIL wide, clear of every hole): one long piece, or an offcut at each end. The bottom layer leaves out the
+holes for bits up to BLIND_TO: those are so short they would drop out of sight, so they stand on it instead of the floor. It
+also has a second set of M5 holes, LOWER_DY along from the first, for the lower 2020: use offcuts there, so no piece sits
+on a screw head of the other set.
 
     python3 drillblock_laser.py [--gcode]     # -> marbles/parts/drillblock/*.json, views/drillblock_laser.png
-                                              #    (+ marbles/gcode/f<N>_drillblock_*.nc, both layers on one sheet; ordering the
-                                              #    ~750 etch strokes takes a few minutes)
+                                              #    (+ marbles/gcode/f<N>_drillblock_*.nc, both layers on one sheet)
 """
 import math
+import random
 import sys
 from fractions import Fraction
 from pathlib import Path
 
 import numpy as np
+import shapely
 from scipy.optimize import linprog
-from shapely.geometry import LineString, Point, box
+from shapely import affinity
+from shapely.geometry import LineString, Point, Polygon, box
 from shapely.ops import unary_union
 
 HERE = Path(__file__).resolve().parent
@@ -41,28 +45,40 @@ BOARD_H = 299.0
 SPINE = 5.0            # solid strip between the two columns
 CLEAR = 0.2            # hole diameter over bit diameter
 GAP = 3.0              # wood between neighbouring holes ...
-GAP_SMALL = 2.5        # ... and between holes up to SMALL
-SMALL = 4.0
-END = 3.0              # wood from the last hole to the board's end
-RAIL = 20.0            # 2020 extrusion, under each label strip
-RAIL_CLEAR = 0.50      # from a rail strip to the nearest hole (keeps a layer under 148 wide: two + laser_parts' 4 mm gap = one 300 sheet)
-M5 = 5.2
+GAP_SMALL = 2.5        # ... between holes up to SMALL ...
+SMALL = 3.5
+GAP_BIG = 1.5          # ... and room between bit heads when one of the two is only an etched circle
+FULL_TO = 13.0         # bits over this: etched circle + hex shank hole
+HEX = 6.35 + 0.3       # hex shank hole across flats (1/4 in + clearance)
+END = 3.0              # wood from the last hole to the board's ends
+HEADING = 2.9          # room above the first hole for "mm | in"
+SIDE = 7.5             # from the outermost hole or circle to the board's long edges, at least
+SEP = 3.5              # from the double line between the sections to the labels
+INSET = 1.5            # from any etching to the board's edge
+RAIL = 20.0            # 2020 extrusion down the middle
+RAIL_CLEAR = 0.5       # from it to the nearest hole
+M5 = 5.0
 HEAD = 9.5             # M5 button head: no etching under it
-LOWER_DY = 35.0        # lower-rail screw holes: this far along from the upper-rail ones (bottom layer only)
+SCREWS = (8.0, 181.0, 292.5)        # M5 holes down the middle, from the top end
+LOWER = (43.0, 146.0, 257.5)        # bottom layer's extra set, for the lower 2020
 BLIND_TO = 2.1         # bits up to this size stand on the bottom layer
-TXT, TXT2 = 2.5, 1.9   # label height, and the small mm value beside inch labels
-ROW = 3.1              # least distance between label rows
+TXT, TXT_S, TXT2 = 2.5, 2.1, 1.9    # label height: a hole's own size, the same up to 4 mm, the converted value
+ROW = 3.3              # least distance between two holes' label rows
+HEAD_TXT = 2.8
 LEADER = 1.6
+LINE_GAP = 0.40        # etching to etching
+HOLE_GAP = 0.5         # etching to a hole or circle
+TWIN = 0.8             # connectors may cross a tick this close to their start: the two sizes are the same to the eye
 TAIL = 0.3             # mm of size at the end of a scale whose slope is free
 STROKE_MAX = 7.4       # etch strokes are split to this: quickcut then traces each one the same number of times
 
-# metric: every 0.5 to 12.5, then every 1 from 13 to 24; inch: every 64th to 31/64, then every 16th to 1
+# metric: every 0.5 to 13, then every 1 to 24; inch: every 64th to 1/2, then every 16th to 1
 OVERFLOW = (3.2, 4.2, 4.8)
-A_MM = sorted([k / 2 for k in range(2, 26)] + list(OVERFLOW))
+A_MM = sorted([k / 2 for k in range(2, 25)] + list(OVERFLOW))
 A_IN = [Fraction(k, 64) for k in range(1, 32)]
-B_MM = [float(k) for k in range(13, 25)]
+B_MM = [12.5] + [float(k) for k in range(13, 25)]
 B_IN = [Fraction(k, 16) for k in range(8, 17)]
-BIG_ONLY = [("27", "1.063"), ("1 1/8", "28.58"), ("30", "1.181"), ("1 1/4", "31.75"), ("32", "1.260"), ("1 3/8", "34.93")]
+BIG_ONLY = [("27", "1.063"), ("28.58", "1 1/8"), ("30", "1.181"), ("31.75", "1 1/4"), ("32", "1.26"), ("34.93", "1 3/8")]
 
 # ---------------------------------------------------------------- stroke font (cap height 1)
 def _arc(cx, cy, rx, ry, a0, a1, n=10):
@@ -81,7 +97,7 @@ GLYPH = {              # ch: (width, strokes)
     "7": (.54, [[(0, 1), (.54, 1), (.18, 0)]]),
     "8": (.56, [_arc(.28, .76, .24, .24, -90, 270, 12), _arc(.28, .26, .28, .26, 90, 450, 12)]),
     "9": (.56, [[(.10, 0), (.46, .48)] + _arc(.28, .7, .28, .3, -30, 330, 14)]),
-    ".": (.10, [[(-.02, .02), (.12, .02)]]),
+    ".": (.10, [[(0, 0), (.09, 0), (.09, .08), (0, .08)]]),
     "/": (.40, [[(0, -.08), (.40, 1.08)]]),
     " ": (.34, []),
     "m": (.80, [[(0, 0), (0, .66)], [(0, .44)] + _arc(.2, .44, .2, .22, 180, 0, 6) + [(.4, 0)],
@@ -96,14 +112,10 @@ def text_w(s, h):
     return h * (sum(GLYPH[c][0] for c in s) + TRACK * (len(s) - 1))
 
 
-LABELS = []            # (string, box) of every text() call, for the collision check
-
-
 def text(s, x, y, h, align="l"):
     """strokes for s, vertically centred on y; x = its left ('l') or right ('r') end"""
     x = x - text_w(s, h) if align == "r" else x
     out = []
-    LABELS.append((s, box(x, y - h / 2, x + text_w(s, h), y + h / 2)))
     for c in s:
         w, strokes = GLYPH[c]
         out += [[(x + h * a, y + h * (b - .5)) for a, b in st] for st in strokes]
@@ -120,6 +132,8 @@ def line(a, b):
 
 # ---------------------------------------------------------------- the size scale
 def gap(d1, d2):
+    if max(d1, d2) > FULL_TO:
+        return GAP_BIG
     return GAP_SMALL if max(d1, d2) <= SMALL else GAP
 
 
@@ -158,7 +172,7 @@ def solve_scale(mm, inch, length, step=0.1):
         A.append(r); b.append(0)
         q = -r; q[n] = -1
         A.append(q); b.append(0)
-    first = max(END + (sizes[0] + CLEAR) / 2, *(END + (c[0] + CLEAR) / 2 for c in (mm, inch)))
+    first = END + HEADING + (sizes[0] + CLEAR) / 2
     room = length - first - END - (hi + CLEAR) / 2
     A.append(np.r_[upto(hi), 0]); b.append(room)
     res = linprog(np.r_[np.zeros(n), 1], A_ub=np.array(A), b_ub=b, bounds=[(1, None)] * n + [(0, None)])
@@ -169,102 +183,199 @@ def solve_scale(mm, inch, length, step=0.1):
 
 
 # ---------------------------------------------------------------- one section
-def mm2(f):
-    """inch fraction as mm, two decimals, halves rounded up (1/8 = 3.175 -> 3.18)"""
-    return f"{math.floor(f * Fraction(254, 10) * 100 + Fraction(1, 2)) / 100:.2f}"
+def places(v, n):
+    """v (a Fraction) to n decimals, halves up, trailing zeros and a leading 0 dropped: 25.4, 19.05, .5"""
+    k = math.floor(v * 10 ** n + Fraction(1, 2))
+    t = f"{k // 10 ** n}.{k % 10 ** n:0{n}d}".rstrip("0").rstrip(".")
+    return t[1:] if t.startswith("0.") else t
 
 
-def frac(f):
-    return "1" if f == 1 else f"{f.numerator}/{f.denominator}"
+def hexagon(x, y):
+    return Polygon([(x + HEX / math.sqrt(3) * math.cos(math.radians(a)), y + HEX / math.sqrt(3) * math.sin(math.radians(a)))
+                    for a in range(30, 390, 60)])
 
 
-def section(cx, H, mm, inch):
-    """holes [(label, d, x, y)] and etch strokes of one section whose centre line is at x = cx"""
-    p, curve = solve_scale(mm, [float(f) * IN for f in inch], H)
-    holes, rows = [], []
-    for side, items in ((-1, [(f"{d:g}", "", d) for d in mm]), (1, [(frac(f), mm2(f), float(f) * IN) for f in inch])):
-        own = [[t, t2, d, side * (SPINE / 2 + (d + CLEAR) / 2), H - p(d)] for t, t2, d in items]
-        inner = [r for r in own if not (side < 0 and r[2] in OVERFLOW)]
-        for r in own:
+def label_box(t, x, y, h):
+    return box(x, y - h / 2, x + text_w(t, h), y + h / 2)
+
+
+def route(y, t, holes, ink, limit=60.0, near=0.0, out=0.0):
+    """place the converted value t, whose connector starts at (0, y) on the centre line, in a frame where its side is
+    x > 0. near = the least sideways slant to consider and out = the least label x
+    (retries vary both). Tries every height yg the connector could run at and every label position along it; returns the cheapest
+    (path, text x, text y) clear of `holes` and `ink`. The connector slants to yg inside the solid strip."""
+    from shapely.prepared import prep
+    for_line = prep(unary_union([holes.buffer(HOLE_GAP), ink.buffer(LINE_GAP)]))
+    for_text = prep(unary_union([holes.buffer(HOLE_GAP), ink.buffer(.5)]))
+    raw, for_slant = prep(ink), prep(ink.buffer(LINE_GAP - .1))
+    w, best = text_w(t, TXT2), None
+    open_ = {1, -1}                                 # directions not yet blocked by the next hole's tick
+    for k in np.arange(0, 17, .25):
+        if k < near:
+            continue
+        for sgn in ((1,) if k == 0 else tuple(open_)):
+            if best and k >= best[0]:
+                return best[1:]
+            yg = y + sgn * k
+            first = [(0, y), (SPINE / 2 - .5, yg)]
+            if k:                                   # may start right beside another tick, but not cross one
+                slant = LineString(first)
+                if raw.intersects(LineString([slant.interpolate(min(.5, TWIN / k), normalized=True), first[1]])):
+                    if k > 1.5:
+                        open_.discard(sgn)
+                    continue
+                if for_slant.intersects(LineString([slant.interpolate(.5, normalized=True), first[1]])):
+                    continue
+            for dl in (0, .5, -.5, 1, -1, 1.5, -1.5, 2, -2):
+                for x in np.arange(max(SPINE / 2 + 1.0, out), limit, .5):
+                    cost = k + .5 * x + 1.5 * abs(dl)
+                    if best and cost >= best[0]:
+                        break
+                    path = first + ([(x - .6, yg)] if dl == 0 else [(max(x - 2.0, first[1][0] + .1), yg), (x - .6, yg + dl)])
+                    if for_line.intersects(LineString(path[1:3])):
+                        break                       # the straight run hit something: no longer one can work
+                    if for_line.intersects(LineString(path[1:])) or for_text.intersects(label_box(t, x, yg + dl, TXT2)):
+                        continue
+                    best = (cost, path, x, yg + dl)
+                    break
+    return best[1:] if best else None
+
+
+MISSING = []           # converted values route() found no room for
+
+
+def section(H, mm, inch, avoid=lambda side: []):
+    """one section with its centre line on x = 0: dict of holes [(label, d, x, y)], etch strokes and label extents.
+    avoid(side) = shapes (in that side's x > 0 frame) that etching must keep clear of"""
+    fl = lambda f: float(f) * IN  # noqa: E731
+    p, curve = solve_scale(mm, [fl(f) for f in inch], H)
+    out = dict(holes=[], etch=[], curve=curve, ext={}, lab=[])
+    own = {-1: [[f"{d:g}", d, 0, H - p(d)] for d in mm],
+           1: [["1" if f == 1 else f"{f.numerator}/{f.denominator}", fl(f), 0, H - p(fl(f))] for f in inch]}
+    conv = {-1: [(places(f * Fraction(254, 10), 2), fl(f)) for f in inch],
+            1: [(places(Fraction(str(d)) / Fraction(254, 10), 3), d) for d in mm]}
+    ys = [r[3] for c in own.values() for r in c]
+    top = H - END - HEADING + .7 + HEAD_TXT / 2
+    out["etch"] += line((0, top + HEAD_TXT / 2), (0, min(ys)))
+    for side in (-1, 1):
+        rows = own[side]
+        inner = [r for r in rows if not (side < 0 and r[1] in OVERFLOW)]
+        for r in rows:
+            x = SPINE / 2 + (r[1] + CLEAR) / 2
             if r not in inner:                      # overflow: as close in as the gaps to the inner column allow
-                x = SPINE / 2
                 for q in inner:
-                    need, dy = (r[2] + q[2]) / 2 + CLEAR + GAP + .01, abs(r[4] - q[4])
+                    need, dy = (r[1] + q[1]) / 2 + CLEAR + GAP + .01, abs(r[3] - q[3])
                     if dy < need:
-                        x = max(x, abs(q[3]) + math.sqrt(need ** 2 - dy ** 2))
-                r[3] = side * x
-        for t, t2, d, x, y in own:
-            start = abs(x) + (d + CLEAR) / 2 + LEADER
-            for _, _, d2, x2, y2 in own:            # start the label past any hole its row runs into
-                if abs(y2 - y) < (d2 + CLEAR) / 2 + TXT / 2 + .6 and abs(x2) > abs(x):
-                    start = max(start, abs(x2) + (d2 + CLEAR) / 2 + .8)
-            rows.append((side, t, t2, d, x, y, start))
-            holes.append((t + (" mm" if side < 0 else " in"), d, cx + x, y))
-    etch = line((cx, max(r[5] for r in rows)), (cx, min(r[5] for r in rows)))
-    for side, t, t2, d, x, y, start in rows:
-        r = (d + CLEAR) / 2
-        etch += line((cx, y), (cx + side * (abs(x) - r), y))
-        etch += line((cx + side * (abs(x) + r), y), (cx + side * start, y))
-        a = "r" if side < 0 else "l"
-        etch += text(t, cx + side * (start + .6), y, TXT, a)
-        if t2:
-            etch += text(t2, cx + start + .6 + text_w(t, TXT) + 1.1, y, TXT2, a)
-    return holes, etch, curve
+                        x = max(x, SPINE / 2 + (q[1] + CLEAR) / 2 + math.sqrt(need ** 2 - dy ** 2))
+            r[2] = x
+        holes = unary_union([Point(x, y).buffer((d + CLEAR) / 2) for _, d, x, y in rows])
+        strokes, lab, extra = [], [], unary_union(avoid(side))
+        for t, d, x, y in rows:
+            r, h = (d + CLEAR) / 2, TXT_S if d <= 4 else TXT
+            start = x + r + LEADER
+            for _, d2, x2, y2 in rows:              # start the label past any hole its row runs into
+                if x2 > x and abs(y2 - y) < (d2 + CLEAR) / 2 + h / 2 + HOLE_GAP:
+                    start = max(start, x2 + (d2 + CLEAR) / 2 + .8)
+            strokes += line((0, y), (x - r, y)) + line((x + r, y), (start, y))
+            lab.append((t, start + .6, y, h))
+            if d > FULL_TO:                         # etched circle, drawn on the wood just inside the size
+                n = math.ceil(math.pi * d / 7.0)
+                for k in range(n):
+                    strokes.append(_arc(x, y, d / 2, d / 2, 360 * k / n, 360 * (k + 1) / n, max(4, math.ceil(math.pi * d / n / .6))))
+            out["holes"].append((t + (" mm" if side < 0 else " in"), d, side * x, y))
+        lab.append(({-1: "mm", 1: "in"}[side], 1.1, top, HEAD_TXT))
+        ink = unary_union([LineString(e) for e in strokes] + [label_box(*q) for q in lab] + ([extra] if not extra.is_empty else []))
+        todo, base, best, rng = sorted(conv[side], key=lambda c: c[1]), ink, None, random.Random(1)
+        nudge = {}
+        for n in range(60):                         # retry in another order while a value finds no room
+            ink, placed, failed = base, [], []
+            for t, d in todo:
+                y0 = H - p(d)
+                near = box(-1, y0 - 22, 60, y0 + 22)
+                got = route(y0, t, shapely.intersection(holes, near), shapely.intersection(ink, near),
+                            **nudge.get(t, {}))
+                if got is None:
+                    failed.append((t, d))
+                    continue
+                placed.append((t, *got))
+                ink = shapely.union(ink, unary_union([LineString(got[0]), label_box(t, got[1], got[2], TXT2)]))
+            if best is None or len(failed) < len(best[1]):
+                best = (placed, failed)
+            if not failed:
+                break
+            for c in failed:                        # shuffle it with the values around it
+                at = [i for i, q in enumerate(todo) if abs(q[1] - c[1]) < 1.0]
+                mix = rng.sample([todo[i] for i in at], len(at))
+                for i, q in zip(at, mix):
+                    todo[i] = q
+                    nudge[q[0]] = dict(near=rng.choice((0, 0, 0, 1, 2)), out=rng.choice((0, 0, 7, 9, 12, 15)))
+        placed, failed = best
+        MISSING.extend(f"{t} ({'mm' if side < 0 else 'in'} side)" for t, _ in failed)
+        for t, path, x, y in placed:
+            for a, b in zip(path, path[1:]):
+                strokes += line(a, b)
+            lab.append((t, x, y, TXT2))
+        out["etch"] += [[(side * x, y) for x, y in e] for e in strokes]
+        for t, x, y, h in lab:                      # left-hand labels: mirror the box, not the glyphs
+            out["etch"] += text(t, side * x, y, h, "l" if side > 0 else "r")
+        out["lab"] += [(t, affinity.scale(label_box(t, x, y, h), side, 1, origin=(0, 0))) for t, x, y, h in lab]
+        out["ext"][side] = max([x + text_w(t, h) for t, x, y, h in lab])
+        out["ext"][side, "hole"] = max(x + (d + CLEAR) / 2 for _, d, x, _ in rows)
+        out["ext"][side, "full"] = max(x + ((d + CLEAR) / 2 if d <= FULL_TO else HEX / math.sqrt(3)) for _, d, x, _ in rows)
+    return out
 
 
 def build():
     H = BOARD_H
-    big = lambda s: max(s) + CLEAR  # noqa: E731
-    half = SPINE / 2 + RAIL_CLEAR
-    inch = lambda s: [float(f) * IN for f in s]  # noqa: E731
-    ca = RAIL + half + big(A_MM)
-    mid0 = ca + half + big(inch(A_IN))              # the middle rail strip starts here
-    cb = mid0 + RAIL + 0.6 + half + big(B_MM)            # + 0.6: room for both sections' labels on the strip
-    W = cb + half + big(inch(B_IN)) + RAIL
-    ha, ea, ka = section(ca, H, A_MM, A_IN)
-    hb, eb, kb = section(cb, H, B_MM, B_IN)
-    etch = ea + eb
-    # over 1 in: a table in the free corner left of the smallest sizes
-    ty = H - 16.5
-    for k, (a, b) in enumerate(BIG_ONLY):
-        etch += text(a, 9.2, ty - 3.3 * k, TXT, "r") + text(b, 10.7, ty - 3.3 * k, TXT2)
+    a, b = section(H, A_MM, A_IN), section(H, B_MM, B_IN)
+    ca = max(a["ext"][-1, "hole"] + SIDE, a["ext"][-1] + INSET)
+    sep = ca + a["ext"][1] + SEP                    # the double line between the sections
+    cb = sep + 1.0 + SEP + b["ext"][-1]
+    W = cb + max(b["ext"][1, "hole"] + SIDE, b["ext"][1] + INSET)
+    shift = lambda e, dx: [[(x + dx, y) for x, y in s] for s in e]  # noqa: E731
+    holes = [(n, d, x + ca, y) for n, d, x, y in a["holes"]] + [(n, d, x + cb, y) for n, d, x, y in b["holes"]]
+    etch = shift(a["etch"], ca) + shift(b["etch"], cb)
+    lab = [(t, affinity.translate(q, ca)) for t, q in a["lab"]] + [(t, affinity.translate(q, cb)) for t, q in b["lab"]]
+    # over 1 in: the same mm | in arrangement, under the biggest metric circle
+    bx, by = min(((y - (d + CLEAR) / 2, x) for n, d, x, y in holes if n.endswith("mm") and x > sep))[::-1]
+    row = 3.0
+    tx, ty = bx - 3.0, (by + INSET) / 2 + row * (len(BIG_ONLY) - 1) / 2 + .3
+    for k, (m, i) in enumerate(BIG_ONLY):
+        y = ty - row * k
+        etch += text(m, tx - 1.0, y, TXT2, "r") + text(i, tx + 1.0, y, TXT2)
+        lab += [(m, label_box(m, tx - 1.0 - text_w(m, TXT2), y, TXT2)), (i, label_box(i, tx + 1.0, y, TXT2))]
+    etch += line((tx, ty + 1.3), (tx, ty - row * (len(BIG_ONLY) - 1) - 1.3))
+    # the 2020 strip: anywhere between the two sections' through holes; its screws where their heads clear the etching
+    lo = ca + a["ext"][1, "full"] + RAIL_CLEAR + RAIL / 2
+    hi = cb - b["ext"][-1, "full"] - RAIL_CLEAR - RAIL / 2
     ink = unary_union([LineString(e) for e in etch])
-    rails = [RAIL / 2, mid0 + RAIL / 2, W - RAIL / 2]
-    # screws: near each end and the middle of every rail, wherever the head clears the labels best
-    screws = []
-    for rx in rails:
-        for want in (8.0, H / 2, H - 8.0):
-            ys = [y for y in np.arange(6.5, H - 6.4, .5) if abs(y - want) <= 70 and ink.distance(Point(rx, y)) >= HEAD / 2 + .3]
-            if not ys:
-                raise SystemExit(f"no room for a screw at x {rx:.1f}, y ~{want:.0f}")
-            screws.append((rx, float(min(ys, key=lambda y: abs(y - want)))))
-    # headings: big text in the first clear spot of the strip
-    keep = unary_union([ink] + [Point(s).buffer(HEAD / 2) for s in screws] + [Point(x, y).buffer((d + CLEAR) / 2) for _, d, x, y in ha + hb])
-    for s, x0, x1 in (("mm", 1.5, ca), ("in", ca, mid0 + RAIL / 2 + 4), ("mm", mid0 + RAIL / 2 + 5, cb), ("in", cb, W - 1.5)):
-        w = text_w(s, 4.0)
-        spots = [(H - y, x, y) for y in np.arange(H - 4.5, H - 90, -.5) for x in np.arange(x0, x1 - w, .5)
-                 if box(x, y - 2, x + w, y + 2).distance(keep) >= 1.0]
-        if not spots:
-            raise SystemExit(f"no room for heading {s!r} in {x0:.0f}..{x1:.0f}")
-        _, x, y = min(spots)
-        etch += text(s, x, y, 4.0)
-        keep = unary_union([keep, box(x, y - 2, x + w, y + 2)])
-    return dict(W=W, H=H, holes=ha + hb, etch=etch, screws=screws, curves=(ka, kb), rails=rails, spines=(ca, cb))
+    room = {x: min(ink.distance(Point(x, H - y)) for y in SCREWS) for x in [sep + .5, *np.arange(lo, hi, .1)] if lo <= x <= hi}
+    fits = [x for x, g in room.items() if g >= HEAD / 2 + .3]
+    if not fits:
+        raise SystemExit(f"2020 strip: x {lo:.1f}..{hi:.1f} (line at {sep + .5:.1f}), screw heads get {max(room.values(), default=0):.2f}")
+    rx = min(fits, key=lambda x: abs(x - sep - .5))
+    heads = unary_union([Point(rx, H - y).buffer(HEAD / 2 + .6) for y in SCREWS])
+    for x in (sep, sep + 1.0):
+        rest = LineString([(x, INSET), (x, H - INSET)]).difference(heads)
+        for g in getattr(rest, "geoms", [rest]):
+            etch += line(*g.coords)
+    return dict(W=W, H=H, lab=lab, holes=holes, etch=etch, rail=rx, screws=[(rx, H - y) for y in SCREWS],
+                lower=[(rx, H - y) for y in LOWER], curves=(a["curve"], b["curve"]))
 
 
-def lower_screws(B):
-    return [(x, y + (LOWER_DY if y < B["H"] / 2 + 40 else -LOWER_DY)) for x, y in B["screws"]]
+def cutout(n, d, x, y):
+    return Point(x, y).buffer((d + CLEAR) / 2, 32) if d <= FULL_TO else hexagon(x, y)
 
 
 def layer(B, bottom=False):
-    disc = lambda x, y, d: Point(x, y).buffer(d / 2, 32)  # noqa: E731
-    cut = [disc(x, y, d + CLEAR) for _, d, x, y in B["holes"] if not (bottom and d <= BLIND_TO)]
-    cut += [disc(x, y, M5) for x, y in B["screws"] + (lower_screws(B) if bottom else [])]
+    cut = [cutout(*h) for h in B["holes"] if not (bottom and h[1] <= BLIND_TO)]
+    cut += [Point(q).buffer(M5 / 2, 32) for q in B["screws"] + (B["lower"] if bottom else [])]
     return box(0, 0, B["W"], B["H"]).difference(unary_union(cut))
 
 
 def checks(B):
     out, hs = [], B["holes"]
+    out.append((not MISSING, f"converted values without room: {', '.join(MISSING) or 'none'}"))
     worst = {}
     for i, (n1, d1, x1, y1) in enumerate(hs):
         for n2, d2, x2, y2 in hs[i + 1:]:
@@ -272,27 +383,34 @@ def checks(B):
             k = gap(d1, d2)
             if k not in worst or g < worst[k][0]:
                 worst[k] = (g, n1, n2)
+    what = {GAP_SMALL: f"holes up to {SMALL:g} mm", GAP: "larger holes", GAP_BIG: "bits when one is over 13 mm"}
     for k, (g, a, b) in sorted(worst.items()):
-        out.append((g >= k - 1e-6, f"least wood between holes{' up to %g mm' % SMALL if k == GAP_SMALL else ''}: {g:.2f} ({a} / {b}), wanted {k:g}"))
-    e = min(min(x, B["W"] - x, y, B["H"] - y) - (d + CLEAR) / 2 for _, d, x, y in hs)
-    out.append((e >= END - 1e-6, f"least wood from a hole to the board's edge: {e:.2f}"))
-    r = min(abs(x - rx) - RAIL / 2 - (d + CLEAR) / 2 for _, d, x, _ in hs for rx in B["rails"])
-    out.append((r >= .3, f"least distance from a hole to a 2020 rail strip: {r:.2f}"))
-    H = unary_union([Point(x, y).buffer((d + CLEAR) / 2) for _, d, x, y in hs])
+        out.append((g >= k - 1e-6, f"least gap between {what[k]}: {g:.2f} ({a} / {b}), wanted {k:g}"))
+    e = min(min(y, B["H"] - y) - (d + CLEAR) / 2 for _, d, x, y in hs)
+    out.append((e >= END - 1e-6, f"hole or circle to the board's ends: {e:.2f}"))
+    e = min(min(x, B["W"] - x) - (d + CLEAR) / 2 for _, d, x, y in hs)
+    out.append((e >= SIDE - 1e-6, f"hole or circle to the board's long edges: {e:.2f}"))
+    strip = box(B["rail"] - RAIL / 2, 0, B["rail"] + RAIL / 2, B["H"])
+    r = min(strip.distance(cutout(*h)) for h in hs)
+    out.append((r >= RAIL_CLEAR - 1e-6, f"2020 strip to the nearest hole: {r:.2f}"))
     ink = unary_union([LineString(s) for s in B["etch"]])
+    s = min(ink.distance(Point(q)) for q in B["screws"])
+    out.append((s >= HEAD / 2, f"etching to the nearest screw centre: {s:.2f} (head radius {HEAD / 2:g})"))
+    H = unary_union([cutout(*h) for h in hs])
     over = ink.intersection(H.buffer(-.05)).length
     out.append((over < .01, f"etching that falls in a hole: {over:.2f} mm"))
-    s = min(ink.distance(Point(p)) for p in B["screws"])
-    out.append((s >= HEAD / 2, f"etching to the nearest screw centre: {s:.2f} (head radius {HEAD / 2:g})"))
-    g, a, b = min((p.distance(q), s, t) for i, (s, p) in enumerate(LABELS) for t, q in LABELS[i + 1:])
-    out.append((g >= .55, f"closest two labels: {g:.2f} ({a} / {b})"))
+    g, a, b = min((p.distance(q), t, u) for i, (t, p) in enumerate(B["lab"]) for u, q in B["lab"][i + 1:])
+    out.append((g >= .45, f"closest two labels: {g:.2f} ({a} / {b})"))
+    circ = unary_union([Point(x, y).buffer((d + CLEAR) / 2) for _, d, x, y in hs])
+    g, a = min((q.distance(circ), t) for t, q in B["lab"])
+    out.append((g >= .45, f"closest label to a hole or circle: {g:.2f} ({a})"))
     longest = max(LineString(s).length for s in B["etch"])
     out.append((longest <= 7.5, f"longest etch stroke {longest:.2f}, {len(B['etch'])} strokes, {ink.length:.0f} mm"))
     x0, y0, x1, y1 = ink.bounds
-    out.append((x0 > .8 and y0 > .8 and x1 < B["W"] - .8 and y1 < B["H"] - .8, f"etching spans X {x0:.1f}..{x1:.1f}, Y {y0:.1f}..{y1:.1f}"))
-    ls = lower_screws(B)
-    m = min([math.dist(a, b) - M5 for a in ls for b in B["screws"]] + [min(y, B["H"] - y) - M5 / 2 for _, y in ls])
-    out.append((m >= 3, f"lower-rail screw holes: {m:.2f} wood to anything else"))
+    m = min(x0, y0, B["W"] - x1, B["H"] - y1)
+    out.append((m >= INSET - .1, f"etching to the board's edge: {m:.2f}"))
+    m = min([math.dist(a, b) - M5 for a in B["lower"] for b in B["screws"]] + [H.distance(Point(q)) - M5 / 2 for q in B["lower"]])
+    out.append((m >= 3, f"lower 2020 screw holes: {m:.2f} wood to anything else"))
     return out
 
 
@@ -300,19 +418,18 @@ def preview(B, out):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    fig, axs = plt.subplots(1, 2, figsize=(16, 16.4))
+    fig, axs = plt.subplots(1, 2, figsize=(20, 20.6))
     for ax, bottom in zip(axs, (False, True)):
         g = layer(B, bottom)
         ax.fill(*g.exterior.xy, fc="#e3c898", ec="k", lw=.8)
         for r in g.interiors:
             ax.fill(*r.xy, fc="w", ec="k", lw=.7)
-        for rx in B["rails"]:
-            ax.add_patch(plt.Rectangle((rx - RAIL / 2, 0), RAIL, B["H"], fc="#5b84b1", alpha=.13, ec="none"))
+        ax.add_patch(plt.Rectangle((B["rail"] - RAIL / 2, 0), RAIL, B["H"], fc="#5b84b1", alpha=.13, ec="none"))
         if not bottom:
-            for s in B["etch"]:
-                ax.plot(*zip(*s), color="#5a2d0c", lw=.9, solid_capstyle="round")
+            for s in B["etch"]:                  # about the real line width, 0.2 mm
+                ax.plot(*zip(*s), color="#5a2d0c", lw=1.2, solid_capstyle="round")
         ax.set_aspect("equal"); ax.set_xlim(-1, B["W"] + 1); ax.set_ylim(-1, B["H"] + 1); ax.axis("off")
-        ax.set_title(f"{'bottom layer' if bottom else 'top layer (etched)'}: {B['W']:.1f} x {B['H']:.0f} mm; blue = 2020 rail strips")
+        ax.set_title(f"{'bottom layer' if bottom else 'top layer (etched)'}: {B['W']:.1f} x {B['H']:.0f} mm; blue = 2020 strip")
     fig.tight_layout()
     fig.savefig(out, dpi=130)
 
