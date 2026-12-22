@@ -173,7 +173,10 @@ def build_rig(p, d):
     rig = []
     fz0, fz1 = d["fin_z0"], d["fin_z1"]
     if p.get("FINGER") == "RINGS":
-        pass                                                   # the two hinged rings are dynamic bodies (see run)
+        # the two hinged rings are dynamic bodies (see run); the catch: the funnel's cut parts + the lift's ramp
+        if p.get("FUNNEL"):
+            import pickup2_parts as PP
+            return [Prism(q) for q in PP.rig_parts(p, d)] + [Prism(q) for q in PP.ramp_parts(p, d)]
     elif p.get("FINGER") == "T":
         # Alex's wire T (14ga), horizontal at T_H over the nub ball's centre: the crossbar along x between the nub ball
         # and the next one, the stem along y from the crossbar over the cap to the C-plate
