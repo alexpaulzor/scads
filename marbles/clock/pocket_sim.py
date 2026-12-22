@@ -22,7 +22,7 @@ import pickup2 as P2  # noqa: E402
 
 R, T, G, M, K_C, DT = K3.R, K3.T, K3.G, K3.M, K3.K_C, K3.DT
 DEF = dict(LANE=27.0, E_LINK=192.0, MAG_F=3.0, MAG_G0=1.5, MAG_RANGE=6.0, WALL_Z0=-6.0, WALL_Z1=12.0, WALL_W=16.0,
-           RING_MID=16.6, RHO=10.0, RING_HY=15.0, LID=0.0, LID_X=20.0, WALL_TILT=0.0, MAG_R=8.0, MU=0.3, E_WALL=0.4, E_BALL=0.5, T_END=1.05, DIRN=1.0)
+           RING_MID=16.6, RHO=10.0, RING_HY=15.0, LID=0.0, LID_X=20.0, WALL_TILT=0.0, MAG_R=8.0, MU=0.3, WALL_Y0=None, WALL_Y1=None, POCKET_DX=0.0, E_WALL=0.4, E_BALL=0.5, T_END=1.05, DIRN=1.0)
 
 
 def run(amp, **kw):
@@ -42,16 +42,20 @@ def run(amp, **kw):
     # pockets: back wall on each pocket's trailing side (+x pocket: wall at its -x side), magnet in the wall
     walls, mags = [], []
     for sx in (-1, 1):
-        xw = sx * c["LANE"] - sx * (R + T / 2)
+        xw = sx * (c["LANE"] + c["POCKET_DX"]) - sx * (R + T / 2)   # POCKET_DX < 0: the ball held nearer the centre
         # tilted WALL_TILT about y through the ball's centre height: its top leans over the pocket, so the push at
         # the equator points forward and a little down (no lid: the lift's ring comes straight up through the pocket)
         a_ = math.radians(sx * c["WALL_TILT"])
         hz = (c["WALL_Z1"] - c["WALL_Z0"]) / 2
         zc_ = (c["WALL_Z0"] + c["WALL_Z1"]) / 2
         Rm = np.array([[math.cos(a_), 0, math.sin(a_)], [0, 1, 0], [-math.sin(a_), 0, math.cos(a_)]])
-        walls.append(K3.Box((xw + math.sin(a_) * zc_, yq, zq + math.cos(a_) * zc_), (T / 2, c["WALL_W"] / 2, hz), Rm,
-                            name="pocket wall"))
-        mags.append(np.array([xw + sx * T / 2, yq, zq]))       # the wall's pocket-side face, at the ball's centre
+        # its y span: centred on the ball (WALL_W), or WALL_Y0..WALL_Y1 relative to the ball's centre (the real lift:
+        # -8.5..+0.8, between the next queued ball and M's ring sweep). The queue runs -y from the nub here, as there.
+        wy0, wy1 = ((c["WALL_Y0"], c["WALL_Y1"]) if c["WALL_Y0"] is not None else (-c["WALL_W"] / 2, c["WALL_W"] / 2))
+        walls.append(K3.Box((xw + math.sin(a_) * zc_, yq + (wy0 + wy1) / 2, zq + math.cos(a_) * zc_),
+                            (T / 2, (wy1 - wy0) / 2, hz), Rm, name="pocket wall"))
+        wyc = yq + ((c["WALL_Y0"] + c["WALL_Y1"]) / 2 if c["WALL_Y0"] is not None else 0.0)
+        mags.append(np.array([xw + sx * T / 2, wyc, zq]))      # the wall's pocket-side face, mid-span
         if c["LID"]:                                           # a lid over the pocket, 1 over the ball's top
             walls.append(K3.Box((xw + sx * c["LID_X"] / 2, yq, zq + R + 1.0 + T / 2),
                                 (c["LID_X"] / 2, c["WALL_W"] / 2, T / 2), name="pocket lid"))
