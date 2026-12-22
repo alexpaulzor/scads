@@ -42,13 +42,13 @@ STOCK = (300, 150)     # half a sheet: each layer is its own job
 MATERIAL = "ply3"
 BOARD_H = 299.0
 SPINE = 5.0            # solid strip between the two columns
-CLEAR = 0.2            # hole diameter over bit diameter
+PAD = 0.2              # layout only: spare room round each hole when placing things. Holes are cut EXACTLY the bit's size
 GAP = 3.0              # wood between neighbouring holes ...
 GAP_SMALL = 2.5        # ... between holes up to SMALL ...
 SMALL = 3.5
 GAP_BIG = 1.5          # ... and room between bit heads when one of the two is only an etched circle
 FULL_TO = 13.0         # bits over this: etched circle + hex shank hole
-HEX = 6.35 + 0.3       # hex shank hole across flats (1/4 in + clearance)
+HEX = 6.35             # hex shank hole across flats: exactly 1/4 in, no clearance
 END = 3.0              # wood from the last hole to the board's ends
 HEADING = 3.5          # room above the first hole for "mm | in"
 SIDE = 7.5             # from the outermost hole or circle to the board's long edges, at least
@@ -70,7 +70,7 @@ HOLE_GAP = 0.5         # etching to a hole or circle
 TWIN = 0.8             # connectors may cross a tick this close to their start: the two sizes are the same to the eye
 SLOPE_MIN = 5.0        # mm of board per mm of size, at least
 TAIL = 0.3             # mm of size at the end of a scale whose slope is free
-STROKE_MAX = 7.4       # etch strokes are split to this: quickcut then traces each one the same number of times
+STROKE_MAX = 7.4       # digits only: a longer glyph stroke goes out in two pieces, so all digits burn alike
 
 # metric: every 0.5 to 13, then every 1 to 24; inch: every 64th to 1/2, then every 16th to 1
 OVERFLOW = (3.2, 4.2, 4.8)
@@ -128,10 +128,8 @@ def text(s, x, y, h, align="l"):
 
 
 def line(a, b):
-    """a straight etch line as pieces of at most STROKE_MAX"""
-    n = max(1, math.ceil(math.dist(a, b) / STROKE_MAX - 1e-9))
-    P = [(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n) for k in range(n + 1)]
-    return [[p, q] for p, q in zip(P, P[1:])]
+    """a straight etch line: always one stroke"""
+    return [[tuple(a), tuple(b)]] if math.dist(a, b) > 1e-6 else []
 
 
 # ---------------------------------------------------------------- the size scale
@@ -165,7 +163,7 @@ def solve_scale(mm, inch, length, step=0.1):
     for col in (mm, inch):
         inner = [d for d in col if d not in OVERFLOW]
         for d1, d2 in zip(inner, inner[1:]):
-            least(d1, d2, (d1 + d2) / 2 + CLEAR + gap(d1, d2) + .005)
+            least(d1, d2, (d1 + d2) / 2 + PAD + gap(d1, d2) + .005)
         for d1, d2 in zip(col, col[1:]):
             least(d1, d2, ROW)
     for k in range(1, n - 1):                       # |second difference of the slope| <= t
@@ -176,8 +174,8 @@ def solve_scale(mm, inch, length, step=0.1):
         A.append(r); b.append(0)
         q = -r; q[n] = -1
         A.append(q); b.append(0)
-    first = END + HEADING + (sizes[0] + CLEAR) / 2
-    room = length - first - END - (hi + CLEAR) / 2
+    first = END + HEADING + (sizes[0] + PAD) / 2
+    room = length - first - END - (hi + PAD) / 2
     A.append(np.r_[upto(hi), 0]); b.append(room)
     res = linprog(np.r_[np.zeros(n), 1], A_ub=np.array(A), b_ub=b, bounds=[(SLOPE_MIN, None)] * n + [(0, None)])
     if res.status != 0:
@@ -261,34 +259,36 @@ def section(H, mm, inch, avoid=lambda side: []):
     ys = [r[3] for c in own.values() for r in c]
     top = H - END - HEADING + .7 + HEAD_TXT / 2
     out["etch"] += line((0, top + HEAD_TXT / 2), (0, min(ys)))
+    tick, conn = {}, {}                             # (side of the hole, size): hole -> centre line, centre line -> value
     for side in (-1, 1):
         rows = own[side]
         inner = [r for r in rows if not (side < 0 and r[1] in OVERFLOW)]
         for r in rows:
-            x = SPINE / 2 + (r[1] + CLEAR) / 2
+            x = SPINE / 2 + (r[1] + PAD) / 2
             if r not in inner:                      # overflow: as close in as the gaps to the inner column allow
                 for q in inner:
-                    need, dy = (r[1] + q[1]) / 2 + CLEAR + GAP + .01, abs(r[3] - q[3])
+                    need, dy = (r[1] + q[1]) / 2 + PAD + GAP + .01, abs(r[3] - q[3])
                     if dy < need:
-                        x = max(x, SPINE / 2 + (q[1] + CLEAR) / 2 + math.sqrt(need ** 2 - dy ** 2))
+                        x = max(x, SPINE / 2 + (q[1] + PAD) / 2 + math.sqrt(need ** 2 - dy ** 2))
             r[2] = x
-        holes = unary_union([Point(x, y).buffer((d + CLEAR) / 2) for _, d, x, y in rows])
-        strokes, lab, extra = [], [], unary_union(avoid(side))
+        holes = unary_union([Point(x, y).buffer((d + PAD) / 2) for _, d, x, y in rows])
+        strokes, ticks, lab, extra = [], [], [], unary_union(avoid(side))
         for t, d, x, y in rows:
-            r, h = (d + CLEAR) / 2, TXT_S if d <= 4 else TXT
+            r, h = (d + PAD) / 2, TXT_S if d <= 4 else TXT
             start = x + r + LEADER
             for _, d2, x2, y2 in rows:              # start the label past any hole its row runs into
-                if x2 > x and abs(y2 - y) < (d2 + CLEAR) / 2 + h / 2 + HOLE_GAP:
-                    start = max(start, x2 + (d2 + CLEAR) / 2 + .8)
-            strokes += line((0, y), (x - r, y)) + line((x + r, y), (start, y))
+                if x2 > x and abs(y2 - y) < (d2 + PAD) / 2 + h / 2 + HOLE_GAP:
+                    start = max(start, x2 + (d2 + PAD) / 2 + .8)
+            ticks += line((x - r, y), (0, y))
+            tick[side, d] = [(side * (x - r), y), (0, y)]
+            strokes += line((x + r, y), (start, y))
             lab.append((t, start + .6, y, h))
             if d > FULL_TO:                         # etched circle, drawn on the wood just inside the size
-                n = math.ceil(math.pi * d / 7.0)
-                for k in range(n):
-                    strokes.append(_arc(x, y, d / 2, d / 2, 360 * k / n, 360 * (k + 1) / n, max(4, math.ceil(math.pi * d / n / .6))))
+                c = _arc(x, y, d / 2, d / 2, 0, 360, math.ceil(math.pi * d / .6))
+                strokes.append(c[:-1] + c[:1])      # one closed loop
             out["holes"].append((t + (" mm" if side < 0 else " in"), d, side * x, y))
         lab.append(({-1: "mm", 1: "in"}[side], 1.1, top, HEAD_TXT))
-        ink = unary_union([LineString(e) for e in strokes] + [label_box(*q) for q in lab] + ([extra] if not extra.is_empty else [])
+        ink = unary_union([LineString(e) for e in strokes + ticks] + [label_box(*q) for q in lab] + ([extra] if not extra.is_empty else [])
                           + [box(-1, -9, 90, INSET - .5), box(-1, H - INSET + .5, 90, H + 9)])
         todo, base, best, rng = sorted(conv[side], key=lambda c: c[1]), ink, None, random.Random(1)
         nudge = {}
@@ -317,16 +317,17 @@ def section(H, mm, inch, avoid=lambda side: []):
         placed, failed = best
         MISSING.extend(f"{t} ({'mm' if side < 0 else 'in'} side)" for t, _ in failed)
         for t, path, x, y in placed:
-            for a, b in zip(path, path[1:]):
-                strokes += line(a, b)
+            conn[-side, dict(conv[side])[t]] = [(side * a, b) for a, b in path]
             lab.append((t, x, y, TXT2))
         out["etch"] += [[(side * x, y) for x, y in e] for e in strokes]
         for t, x, y, h in lab:                      # left-hand labels: mirror the box, not the glyphs
             out["etch"] += text(t, side * x, y, h, "l" if side > 0 else "r")
         out["lab"] += [(t, affinity.scale(label_box(t, x, y, h), side, 1, origin=(0, 0))) for t, x, y, h in lab]
         out["ext"][side] = max([x + text_w(t, h) for t, x, y, h in lab])
-        out["ext"][side, "hole"] = max(x + (d + CLEAR) / 2 for _, d, x, _ in rows)
-        out["ext"][side, "full"] = max(x + ((d + CLEAR) / 2 if d <= FULL_TO else HEX / math.sqrt(3)) for _, d, x, _ in rows)
+        out["ext"][side, "hole"] = max(x + (d + PAD) / 2 for _, d, x, _ in rows)
+        out["ext"][side, "full"] = max(x + ((d + PAD) / 2 if d <= FULL_TO else HEX / math.sqrt(3)) for _, d, x, _ in rows)
+    for k, e in tick.items():                       # hole edge -> centre line -> converted value: one stroke
+        out["etch"].append(e + conn.get(k, [])[1:])
     return out
 
 
@@ -342,7 +343,7 @@ def build():
     etch = shift(a["etch"], ca) + shift(b["etch"], cb)
     lab = [(t, affinity.translate(q, ca)) for t, q in a["lab"]] + [(t, affinity.translate(q, cb)) for t, q in b["lab"]]
     # over 1 in: the same mm | in arrangement, under the biggest metric circle
-    bx, by = min(((y - (d + CLEAR) / 2, x) for n, d, x, y in holes if n.endswith("mm") and x > sep))[::-1]
+    bx, by = min(((y - (d + PAD) / 2, x) for n, d, x, y in holes if n.endswith("mm") and x > sep))[::-1]
     top, h = by - 1.0, TXT_BIG
     row = (top - INSET - .3 - h) / (len(BIG_ONLY) - 1)
     clear = min(q.bounds[0] for t, q in lab if q.bounds[0] > sep and q.bounds[1] < top)      # the 25.4 label
@@ -370,7 +371,8 @@ def build():
 
 
 def cutout(n, d, x, y):
-    return Point(x, y).buffer((d + CLEAR) / 2, 32) if d <= FULL_TO else hexagon(x, y)
+    """the hole itself: exactly the bit's size (a drill block is a gauge); quickplate takes the kerf off the cut path"""
+    return Point(x, y).buffer(d / 2, 64) if d <= FULL_TO else hexagon(x, y)
 
 
 def layer(B):
@@ -385,16 +387,16 @@ def checks(B):
     worst = {}
     for i, (n1, d1, x1, y1) in enumerate(hs):
         for n2, d2, x2, y2 in hs[i + 1:]:
-            g = math.dist((x1, y1), (x2, y2)) - (d1 + d2) / 2 - CLEAR
+            g = math.dist((x1, y1), (x2, y2)) - (d1 + d2) / 2 - PAD
             k = gap(d1, d2)
             if k not in worst or g < worst[k][0]:
                 worst[k] = (g, n1, n2)
     what = {GAP_SMALL: f"holes up to {SMALL:g} mm", GAP: "larger holes", GAP_BIG: "bits when one is over 13 mm"}
     for k, (g, a, b) in sorted(worst.items()):
         out.append((g >= k - 1e-6, f"least gap between {what[k]}: {g:.2f} ({a} / {b}), wanted {k:g}"))
-    e = min(min(y, B["H"] - y) - (d + CLEAR) / 2 for _, d, x, y in hs)
+    e = min(min(y, B["H"] - y) - (d + PAD) / 2 for _, d, x, y in hs)
     out.append((e >= END - 1e-6, f"hole or circle to the board's ends: {e:.2f}"))
-    e = min(min(x, B["W"] - x) - (d + CLEAR) / 2 for _, d, x, y in hs)
+    e = min(min(x, B["W"] - x) - (d + PAD) / 2 for _, d, x, y in hs)
     out.append((e >= SIDE - 1e-6, f"hole or circle to the board's long edges: {e:.2f}"))
     strip = box(B["rail"] - RAIL / 2, 0, B["rail"] + RAIL / 2, B["H"])
     r = min(strip.distance(cutout(*h)) for h in hs)
@@ -407,11 +409,13 @@ def checks(B):
     out.append((over < .01, f"etching that falls in a hole: {over:.2f} mm"))
     g, a, b = min((p.distance(q), t, u) for i, (t, p) in enumerate(B["lab"]) for u, q in B["lab"][i + 1:])
     out.append((g >= .45, f"closest two labels: {g:.2f} ({a} / {b})"))
-    circ = unary_union([Point(x, y).buffer((d + CLEAR) / 2) for _, d, x, y in hs])
+    circ = unary_union([Point(x, y).buffer((d + PAD) / 2) for _, d, x, y in hs])
     g, a = min((q.distance(circ), t) for t, q in B["lab"])
     out.append((g >= .45, f"closest label to a hole or circle: {g:.2f} ({a})"))
-    longest = max(LineString(s).length for s in B["etch"])
-    out.append((longest <= 7.5, f"longest etch stroke {longest:.2f}, {len(B['etch'])} strokes, {ink.length:.0f} mm"))
+    out.append((True, f"{len(B['etch'])} etch strokes, {ink.length:.0f} mm of line"))
+    off = max(abs((lambda b: (b[3] - b[1] if d > FULL_TO else b[2] - b[0]))(cutout(n, d, x, y).bounds) -
+                  (2 * HEX / math.sqrt(3) if d > FULL_TO else d)) for n, d, x, y in hs)
+    out.append((off < .002, f"hole size minus bit size: at most {off:.4f}"))
     x0, y0, x1, y1 = ink.bounds
     m = min(x0, y0, B["W"] - x1, B["H"] - y1)
     out.append((m >= INSET - .1, f"etching to the board's edge: {m:.2f}"))
@@ -452,7 +456,8 @@ def write_gcode(files):
         (plate,), = [quickplate.nest([quickplate.load_part(f)], STOCK, rot_step=90, tries=1, verbose=False)]
         for pl in plate:
             pl.dx, pl.dy = pl.dx + half, pl.dy + half
-        lines = quickplate.plate_lines(plate, MATERIAL, title=stem, notes=[f"stock {STOCK[0]:g} x {STOCK[1]:g}"])
+        lines = quickplate.plate_lines(plate, MATERIAL, title=stem, notes=[f"stock {STOCK[0]:g} x {STOCK[1]:g}"],
+                                       etch_twice=True)
         gcode.clear(out, stem)
         print(gcode.write(out / f"{gcode.name(stem, *STOCK, MATERIAL)}{gcode.EXT}", lines))
 
