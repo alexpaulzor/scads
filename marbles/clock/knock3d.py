@@ -172,6 +172,18 @@ def build(p, d):
 def build_rig(p, d):
     rig = []
     fz0, fz1 = d["fin_z0"], d["fin_z1"]
+    if p.get("FINGER") == "DOORS":
+        # the two hinged doors are dynamic bodies (see run); optional lid (the T's flat lid wires, spike: unsupported)
+        rig = []
+        if p.get("HOOD"):
+            rw = p["GATE_WIRE"] / 2
+            zl0, zl1 = d["c"] + R + 1.0 + rw, d["c"] + p["HOOD_Z1"]
+            for yh in p["HOOD_Y"]:
+                for sx in (-1, 1):
+                    x0 = p["DOOR_A"] + 3.0                    # outside the doors only: a folding door sweeps the gap
+                    rig.append(Seg((sx * x0, yh, zl0), (sx * p["HOOD_X1"], yh, zl1), rw, kind="Tbare", name="lid"))
+        import pickup2_parts as PP
+        return rig + [Prism(q) for q in PP.rig_parts(p, d)] + [Prism(q) for q in PP.ramp_parts(p, d)]
     if p.get("FINGER") == "RINGS":
         # the two hinged rings are dynamic bodies (see run); the catch: the funnel's cut parts + the lift's ramp
         if p.get("FUNNEL"):
@@ -220,6 +232,9 @@ def build_rig(p, d):
     else:
         rig.append(Box((0, (d["fin_tip"] + d["web_y0"]) / 2, (fz0 + fz1) / 2), (T / 2, (d["web_y0"] - d["fin_tip"]) / 2,
                        (fz1 - fz0) / 2), kind="finger", name="finger"))
+        if p.get("FUNNEL"):                                   # the rigid finger with the funnel catch + ramp
+            import pickup2_parts as PP
+            return rig + [Prism(q) for q in PP.rig_parts(p, d)] + [Prism(q) for q in PP.ramp_parts(p, d)]
     zj0 = d["floor"](p["LANE_X"], d["plate_y0"]) - 5
     rig.append(Box((0, (d["cup_far"] + d["plate_y0"]) / 2, (zj0 + d["wall_top"]) / 2),
                    (T / 2, (d["plate_y0"] - d["cup_far"]) / 2, (d["wall_top"] - zj0) / 2), name="jaw"))
@@ -277,6 +292,40 @@ def hinged_rings(p, d):
     return out
 
 
+def hinged_doors(p, d):
+    """Alex's wood doors: two ply plates (y-z plane, T thick in x) hanging from hinges along y over the waiting ball, at
+    x = -+DOOR_A, folding INWARD only (a stop outward; the cone-shaped pivot hole / curved slot sets the fold limit).
+    Outline (y, z) relative to the hinge: DOOR_W wide (centred on the waiting ball's y), from the hinge down to
+    DOOR_BELOW under the ball's centre."""
+    out = []
+    yq, zq = d["q"][0]
+    zh = zq + p["DOOR_AX"]
+    L = p["DOOR_AX"] + p["DOOR_BELOW"]
+    from shapely.geometry import box as _box
+    w = p["DOOR_W"]
+    g = _box(-w / 2, -L, w / 2, 0.0)                          # (y about the ball's y, z down from the hinge)
+    # mass properties (ply 0.6 g/cm^3 = 6e-7 kg/mm^3) about the hinge, from a grid
+    ys, zs = np.meshgrid(np.linspace(-w / 2, w / 2, 9), np.linspace(-L, 0, 17))
+    m = 6e-7 * w * L * T
+    I = m * float(np.mean(zs ** 2)) + m * T ** 2 / 12         # rotation about y: x-z distances (x ~ T/2)
+    zc = float(np.mean(zs))
+    for sx in (-1, 1):
+        part = type("Pt", (), {})()
+        part.o = np.array([sx * p["DOOR_A"] - T / 2, yq, zh])  # origin on the plate's -x face at the hinge
+        part.u, part.v = np.array([0.0, 1.0, 0.0]), np.array([0.0, 0.0, 1.0])
+        part.n, part.thick, part.geom, part.name = np.array([1.0, 0.0, 0.0]), T, g, "door"
+        out.append(dict(sx=sx, axle=np.array([sx * p["DOOR_A"], yq, zh]), phi=0.0, om=0.0, prism=Prism(part, "door"),
+                        m=m, I=I, cm=np.array([0.0, 0.0, zc])))
+    return out
+
+
+def _rot_about(axle, phi, pnt):
+    """rotate rig point pnt about the y axis through axle by phi (same sense as ring_seg_pts)"""
+    q = pnt - axle
+    c, s_ = math.cos(phi), math.sin(phi)
+    return axle + np.array([q[0] * c - q[2] * s_, q[1], q[0] * s_ + q[2] * c])
+
+
 def ring_seg_pts(rg):
     c, s_ = math.cos(rg["phi"]), math.sin(rg["phi"])
     return [rg["axle"] + np.array([q[0] * c - q[2] * s_, q[1], q[0] * s_ + q[2] * c]) for q in rg["pts"]]
@@ -285,6 +334,8 @@ def ring_seg_pts(rg):
 def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9, dirn=1):
     fixed, rig = build(p, d)
     rings = hinged_rings(p, d) if p.get("FINGER") == "RINGS" else []
+    doors = hinged_doors(p, d) if p.get("FINGER") == "DOORS" else []
+    QD = [0.0 for _ in doors]
     rw_ = p["GATE_WIRE"] / 2
     m_r = 7.85e-6 * math.pi * rw_ ** 2 * math.pi * p["RING_D"]          # kg (steel, the hoop's wire)
     I_r = 1.5 * m_r * (p["RING_D"] / 2) ** 2                             # about a tangent axis in its plane
@@ -298,6 +349,7 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9, dirn=1):
         return 2 * (-ln / math.sqrt(math.pi ** 2 + ln ** 2)) * math.sqrt(K_C * M)
     c_w, c_f = damp(e), damp(e_finger)
     c_t = damp(p.get("E_WIRE", 0.6))                          # sleeved wire on a steel ball
+    c_d = damp(p.get("E_DOOR", 0.4))                          # ply door face on a steel ball
     c_tb = damp(p.get("E_BARE", 0.6))                         # bare steel wire on a steel ball
     s = math.tan(math.radians(p["CHUTE_SLOPE"]))
     nf = d["nub_floor"] - PL
@@ -329,6 +381,7 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9, dirn=1):
         F[:, 2] -= M * G
         segs = [ring_seg_pts(rg) for rg in rings]
         Q = [0.0 for _ in rings]
+        QD = [0.0 for _ in doors]
         for i in range(nb):
             pnt = pos[i]
             # fixed
@@ -377,6 +430,25 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9, dirn=1):
                             F[i] += f * n
                             fr = -f * nr                                  # on the ring (rig frame)
                             Q[k] += fr[0] * (-rel[2]) + fr[2] * rel[0]
+            for k, dr in enumerate(doors):                          # the hinged doors (plate solids)
+                loc = _rot_about(dr["axle"], -dr["phi"], pr)
+                q0 = dr["prism"].closest(loc)
+                q = _rot_about(dr["axle"], dr["phi"], q0)
+                dv = pr - q
+                dist = np.linalg.norm(dv)
+                if 1e-9 < dist < R:
+                    nr = dv / dist
+                    rel = q - dr["axle"]
+                    vdoor = dr["om"] * np.array([-rel[2], 0.0, rel[0]])
+                    n = Ry @ nr
+                    qw = Ry @ (q - np.array([0, 0, PL]))
+                    vq = np.array([-om * qw[2], 0.0, om * qw[0]]) + Ry @ vdoor
+                    vn = (vel[i] - vq) @ n
+                    f = K_C * (R - dist) - c_d * vn
+                    if f > 0:
+                        F[i] += f * n
+                        fr = -f * nr
+                        QD[k] += fr[0] * (-rel[2]) + fr[2] * rel[0]
             for j in range(i + 1, nb):
                 dv = pos[i] - pos[j]
                 dist = np.linalg.norm(dv)
@@ -390,10 +462,32 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9, dirn=1):
         vel += F / M * DT
         pos += vel * DT
         g_r = Ry.T @ np.array([0.0, 0.0, -G])                              # gravity in the rig frame
+        al = -dirn * th_a * w * w * math.sin(w * t)                        # the rig's angular acceleration
+
+        def g_eff(pt):
+            """gravity minus the rig point's own acceleration (the rig frame swings: near the pendulum's equivalent
+            length the sideways part nearly cancels; the old model left all of g sin(theta) acting sideways)"""
+            r_ = pt - np.array([0.0, 0.0, PL])
+            wv, av = np.array([0.0, -om, 0.0]), np.array([0.0, -al, 0.0])
+            return g_r - (np.cross(av, r_) + np.cross(wv, np.cross(wv, r_)))
+        for k, dr in enumerate(doors):
+            ph = dr["phi"]
+            cmr = _rot_about(np.zeros(3), ph, dr["cm"])
+            ge = g_eff(dr["axle"] + cmr)
+            q_ = QD[k] + dr["m"] * (ge[0] * (-cmr[2]) + ge[2] * cmr[0]) - p.get("DOOR_DAMP", 2e-4) * dr["om"]
+            Ks = K_S * dr["I"] / I_r                                        # same stop frequency as the rings
+            if dr["sx"] * ph > 0:                                           # outward: the stop
+                q_ += -Ks * ph - 2 * math.sqrt(Ks * dr["I"]) * 0.5 * dr["om"]
+            fl = math.radians(p.get("DOOR_FOLD", 80.0))
+            if abs(ph) > fl:
+                q_ += -Ks * (ph - math.copysign(fl, ph)) - math.sqrt(Ks * dr["I"]) * dr["om"]
+            dr["om"] += q_ / dr["I"] * DT
+            dr["phi"] += dr["om"] * DT
         for k, rg in enumerate(rings):
             ph = rg["phi"]
             cm = np.array([(p["RING_D"] / 2) * math.sin(ph), 0.0, -(p["RING_D"] / 2) * math.cos(ph)])
-            q_ = Q[k] + m_r * (g_r[0] * (-cm[2]) + g_r[2] * cm[0]) - 2e-4 * rg["om"]
+            ge = g_eff(rg["axle"] + cm) if p.get("PSEUDO", True) else g_r
+            q_ = Q[k] + m_r * (ge[0] * (-cm[2]) + ge[2] * cm[0]) - 2e-4 * rg["om"]
             if rg["sx"] * ph > 0:                                           # outward: the stop
                 q_ += -K_S * ph - 2 * math.sqrt(K_S * I_r) * 0.5 * rg["om"]
             if abs(ph) > FOLD:                                              # folded flat: the void's end
@@ -402,7 +496,7 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9, dirn=1):
             rg["phi"] += rg["om"] * DT
         t += DT
         if len(hist) == 0 or t - hist[-1][0] > 0.005:
-            hist.append((t, pos.copy(), th, [math.degrees(rg["phi"]) for rg in rings]))
+            hist.append((t, pos.copy(), th, [math.degrees(rg["phi"]) for rg in rings + doors]))
             prr = rot("y", -math.degrees(th)).T @ pos[0] + np.array([0, 0, PL])
             gate_y = d["ramp_y"] + (25.0 if p.get("FUNNEL") else 2.0) if p.get("NO_PLATE") else d["plate_y1"] + 1
             if first is None and prr[1] > gate_y and abs(prr[0]) < p["CUP_LEN"] and prr[2] < d["wall_top"] + R:

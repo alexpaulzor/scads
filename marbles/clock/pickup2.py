@@ -88,6 +88,11 @@ P.update(
     HOOD_Y=(-79.0, -72.0),    # their y (within the nub ball's span, clear of the next ball's top)
     HOOD_Z1=R + 1.5 + 1.025,  # flat-ish: from 1 over the ball's top (by the tooth) to 1.5 over it (wire centre) at...
     HOOD_X1=45.0,             # ...at x = +-this
+    DOOR_A=13.0,              # Alex's wood doors (FINGER "DOORS"): plate centres at x = -+ this (inner faces 2.2 off the
+                              # waiting ball), hinged DOOR_AX over its centre, reaching DOOR_BELOW under it, DOOR_W wide
+    DOOR_AX=20.0,
+    DOOR_BELOW=3.0,           # bottom edge 6 over the 2020's top face
+    DOOR_W=14.0,              # y: within the waiting ball's span, 1+ clear of the cap and of the next ball
     POCKET_A=16.0,            # Alex's ring snag: the two rings at x = -+ this (rig), folding inward only
     RING_AX=20.0,             # their hinge (top point) over the nub ball's centre: the hoop's bottom wire is level
                               # with the ball's centre (the cap's top is 3 under it)
