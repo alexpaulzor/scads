@@ -508,6 +508,7 @@ RWS = float(os.environ.get("WIRE_SIM", WIRE)) / 2
 DRW = RW - RWS
 D_SIM = float(os.environ.get("RING_D_SIM", D))
 PIV_S = {k: PIV[k] - SY[k] * DRW for k in PIV}
+D_FLAT_M = float(os.environ.get("D_FLAT_M", 0.0))       # >0: every M ring is a D-ring, flat this far from its centre
 
 
 def ring_pts(side, _unused, z, theta, n=96):
@@ -516,7 +517,10 @@ def ring_pts(side, _unused, z, theta, n=96):
     e = np.array([0.0, SY[side] * math.cos(t), math.sin(t)])
     p = np.array([XC, PIV_S[side], z - DRW])
     ph = np.linspace(0, 2 * math.pi, n, endpoint=False)
-    return p + np.outer(D_SIM / 2 * (1 - np.cos(ph)), e) + np.outer(D_SIM / 2 * np.sin(ph), [1, 0, 0])
+    xs = D_SIM / 2 * np.sin(ph)
+    if side == "M" and D_FLAT_M > 0:                    # D-ring: squeezed flat on the lane-inward (-x) side
+        xs = np.maximum(xs, -D_FLAT_M)
+    return p + np.outer(D_SIM / 2 * (1 - np.cos(ph)), e) + np.outer(xs, [1, 0, 0])
 
 
 # ---------------------------------------------------------------- simulation on the real geometry
@@ -990,8 +994,8 @@ def main():
     steps = next((int(a.split("=")[1]) for a in sys.argv if a.startswith("--steps=")), 24)
     frames, amax, cf = sim.run(steps=steps)
     rep = report(frames, amax, cf, sim)
-    if any(k in os.environ for k in ("WIRE_SIM", "RING_D_SIM", "STROKE_SIM", "B_SIM")):     # a sensitivity run: parts as cut, another wire/ring
-        tag = f"_w{2 * RWS:.2f}_d{D_SIM:.2f}" + (f"_s{S:.0f}" if "STROKE_SIM" in os.environ else "") + (f"_b{B:.1f}" if "B_SIM" in os.environ else "")
+    if any(k in os.environ for k in ("WIRE_SIM", "RING_D_SIM", "STROKE_SIM", "B_SIM", "D_FLAT_M")):     # a sensitivity run: parts as cut, another wire/ring
+        tag = f"_w{2 * RWS:.2f}_d{D_SIM:.2f}" + (f"_s{S:.0f}" if "STROKE_SIM" in os.environ else "") + (f"_b{B:.1f}" if "B_SIM" in os.environ else "") + (f"_D{D_FLAT_M:g}" if D_FLAT_M else "")
         (HERE.parent / "parts" / "walls" / f"frames{tag}.json").write_text(json.dumps(
             [dict(i=f["i"], s=f["s"], balls=f["balls"], jam=f["jam"]) for f in frames]))
         (HERE / f"WALLS_CHECK{tag}.md").write_text(f"Sensitivity: parts cut for a {WIRE} wire and {D} ring; simulated with a "
