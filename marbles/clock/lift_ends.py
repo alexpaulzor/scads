@@ -31,10 +31,11 @@ import wall_test as W  # noqa: E402
 from wall_test import (B, BLOCKED, F_Y0, M_Y0, NK, P, PIV, R, SY, T, TOL, XC, Prism, beam2040,  # noqa: E402
                        ring_pts, strip_poly, wall_plies)
 
-E_LINK = 110.0
+E_LINK = float(os.environ.get("E_LINK", 200.0))   # the link offset: stroke = 2 E sin(theta). 200: stroke 105 at
+                                                    # swing 277; the lift works 100..180 (MuJoCo, as-built walls)
 OUT = HERE.parent / "parts" / "ends"
 
-DEFAULT = dict(S=64.0, TILT_K=1.0, TILT_SIGN=1.0, STEPS=24, CYCLES=3, SILL=8.0, RAMP=12.0, CLR=0.6, STRIP0=3.0, QUEUE=3, FIN_Y=0.0, FIN_DX=3.6, FIN_Z0=2.0, F_TOP_IN=0.0, F_TOP_OUT=0.0,
+DEFAULT = dict(S=105.0, TILT_K=1.0, TILT_SIGN=1.0, STEPS=24, CYCLES=3, SILL=8.0, RAMP=12.0, CLR=0.6, STRIP0=3.0, QUEUE=3, FIN_Y=0.0, FIN_DX=3.6, FIN_Z0=2.0, F_TOP_IN=0.0, F_TOP_OUT=0.0,
                WEDGE=40.0, WEDGE_Y0=None, SPACER=0.0,
                M_TOP_IN=16.7, M_TOP_OUT=12.0, M_STRIP_TOP=12.0, F_TOP=80.0)
 
@@ -382,6 +383,16 @@ class EndSim(W.Sim):
                             jam.append(f"{k[0]}{k[1]} can't fold clear")
                             break
                         a = min(amax, a + 0.5)
+                    # a ring only falls back by SWINGING, stopping at the first ball on its path (as wall_test.run;
+                    # the old solve jumped back through the ball: MuJoCo validation, 2026-12-21)
+                    if a < ang[k]:
+                        aa = ang[k]
+                        while aa > a:
+                            nxt = max(a, aa - 0.5)
+                            if any(hits(pts_of(k, nxt), b) for b in balls):
+                                break
+                            aa = nxt
+                        a = aa
                     new[k] = a
                 moved = max(abs(new[k] - ang[k]) for k in zpiv)
                 ang = new

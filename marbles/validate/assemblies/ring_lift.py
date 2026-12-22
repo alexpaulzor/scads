@@ -54,7 +54,7 @@ def drive():
     TILT_SIGN override (TILT_K=0 with STROKE_SIM=75 is wall_test's design point, the one f62-f67 were drawn for)"""
     import os
     return (float(os.environ.get("STROKE_SIM", 64.0)), float(os.environ.get("TILT_K", 1.0)),
-            float(os.environ.get("TILT_SIGN", 1.0)), 110.0)
+            float(os.environ.get("TILT_SIGN", 1.0)), float(os.environ.get("E_LINK", 110.0)))   # E_LINK: the link offset (stroke = 2 E sin theta)
 
 
 def build(s=None, sections=NSEC, balls=True, ends=False):

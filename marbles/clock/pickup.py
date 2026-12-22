@@ -46,7 +46,10 @@ T = W.T
 P = dict(                     # every number here is a parameter; the defaults are what the drawings show
     PEND_L=1050.0,            # pivot to F's bottom end
     PERIOD=2.05,
-    SWING_MIN=277.0, SWING_NOM=305.0, SWING_MAX=610.0,   # at F's bottom end, each side (stroke 58 / 64 / 128)
+    SWING_MIN=277.0, SWING_NOM=305.0, SWING_MAX=450.0,   # at F's bottom end, each side. Link offset E 200 (lift_ends):
+                                                          # stroke 105 / 116 / 172. The lift works 100..180 (MuJoCo on
+                                                          # the as-built walls, correct tilt); past ~470 it throws balls
+                                                          # back at the top. pickup2 was checked to 610 (a superset)
     # FRAME (nothing mounts to the wall): 2020 verticals FRAME_H long at the sides, a 2020 across under their bottoms,
     # a 2040 laid flat on their tops (overhanging 20 toward the rig); SK8s on it carry the pivot shaft (along y).
     FEED_K=1,                 # balls on the side feed in front of the hopper gap's ball. This SETS the frame gap: the
