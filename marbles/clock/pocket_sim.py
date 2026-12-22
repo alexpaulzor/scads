@@ -22,7 +22,7 @@ import pickup2 as P2  # noqa: E402
 
 R, T, G, M, K_C, DT = K3.R, K3.T, K3.G, K3.M, K3.K_C, K3.DT
 DEF = dict(LANE=27.0, E_LINK=192.0, MAG_F=3.0, MAG_G0=1.5, MAG_RANGE=6.0, WALL_Z0=-6.0, WALL_Z1=12.0, WALL_W=16.0,
-           RING_MID=16.6, RHO=10.0, RING_HY=15.0, LID=0.0, LID_X=20.0, WALL_TILT=0.0, MAG_R=8.0, MU=0.3, WALL_Y0=None, WALL_Y1=None, POCKET_DX=0.0, E_WALL=0.4, E_BALL=0.5, T_END=1.05, DIRN=1.0)
+           RING_MID=16.6, RHO=10.0, RING_HY=15.0, LID=0.0, LID_X=20.0, WALL_TILT=0.0, MAG_R=8.0, MU=0.3, WALL_Y0=None, WALL_Y1=None, POCKET_DX=0.0, D_FLAT=0.0, E_WALL=0.4, E_BALL=0.5, T_END=1.4, DIRN=1.0)
 
 
 def run(amp, **kw):
@@ -66,13 +66,21 @@ def run(amp, **kw):
     loc = np.array([[c["RHO"] * math.sin(b), -c["RHO"] * (1 - math.cos(b)), 0.0] for b in np.linspace(0, 2 * math.pi, 25)])
     # hinge RING_HY on the +y side of the held ball's centre (the lift: M's back wire ~15 from its cupped ball)
     rings = [dict(sx=sx, hy=yq + c["RING_HY"], psi=0.0, om=0.0) for sx in (-1, 1)]
+    # D-ring: the hoop squeezed flat on its lane-inward (pocket wall) side, the flat D_FLAT from the hoop centre
+    loc = np.array([[c["RHO"] * math.sin(b), -c["RHO"] * (1 - math.cos(b)), 0.0] for b in np.linspace(0, 2 * math.pi, 49)])
+    for rg in rings:
+        lc = loc.copy()
+        if c["D_FLAT"] > 0:
+            lc[:, 0] = -rg["sx"] * np.minimum(-rg["sx"] * lc[:, 0], c["D_FLAT"])
+        rg["loc"] = lc
     K_S, FOLD = 1.0e7, math.radians(72.75)
 
     def ring_pts(rg, zh):
         cs, sn = math.cos(rg["psi"]), math.sin(rg["psi"])
-        y = loc[:, 1] * cs + loc[:, 2] * sn
-        z = -loc[:, 1] * sn + loc[:, 2] * cs
-        return np.column_stack([rg["sx"] * c["LANE"] + loc[:, 0], rg["hy"] + y, zh + z])
+        lc = rg["loc"]
+        y = lc[:, 1] * cs + lc[:, 2] * sn
+        z = -lc[:, 1] * sn + lc[:, 2] * cs
+        return np.column_stack([rg["sx"] * c["LANE"] + lc[:, 0], rg["hy"] + y, zh + z])
 
     # balls: the real queue
     pos = np.array([[0.0, q[0], q[1] - PL] for q in d["q"][:3]])

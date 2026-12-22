@@ -33,6 +33,41 @@ def ring_pts(xc, yc, z, n=60):
     return np.column_stack([xc + W.RHO * np.cos(a), yc + W.RHO * np.sin(a), np.full(n, z)])
 
 
+def dring_pts(sx, z, d_flat, fold=0.0, n=97):
+    """M ring (hinged on its back wire at y PIV_M) squeezed flat on its lane-inward side, d_flat from the hoop centre
+    (d_flat 0: round); folded up by `fold` deg about the hinge (x stays put, so the flat stays at the same x)."""
+    a = np.linspace(0, 2 * math.pi, n)
+    lx, ly = W.RHO * np.cos(a), -W.RHO + W.RHO * np.sin(a)       # hoop rel. the hinge
+    if d_flat > 0:
+        lx = -sx * np.minimum(-sx * lx, d_flat)
+    f = math.radians(fold)
+    return np.column_stack([sx * W.XC + lx, W.PIV["M"] + ly * math.cos(f), z - ly * math.sin(f)])
+
+
+def ring_vs_pocket(d_flat, smax=90.0):
+    """rig vs rig: M's low rings (round or D) against the pocket walls + magnets, over M's whole stroke and fold."""
+    walls = [(q.name, SC.samples(q)) for q in ME.parts() if q.name == "pk3_wall"]
+    for sx in (1, -1):
+        xw = sx * (W.XC - W.R - W.T - ME.C["MAG_T"] / 2)
+        walls.append(("magnet", box_pts(xw - 1, xw + 1, ME.C["WALL_Y0"], ME.C["WALL_Y1"],
+                                        ME.C["ZB"] + ME.C["MAG_DZ"] - ME.C["MAG_H"] / 2,
+                                        ME.C["ZB"] + ME.C["MAG_DZ"] + ME.C["MAG_H"] / 2, d=0.5)))
+    out = {}
+    for z0 in (ME.C["M_RING"], 25.0, 75.0):
+        df = d_flat if z0 < 50 else 0.0                        # only the two lowest are D-rings
+        for s in np.arange(-smax, smax + 0.5, 1.0):
+            if not -75.0 < z0 + s < 5.0:                       # nowhere near the pocket (z -48..-20)
+                continue
+            for fold in (0.0, 30.0, 60.0, 72.75):
+                P = np.vstack([dring_pts(sx, z0 + s, df, fold) for sx in (1, -1)])
+                for nm, Q in walls:
+                    dm = float(np.min(np.linalg.norm(P[:, None, :] - Q[None, :, :], axis=2))) - 1.025
+                    if dm < out.get((z0, nm), (1e9,))[0]:
+                        out[(z0, nm)] = (dm, s, fold)
+    for (z0, nm), (dm, s, fold) in sorted(out.items()):
+        print(f"M ring {z0:+5.0f} (D {d_flat if z0 < 50 else 0:g}) vs {nm:8s}: least {dm:6.2f} mm at s {s:+.0f}, fold {fold:g}")
+
+
 def main():
     fx, balls = ME.fixed()
     fixed = [(q.name, K3.Prism(q)) for q in fx]
@@ -41,14 +76,14 @@ def main():
     for q in ME.parts():
         (rigM if q.name.startswith("pk3_mext") else rigF).append((q.name, SC.samples(q), 0.0))
     for sx in (1, -1):
-        xw = sx * (W.XC - W.R - ME.C["MAG_T"] / 2)
+        xw = sx * (W.XC - W.R - W.T - ME.C["MAG_T"] / 2)
         rigF.append(("magnet", box_pts(xw - 1, xw + 1, ME.C["WALL_Y0"] + 0.5, ME.C["WALL_Y1"] - 0.5,
                                        ME.C["ZB"] + ME.C["MAG_DZ"] - ME.C["MAG_H"] / 2,
                                        ME.C["ZB"] + ME.C["MAG_DZ"] + ME.C["MAG_H"] / 2), 0.0))
         rigF.append(("F ring 0", ring_pts(sx * W.XC, W.PIV["F"] + W.RHO, 0.0), W.RWS if hasattr(W, "RWS") else 1.025))
         rigF.append(("F 2040", box_pts(sx * 54 - 10, sx * 54 + 10, W.F_Y0, W.F_Y0 + 40, -25, 40), 0.0))
         for zr in (ME.C["M_RING"], 25.0, 75.0):
-            rigM.append((f"M ring {zr:g}", ring_pts(sx * W.XC, W.PIV["M"] - W.RHO, zr), 1.025))
+            rigM.append((f"M ring {zr:g}", dring_pts(sx, zr, ME.C["D_FLAT"] if zr < 50 else 0.0), 1.025))
     fi, fo = W.wall_plies("F", [0, 50, 100, 150], -25.0, 40.0)
     for nm, g, y0 in (("F inner ply", fi, -W.T), ("F outer ply", fo, -2 * W.T)):
         for sx in (1, -1):
@@ -79,4 +114,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if len(sys.argv) > 1 and sys.argv[1] == "rings":
+        ring_vs_pocket(float(sys.argv[2]) if len(sys.argv) > 2 else 0.0)
+    else:
+        main()

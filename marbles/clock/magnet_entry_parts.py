@@ -29,17 +29,22 @@ import wall_test as W  # noqa: E402
 R, T, XC = W.R, W.T, W.XC
 FF, FM, PIV_M = W.FACE["F"], W.FACE["M"], W.PIV["M"]
 C = dict(
-    YB=FM - 2.2 - T - 0.5 - R,          # the waiting ball's y: its cap (square to the 3 deg chute: its top leans
-                                        # 1.6 forward) stays 0.6 clear of M's plies (y 30)
+    YB=PIV_M - 13.755,                  # the waiting ball's y: M's cup (13.755 in front of M's ring hinge), as in the
+                                        # pocket sims that lift (D-ring entry); the cap must clear M's plies (y 30)
     ZB=-W.P + 8.44,                     # the pocket ball's centre: the cup height of an F ring one pitch under F0
-    MAG_T=2.0,                          # magnet thickness (glued on the wall's pocket face)
+    MAG_T=2.0,                          # magnet thickness: glued BEHIND the wall ply (Alex: grabs well through ply,
+                                        # and a ring can still roll the ball off), so the ball touches only ply
     MAG_H=16.0, MAG_W=7.0, MAG_DZ=2.5,  # its size as drawn and its centre over the ball's (stays above the wall's
                                         # bottom edge, 3 over the 2020); any hard-drive magnet
-    WALL_Y0=7.6, WALL_Y1=15.5,          # between the next queued ball (surface y 6.1) and M's ring wire (>= 15.6)
+    WALL_Y0=PIV_M - 13.755 - 8.0, WALL_Y1=PIV_M - 13.755 + 0.8,   # spans the ball's centre (sims: -8.5..+0.8 lifts at
+                                        # 277/360/440); clear of M's low rings only because they are D-rings (D_FLAT)
+    D_FLAT=7.0,                         # M's two lowest rings squeezed flat on the lane-inward side, 7 from the hoop centre
     WALL_DZ0=-6.0,                      # wall bottom under the ball's centre (3 over the 2020's top face)
     BRIDGE=(-28.0, -20.0),              # where the wall reaches back to the hanger (over the next ball's top, -31)
     HANG_X=(12.9, 23.0), HANG_Z=(-28.0, -3.0),   # x0 inside the wall tab: its slot is an open notch (no 1.7 sliver; M's 2040 ends at x 10)
     MEXT_Z0=-40.0, M_RING=-25.0, MEXT_STRIP=(-31.0, -1.0),   # strip clear of the cap as M sweeps past        # the M extension (mid-stroke): its one ring
+    CAP_Y=FM - 0.5 - T,                 # the cap's front face: its back 0.5 clear of M's extension plies (y FM), so the
+                                        # ball (y 17.8; 17.15 lost balls in the sim) is caught ~18 deg under its equator
     CHUTE_LEN=160.0, SLOPE=3.0, CAP_H=11.0, KEEP_BACK=12.0, CHUTE_WALL=14.0,
 )
 
@@ -61,8 +66,8 @@ def parts(c=C):
                 slots.append(sl)
         g = g.difference(unary_union(slots)) if slots else g
         hang = PP.Part("pk3_hanger", mir(g), (0, FF + T, 0), (1, 0, 0), (0, 0, 1), color="#c9a46a")
-        # the back wall: y-z plate at x = XC - R - MAG_T - T/2 (+x pocket: on its -x side; open +x)
-        xw = sx * (XC - R - c["MAG_T"] - T / 2)
+        # the back wall: y-z plate at x = XC - R - T/2 (+x pocket: on its -x side; open +x); magnet behind it
+        xw = sx * (XC - R - T / 2)
         y0, y1 = c["WALL_Y0"], c["WALL_Y1"]
         lower = box(y0, zb + c["WALL_DZ0"], y1, c["BRIDGE"][0] + 0.5)
         bridge = box(FF + T, c["BRIDGE"][0], y1, c["BRIDGE"][1])
@@ -98,7 +103,7 @@ def fixed(c=C):
     yb, zb = c["YB"], c["ZB"]
     hc = math.sqrt(R * R - (6.2 / 2) ** 2)
     sl = math.radians(c["SLOPE"])
-    yf = yb + R + 0.5                                         # the 2020's front end face
+    yf = c["CAP_Y"]                                           # the 2020's front end face = the cap's front face
     top = zb - hc                                             # its top face at the front end
     up = np.array([0.0, math.sin(sl), math.cos(sl)])
     back = np.array([0.0, -math.cos(sl), math.sin(sl)])
@@ -106,8 +111,12 @@ def fixed(c=C):
     out = [PP.Part("2020 chute (stock)", box(-10, 0, 10, c["CHUTE_LEN"]), o, (1, 0, 0), back, color="#b0b0b8",
                    thick=20.0, stock=True)]
     fwd = -back
-    cap = box(-10.0, 0.0, 10.0, 20.0 + c["CAP_H"]).difference(Point(0.0, 10.0).buffer(2.7))
-    out.append(PP.Part("pk3_cap", cap, o - up * 20.0 + fwd * T, (1, 0, 0), up, color="#b98a4e"))
+    dz = math.sqrt(max(R * R - (yf - yb) ** 2, 0.0))          # the cap's top edge touches the ball dz under its centre
+    cap_h = (zb - dz) - top                                   # (replaces CAP_H: a taller cap would reach y FM)
+    cap = box(-10.0, 0.0, 10.0, 20.0 + cap_h).difference(Point(0.0, 10.0).buffer(2.7))
+    # UPRIGHT (not square to the slope): its back face stays at yf + T, clear of M's extension plies (y >= FM)
+    vert = np.array([0.0, 0.0, 1.0])
+    out.append(PP.Part("pk3_cap", cap, np.array([0.0, yf + T, top - 20.0]), (1, 0, 0), vert, color="#b98a4e"))
     u0 = c["KEEP_BACK"] + R                                   # keepers start this far back from the front face
     keep = box(u0, -17.0, c["CHUTE_LEN"], c["CHUTE_WALL"]).difference(
         unary_union([Point(u, -10.0).buffer(2.7) for u in (u0 + 10, c["CHUTE_LEN"] - 10)]))
