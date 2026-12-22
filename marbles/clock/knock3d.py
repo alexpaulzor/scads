@@ -476,8 +476,11 @@ def run(p, d, amp, e, e_finger=0.3, n_queue=2, t_end=0.9, dirn=1):
             ge = g_eff(dr["axle"] + cmr)
             q_ = QD[k] + dr["m"] * (ge[0] * (-cmr[2]) + ge[2] * cmr[0]) - p.get("DOOR_DAMP", 2e-4) * dr["om"]
             Ks = K_S * dr["I"] / I_r                                        # same stop frequency as the rings
-            if dr["sx"] * ph > 0:                                           # outward: the stop
-                q_ += -Ks * ph - 2 * math.sqrt(Ks * dr["I"]) * 0.5 * dr["om"]
+            back = math.radians(p.get("DOOR_BACK", 0.0))                   # free back-swing before the hard stop
+            if dr["sx"] * ph > back:                                        # outward past it: the stop
+                q_ += -Ks * (ph - math.copysign(back, ph)) - 2 * math.sqrt(Ks * dr["I"]) * 0.5 * dr["om"]
+            elif dr["sx"] * ph > 0:                                         # in the back-swing: damped (Alex's choice
+                q_ += -p.get("DOOR_BACK_DAMP", 0.0) * dr["om"]              # of material, weight or wire)
             fl = math.radians(p.get("DOOR_FOLD", 80.0))
             if abs(ph) > fl:
                 q_ += -Ks * (ph - math.copysign(fl, ph)) - math.sqrt(Ks * dr["I"]) * dr["om"]
