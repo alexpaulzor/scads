@@ -1,0 +1,124 @@
+{
+ "assembly": "ring_lift_ends_dyn_1sec",
+ "status": "PASS",
+ "date": "2026-12-22T00:52:06",
+ "static": [
+  {
+   "check": "pose",
+   "ok": true,
+   "msg": "141 poses checked"
+  },
+  {
+   "check": "connected",
+   "ok": true,
+   "msg": "every part reaches the ground through joints / resting contact",
+   "parts": []
+  },
+  {
+   "check": "mate",
+   "ok": true,
+   "msg": "198 bolt/axle passages checked against real holes and slots"
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "queueR0 rests on railR0: closest 0.00 mm",
+   "parts": [
+    "queueR0",
+    "railR0"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "queueR0 rests on railR1: closest 0.00 mm",
+   "parts": [
+    "queueR0",
+    "railR1"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "queueR1 rests on railR0: closest 0.00 mm",
+   "parts": [
+    "queueR1",
+    "railR0"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "queueR1 rests on railR1: closest 0.00 mm",
+   "parts": [
+    "queueR1",
+    "railR1"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "queueL0 rests on railL0: closest 0.00 mm",
+   "parts": [
+    "queueL0",
+    "railL0"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "queueL0 rests on railL1: closest 0.00 mm",
+   "parts": [
+    "queueL0",
+    "railL1"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "queueL1 rests on railL0: closest 0.00 mm",
+   "parts": [
+    "queueL1",
+    "railL0"
+   ]
+  },
+  {
+   "check": "rests",
+   "ok": true,
+   "msg": "queueL1 rests on railL1: closest 0.00 mm",
+   "parts": [
+    "queueL1",
+    "railL1"
+   ]
+  },
+  {
+   "check": "interference",
+   "ok": true,
+   "msg": "141 parts, 0 clashing pairs (> 0.05 mm^3)"
+  }
+ ],
+ "part_files": {
+  "/home/user/scads/marbles/parts/walls/mend.json": "b0c72003edd81040be690290e0fc957e58100244dfc4a17210fb29df8ccbb5c2",
+  "/home/user/scads/marbles/parts/walls/fwall_in.json": "28a775c45142dfd1ae093c5639a7a4cd5455a289357f3ada9957488b5a043a26",
+  "/home/user/scads/marbles/parts/walls/fwall_out.json": "6a24f747227f855899b513d3287d5bb01006726675c021456edfe48205f8008f",
+  "/home/user/scads/marbles/parts/walls/wstrip.json": "ecc149574ddc192ee90074b3bd6de59d7f565d18941c2f728bb3f5329961f81e",
+  "/home/user/scads/marbles/parts/walls/ftie.json": "d839619b1b87dac0ae453528bb9b1a31a45ad053b9e034788f43a76c9c95adca",
+  "/home/user/scads/marbles/parts/walls/mwall_in.json": "4702f379b01be3805269ed92b7690f5ede22157112b507f42c331ca807efc598",
+  "/home/user/scads/marbles/parts/walls/mwall_out.json": "aea441b5eceaf6941437bee43eaabd9c7a8ca572defbd475032ebfbe9d304630",
+  "/home/user/scads/marbles/parts/ends/fent_in.json": "a8bf75c05a34b4f7e194dfcdd412b769477811677b8b29c4d63c25577883ce58",
+  "/home/user/scads/marbles/parts/ends/fent_out.json": "d03acf524c82891c40f8eba92340a42b65d6c978e58d87a6848eaf7ca6f1bd52",
+  "/home/user/scads/marbles/parts/ends/fent_slo.json": "7945c0cfbf137e2b02546de1ae29852febccf4e6eba7b66b6922c41a3a44ed41",
+  "/home/user/scads/marbles/parts/ends/fent_shi.json": "664e2615395ebc44c6835e0fb880672440808bdf32927d0363ea233e4e38e59b",
+  "/home/user/scads/marbles/parts/ends/fext_in.json": "93a8187063f1bb27b3b59994b017ce0d5d42cac36e18d493e59997915763a311",
+  "/home/user/scads/marbles/parts/ends/fext_out.json": "2bb7fe6f986fc8bcaa8e6bbaff0576de5e80b517b98af2e516a586be57ff8a88",
+  "/home/user/scads/marbles/parts/ends/fext_s.json": "0af5c3d2f56e7913d1d24dd1d9767467e4b3dfb1dc58a3a5804f323ad4531986",
+  "/home/user/scads/marbles/parts/ends/rbase.json": "acb7153efda079cfcc5c2d6579c7c5a33bc328cc819e9c863558913ced4f74e9",
+  "/home/user/scads/marbles/parts/ends/rail.json": "c7d4362ef65a493db6fd5c60e9f49c44e3ae8e9e3c36480d2921025c1a28ab9a",
+  "/home/user/scads/marbles/parts/ends/guard.json": "4fe4e2150de572cdb5913b3ca42a837349a2334bb89f9471ce785e728f16af22"
+ },
+ "notes": [
+  "Wall plies, strips, back ties and end caps are the part files behind f62-f67 (marbles/parts/walls, unchanged since e9ba648). Placements from wall_test.world()/wall_part(). Beam lengths, back-tie heights, M3 head side and the 2020 slot profile are ASSUMED (wall_test's own ASSUMED slot numbers).",
+  "Left F walls and strips are the right lane's parts turned over (each about its own vertical centre line): the lane is the mirror image of the right one, and a ply turned over is that mirror image.",
+  "DYNAMIC end to end: 1 section, f68 entry + f69 exit, and M extension plies/rings (not cut yet: wall_test.wall_plies outlines) so every F ring but the top has an M ring 25 over it."
+ ]
+}

@@ -1,4 +1,104 @@
 {
+ "a8bf75c05a34b4f7e194dfcdd412b769477811677b8b29c4d63c25577883ce58": {
+  "file": "parts/ends/fent_in.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "d03acf524c82891c40f8eba92340a42b65d6c978e58d87a6848eaf7ca6f1bd52": {
+  "file": "parts/ends/fent_out.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "664e2615395ebc44c6835e0fb880672440808bdf32927d0363ea233e4e38e59b": {
+  "file": "parts/ends/fent_shi.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "7945c0cfbf137e2b02546de1ae29852febccf4e6eba7b66b6922c41a3a44ed41": {
+  "file": "parts/ends/fent_slo.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "93a8187063f1bb27b3b59994b017ce0d5d42cac36e18d493e59997915763a311": {
+  "file": "parts/ends/fext_in.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "2bb7fe6f986fc8bcaa8e6bbaff0576de5e80b517b98af2e516a586be57ff8a88": {
+  "file": "parts/ends/fext_out.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "0af5c3d2f56e7913d1d24dd1d9767467e4b3dfb1dc58a3a5804f323ad4531986": {
+  "file": "parts/ends/fext_s.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "4fe4e2150de572cdb5913b3ca42a837349a2334bb89f9471ce785e728f16af22": {
+  "file": "parts/ends/guard.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "c7d4362ef65a493db6fd5c60e9f49c44e3ae8e9e3c36480d2921025c1a28ab9a": {
+  "file": "parts/ends/rail.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "acb7153efda079cfcc5c2d6579c7c5a33bc328cc819e9c863558913ced4f74e9": {
+  "file": "parts/ends/rbase.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
  "33e9c50f5c60ab49950e855552e83eedb61e17aad73f62045c3388256aa4eb8b": {
   "file": "parts/spiral_rib_jig/rib0.json",
   "assemblies": {
@@ -76,6 +176,76 @@
     "status": "FAIL",
     "date": "2026-12-21T20:32:32",
     "report": "validate/reports/spiral_rib_jig/report.md"
+   }
+  }
+ },
+ "d839619b1b87dac0ae453528bb9b1a31a45ad053b9e034788f43a76c9c95adca": {
+  "file": "parts/walls/ftie.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "28a775c45142dfd1ae093c5639a7a4cd5455a289357f3ada9957488b5a043a26": {
+  "file": "parts/walls/fwall_in.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "6a24f747227f855899b513d3287d5bb01006726675c021456edfe48205f8008f": {
+  "file": "parts/walls/fwall_out.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "b0c72003edd81040be690290e0fc957e58100244dfc4a17210fb29df8ccbb5c2": {
+  "file": "parts/walls/mend.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "4702f379b01be3805269ed92b7690f5ede22157112b507f42c331ca807efc598": {
+  "file": "parts/walls/mwall_in.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "aea441b5eceaf6941437bee43eaabd9c7a8ca572defbd475032ebfbe9d304630": {
+  "file": "parts/walls/mwall_out.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
+   }
+  }
+ },
+ "ecc149574ddc192ee90074b3bd6de59d7f565d18941c2f728bb3f5329961f81e": {
+  "file": "parts/walls/wstrip.json",
+  "assemblies": {
+   "ring_lift_ends_dyn_1sec": {
+    "status": "PASS",
+    "date": "2026-12-22T00:52:06",
+    "report": "validate/reports/ring_lift_ends_dyn_1sec/report.md"
    }
   }
  }

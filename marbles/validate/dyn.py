@@ -13,6 +13,7 @@ run(asm, seconds, control) -> dict: collisions along the motion, ball outcomes, 
 from __future__ import annotations
 
 
+import os
 import mujoco
 import numpy as np
 
@@ -134,7 +135,7 @@ def build_mjcf(asm, timestep=2e-4, friction=0.3, actuators=()):
     xml = f"""<mujoco model="{asm.name}">
   <compiler angle="radian" inertiafromgeom="true"/>
   <option timestep="{timestep}" gravity="0 0 -9.81" integrator="implicitfast" cone="elliptic" impratio="10"/>
-  <default><geom friction="{friction} 0.005 0.0001" condim="4" solref="0.002 1" solimp="0.95 0.99 0.0005"/></default>
+  <default><geom friction="{friction} {float(os.environ.get('TORSION', 0.005))} 0.0001" condim="4" solref="0.002 1" solimp="0.95 0.99 0.0005"/></default>
   <asset>{"".join(assets)}</asset>
   <worldbody>{world}</worldbody>
   <contact>{ex}</contact>

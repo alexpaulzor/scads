@@ -239,7 +239,7 @@ def ramp_parts(p=P2.P, d=None, length=40.0):
     c = LP.entry_geometry()[0]
     y0 = LP.Y_BASE - LP.RAMP_LEN
     ys = np.linspace(y0, y0 + length, 9)
-    lift = math.sqrt(R * R - LP.RAIL_DX ** 2)
+    lift = math.sqrt(R * R - (LP.RAIL_DX - T / 2) ** 2)    # contact on the rails' inner top edges
     out = []
     for sx in (-1, 1):
         for nm, dx, top_off, h in (("ramp rail", LP.RAIL_DX, R - lift, LP.RAIL_H),

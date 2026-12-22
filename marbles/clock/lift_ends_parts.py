@@ -125,7 +125,9 @@ def plate_profile(c, top_off, height, tab_z):
 
 
 def rail(c):
-    lift = math.sqrt(R * R - RAIL_DX ** 2)          # ball centre over the rail edges
+    # the ball touches each rail's INNER top edge (RAIL_DX - T/2 off the lane line), not its centre line: the old
+    # sqrt(R^2 - RAIL_DX^2) put the ball 1.19 high, into the base plate's window (MuJoCo end-to-end run, 2026-12-22)
+    lift = math.sqrt(R * R - (RAIL_DX - T / 2) ** 2)  # ball centre over the rail edges
     zt = ramp_line(c, Y_BASE) + R - lift
     return plate_profile(c, R - lift, RAIL_H, (zt - RAIL_H + 0.8, zt - 7.0))
 
@@ -137,8 +139,10 @@ def guard(c):
 
 def ramp_base(c, win_back):
     """plate on the outer ply's plywood face (x, z): window for the ball, slots for the plates' tabs, the strips' M3s"""
-    g = box(XC - 18, 0.0, XC + 18, 72.0)
-    lift = math.sqrt(R * R - RAIL_DX ** 2)
+    # its lane-side edge on the inner guard's slot (an open notch there): M's 2040 (x -10..10) passes it at the bottom
+    # of the long stroke (MuJoCo end-to-end, S 105..172: the old edge at XC - 18 = 9 overlapped it)
+    g = box(XC - GUARD_DX - T / 2 - SLOT_CLR, 0.0, XC + 18, 72.0)
+    lift = math.sqrt(R * R - (RAIL_DX - T / 2) ** 2)
     zt = ramp_line(c, Y_BASE) + R - lift
     zb = ramp_line(c, Y_BASE) - 6
     slots = [box(XC + sx * RAIL_DX - T / 2 - SLOT_CLR, zt - RAIL_H + 0.8 - SLOT_CLR, XC + sx * RAIL_DX + T / 2 + SLOT_CLR,
@@ -200,11 +204,12 @@ def main():
     for n, g in parts.items():
         print(f"{n:10s} {g.geom_type:12s} {g.bounds[2] - g.bounds[0]:6.1f} x {g.bounds[3] - g.bounds[1]:6.1f}  "
               f"area {g.area:7.0f}  holes {len(getattr(g, 'interiors', []))}")
-    if "--gcode" in sys.argv:
+    if "--json" in sys.argv or "--gcode" in sys.argv:          # --json: the part files only (for validation), no G-code
         from laser_parts import gcode  # noqa: F401
         import quickplate
-        import ala_carte
         files = {n: quickplate.save_part(out / f"{n}.json", g, name=n) for n, g in parts.items()}
+    if "--gcode" in sys.argv:
+        import ala_carte
         for kit, items in KITS.items():
             for p in quickplate.plate([files[n] for n, k in items for _ in range(k)], (300, 290), "ply3",
                                       HERE.parent / "gcode", kit, verbose=False):
