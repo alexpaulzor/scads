@@ -13,14 +13,13 @@ A layer is one board with two sections side by side (small sizes, then big ones)
   * bits over FULL_TO have 1/4 in hex shanks and stand head up: an etched circle of their size round a hex hole
 Sizes over 1 in are a printed table only, under the 24 mm circle.
 
-Stack, top to bottom: top layer (etched) / 2020 / bottom layer / 2020 / scrap floor. The 2020 runs down the middle, between
-the sections (RAIL wide, clear of every hole): one long piece, or an offcut at each end. The bottom layer leaves out the
-holes for bits up to BLIND_TO: those are so short they would drop out of sight, so they stand on it instead of the floor. It
-also has a second set of M5 holes, LOWER_DY along from the first, for the lower 2020: use offcuts there, so no piece sits
-on a screw head of the other set.
+Both layers have the same holes; the bottom one is just the top one without etching, so a first cut of the top layer can
+serve as the bottom. Stack: top layer / 2020 / bottom layer / floor (or 2020 and then the floor). The 2020 runs down the
+double line between the sections (RAIL wide, clear of every hole).
 
     python3 drillblock_laser.py [--gcode]     # -> marbles/parts/drillblock/*.json, views/drillblock_laser.png
-                                              #    (+ marbles/gcode/f<N>_drillblock_*.nc, both layers on one sheet)
+                                              #    (+ marbles/gcode/f<N>_drillblock_top_*.nc and _bottom_*.nc: one file per
+                                              #    layer, each at X0 Y0, each under half a 300 x 300 sheet)
 """
 import math
 import random
@@ -39,7 +38,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE / "marbles"))
 
 IN = 25.4
-STOCK = (300, 300)
+STOCK = (300, 150)     # half a sheet: each layer is its own job
 MATERIAL = "ply3"
 BOARD_H = 299.0
 SPINE = 5.0            # solid strip between the two columns
@@ -51,7 +50,7 @@ GAP_BIG = 1.5          # ... and room between bit heads when one of the two is o
 FULL_TO = 13.0         # bits over this: etched circle + hex shank hole
 HEX = 6.35 + 0.3       # hex shank hole across flats (1/4 in + clearance)
 END = 3.0              # wood from the last hole to the board's ends
-HEADING = 2.9          # room above the first hole for "mm | in"
+HEADING = 3.5          # room above the first hole for "mm | in"
 SIDE = 7.5             # from the outermost hole or circle to the board's long edges, at least
 SEP = 3.5              # from the double line between the sections to the labels
 INSET = 1.5            # from any etching to the board's edge
@@ -59,25 +58,26 @@ RAIL = 20.0            # 2020 extrusion down the middle
 RAIL_CLEAR = 0.5       # from it to the nearest hole
 M5 = 5.0
 HEAD = 9.5             # M5 button head: no etching under it
-SCREWS = (8.0, 181.0, 292.5)        # M5 holes down the middle, from the top end
-LOWER = (43.0, 146.0, 257.5)        # bottom layer's extra set, for the lower 2020
-BLIND_TO = 2.1         # bits up to this size stand on the bottom layer
-TXT, TXT_S, TXT2 = 2.5, 2.1, 1.9    # label height: a hole's own size, the same up to 4 mm, the converted value
-ROW = 3.3              # least distance between two holes' label rows
+SCREW_END = 10.0       # M5 holes on the double line: this far from each end ...
+SCREW_N = 5            # ... and evenly spaced between, this many in all
+TXT, TXT_S, TXT2 = 3.5, 3.0, 3.0    # label height: a hole's own size, the same up to 4 mm, the converted value
+TXT_BIG = 2.8          # the over-1-in table
+ROW = 4.8              # least distance between two holes' label rows
 HEAD_TXT = 2.8
 LEADER = 1.6
 LINE_GAP = 0.40        # etching to etching
 HOLE_GAP = 0.5         # etching to a hole or circle
 TWIN = 0.8             # connectors may cross a tick this close to their start: the two sizes are the same to the eye
+SLOPE_MIN = 5.0        # mm of board per mm of size, at least
 TAIL = 0.3             # mm of size at the end of a scale whose slope is free
 STROKE_MAX = 7.4       # etch strokes are split to this: quickcut then traces each one the same number of times
 
 # metric: every 0.5 to 13, then every 1 to 24; inch: every 64th to 1/2, then every 16th to 1
 OVERFLOW = (3.2, 4.2, 4.8)
 A_MM = sorted([k / 2 for k in range(2, 25)] + list(OVERFLOW))
-A_IN = [Fraction(k, 64) for k in range(1, 32)]
+A_IN = [Fraction(k, 64) for k in range(1, 31)]
 B_MM = [12.5] + [float(k) for k in range(13, 25)]
-B_IN = [Fraction(k, 16) for k in range(8, 17)]
+B_IN = [Fraction(31, 64)] + [Fraction(k, 16) for k in range(8, 17)]
 BIG_ONLY = [("27", "1.063"), ("28.58", "1 1/8"), ("30", "1.181"), ("31.75", "1 1/4"), ("32", "1.26"), ("34.93", "1 3/8")]
 
 # ---------------------------------------------------------------- stroke font (cap height 1)
@@ -120,7 +120,11 @@ def text(s, x, y, h, align="l"):
         w, strokes = GLYPH[c]
         out += [[(x + h * a, y + h * (b - .5)) for a, b in st] for st in strokes]
         x += h * (w + TRACK)
-    return out
+    halves = []
+    for e in out:                                   # a stroke over STROKE_MAX goes out in two pieces
+        m = len(e) // 2
+        halves += [e[:m + 1], e[m:]] if len(e) > 2 and LineString(e).length > STROKE_MAX - .1 else [e]
+    return halves
 
 
 def line(a, b):
@@ -175,7 +179,7 @@ def solve_scale(mm, inch, length, step=0.1):
     first = END + HEADING + (sizes[0] + CLEAR) / 2
     room = length - first - END - (hi + CLEAR) / 2
     A.append(np.r_[upto(hi), 0]); b.append(room)
-    res = linprog(np.r_[np.zeros(n), 1], A_ub=np.array(A), b_ub=b, bounds=[(1, None)] * n + [(0, None)])
+    res = linprog(np.r_[np.zeros(n), 1], A_ub=np.array(A), b_ub=b, bounds=[(SLOPE_MIN, None)] * n + [(0, None)])
     if res.status != 0:
         raise SystemExit(f"no scale fits {length} mm for {lo:g}-{hi:g}: {res.message}")
     s = res.x[:n]
@@ -284,7 +288,8 @@ def section(H, mm, inch, avoid=lambda side: []):
                     strokes.append(_arc(x, y, d / 2, d / 2, 360 * k / n, 360 * (k + 1) / n, max(4, math.ceil(math.pi * d / n / .6))))
             out["holes"].append((t + (" mm" if side < 0 else " in"), d, side * x, y))
         lab.append(({-1: "mm", 1: "in"}[side], 1.1, top, HEAD_TXT))
-        ink = unary_union([LineString(e) for e in strokes] + [label_box(*q) for q in lab] + ([extra] if not extra.is_empty else []))
+        ink = unary_union([LineString(e) for e in strokes] + [label_box(*q) for q in lab] + ([extra] if not extra.is_empty else [])
+                          + [box(-1, -9, 90, INSET - .5), box(-1, H - INSET + .5, 90, H + 9)])
         todo, base, best, rng = sorted(conv[side], key=lambda c: c[1]), ink, None, random.Random(1)
         nudge = {}
         for n in range(60):                         # retry in another order while a value finds no room
@@ -338,38 +343,39 @@ def build():
     lab = [(t, affinity.translate(q, ca)) for t, q in a["lab"]] + [(t, affinity.translate(q, cb)) for t, q in b["lab"]]
     # over 1 in: the same mm | in arrangement, under the biggest metric circle
     bx, by = min(((y - (d + CLEAR) / 2, x) for n, d, x, y in holes if n.endswith("mm") and x > sep))[::-1]
-    row = 3.0
-    tx, ty = bx - 3.0, (by + INSET) / 2 + row * (len(BIG_ONLY) - 1) / 2 + .3
+    top, h = by - 1.0, TXT_BIG
+    row = (top - INSET - .3 - h) / (len(BIG_ONLY) - 1)
+    clear = min(q.bounds[0] for t, q in lab if q.bounds[0] > sep and q.bounds[1] < top)      # the 25.4 label
+    tx = min(bx, clear - 1.2 - max(text_w(i, h) for _, i in BIG_ONLY) - 1.0)
     for k, (m, i) in enumerate(BIG_ONLY):
-        y = ty - row * k
-        etch += text(m, tx - 1.0, y, TXT2, "r") + text(i, tx + 1.0, y, TXT2)
-        lab += [(m, label_box(m, tx - 1.0 - text_w(m, TXT2), y, TXT2)), (i, label_box(i, tx + 1.0, y, TXT2))]
-    etch += line((tx, ty + 1.3), (tx, ty - row * (len(BIG_ONLY) - 1) - 1.3))
+        y = top - h / 2 - row * k
+        etch += text(m, tx - 1.0, y, h, "r") + text(i, tx + 1.0, y, h)
+        lab += [(m, label_box(m, tx - 1.0 - text_w(m, h), y, h)), (i, label_box(i, tx + 1.0, y, h))]
+    etch += line((tx, top), (tx, top - h - row * (len(BIG_ONLY) - 1)))
     # the 2020 strip: anywhere between the two sections' through holes; its screws where their heads clear the etching
+    screw_y = [SCREW_END + (H - 2 * SCREW_END) * k / (SCREW_N - 1) for k in range(SCREW_N)]
     lo = ca + a["ext"][1, "full"] + RAIL_CLEAR + RAIL / 2
     hi = cb - b["ext"][-1, "full"] - RAIL_CLEAR - RAIL / 2
     ink = unary_union([LineString(e) for e in etch])
-    room = {x: min(ink.distance(Point(x, H - y)) for y in SCREWS) for x in [sep + .5, *np.arange(lo, hi, .1)] if lo <= x <= hi}
+    room = {x: min(ink.distance(Point(x, y)) for y in screw_y) for x in [sep + .5, *np.arange(lo, hi, .1)] if lo <= x <= hi}
     fits = [x for x, g in room.items() if g >= HEAD / 2 + .3]
     if not fits:
         raise SystemExit(f"2020 strip: x {lo:.1f}..{hi:.1f} (line at {sep + .5:.1f}), screw heads get {max(room.values(), default=0):.2f}")
     rx = min(fits, key=lambda x: abs(x - sep - .5))
-    heads = unary_union([Point(rx, H - y).buffer(HEAD / 2 + .6) for y in SCREWS])
-    for x in (sep, sep + 1.0):
-        rest = LineString([(x, INSET), (x, H - INSET)]).difference(heads)
-        for g in getattr(rest, "geoms", [rest]):
-            etch += line(*g.coords)
-    return dict(W=W, H=H, lab=lab, holes=holes, etch=etch, rail=rx, screws=[(rx, H - y) for y in SCREWS],
-                lower=[(rx, H - y) for y in LOWER], curves=(a["curve"], b["curve"]))
+    near = min(ink.distance(Point(rx, y)) for y in screw_y)
+    for x in (sep, sep + 1.0):                      # straight through under the screw heads
+        etch += line((x, INSET), (x, H - INSET))
+    return dict(W=W, H=H, lab=lab, holes=holes, etch=etch, rail=rx, screws=[(rx, y) for y in screw_y], near=near,
+                curves=(a["curve"], b["curve"]))
 
 
 def cutout(n, d, x, y):
     return Point(x, y).buffer((d + CLEAR) / 2, 32) if d <= FULL_TO else hexagon(x, y)
 
 
-def layer(B, bottom=False):
-    cut = [cutout(*h) for h in B["holes"] if not (bottom and h[1] <= BLIND_TO)]
-    cut += [Point(q).buffer(M5 / 2, 32) for q in B["screws"] + (B["lower"] if bottom else [])]
+def layer(B):
+    cut = [cutout(*h) for h in B["holes"]]
+    cut += [Point(q).buffer(M5 / 2, 32) for q in B["screws"]]
     return box(0, 0, B["W"], B["H"]).difference(unary_union(cut))
 
 
@@ -394,8 +400,8 @@ def checks(B):
     r = min(strip.distance(cutout(*h)) for h in hs)
     out.append((r >= RAIL_CLEAR - 1e-6, f"2020 strip to the nearest hole: {r:.2f}"))
     ink = unary_union([LineString(s) for s in B["etch"]])
-    s = min(ink.distance(Point(q)) for q in B["screws"])
-    out.append((s >= HEAD / 2, f"etching to the nearest screw centre: {s:.2f} (head radius {HEAD / 2:g})"))
+    out.append((B["near"] >= HEAD / 2, f"labels to the nearest screw centre: {B['near']:.2f} (head radius {HEAD / 2:g})"))
+    out.append((B["W"] <= STOCK[1] - 1, f"layer width {B['W']:.2f}, half a sheet is {STOCK[1]:g}"))
     H = unary_union([cutout(*h) for h in hs])
     over = ink.intersection(H.buffer(-.05)).length
     out.append((over < .01, f"etching that falls in a hole: {over:.2f} mm"))
@@ -409,8 +415,8 @@ def checks(B):
     x0, y0, x1, y1 = ink.bounds
     m = min(x0, y0, B["W"] - x1, B["H"] - y1)
     out.append((m >= INSET - .1, f"etching to the board's edge: {m:.2f}"))
-    m = min([math.dist(a, b) - M5 for a in B["lower"] for b in B["screws"]] + [H.distance(Point(q)) - M5 / 2 for q in B["lower"]])
-    out.append((m >= 3, f"lower 2020 screw holes: {m:.2f} wood to anything else"))
+    m = min(H.distance(Point(q)) - M5 / 2 for q in B["screws"])
+    out.append((m >= 3, f"M5 holes: {m:.2f} wood to the nearest bit hole, at Y {', '.join(f'{y:g}' for _, y in B['screws'])}"))
     return out
 
 
@@ -420,7 +426,7 @@ def preview(B, out):
     import matplotlib.pyplot as plt
     fig, axs = plt.subplots(1, 2, figsize=(20, 20.6))
     for ax, bottom in zip(axs, (False, True)):
-        g = layer(B, bottom)
+        g = layer(B)
         ax.fill(*g.exterior.xy, fc="#e3c898", ec="k", lw=.8)
         for r in g.interiors:
             ax.fill(*r.xy, fc="w", ec="k", lw=.7)
@@ -435,21 +441,20 @@ def preview(B, out):
 
 
 def write_gcode(files):
-    """both layers on one sheet. Same steps as quickplate.plate(), but the layout is moved in by half the kerf so that
-    no cut goes below X0 / Y0: the work zero is now the machine's home corner"""
-    from laser_parts import PLATE_GAP, gcode
+    """one file per layer. Same steps as quickplate.plate(), but the layout is moved in by half the kerf so that no cut
+    goes below X0 / Y0: the work zero is now the machine's home corner"""
+    from laser_parts import gcode
     import quickplate
-    plates = quickplate.nest([quickplate.load_part(f) for f in files], STOCK, gap=PLATE_GAP, rot_step=90, tries=2)
-    if len(plates) != 1:
-        raise SystemExit(f"both layers should fit one sheet, got {len(plates)}")
-    half = gcode.fit(MATERIAL)[1] / 2
-    for pl in plates[0]:
-        pl.dx, pl.dy = pl.dx + half, pl.dy + half
-    lines = quickplate.plate_lines(plates[0], MATERIAL, title="drillblock -- top + bottom layer",
-                                   notes=[f"stock {STOCK[0]:g} x {STOCK[1]:g}"])
-    out = HERE / "marbles" / "gcode"
-    gcode.clear(out, "drillblock")
-    return gcode.write(out / f"{gcode.name('drillblock', *STOCK, MATERIAL)}{gcode.EXT}", lines)
+    half, out = gcode.fit(MATERIAL)[1] / 2, HERE / "marbles" / "gcode"
+    gcode.clear(out, "drillblock")                  # the older two-layers-in-one file
+    for f in files:
+        stem = f"drillblock_{Path(f).stem}"
+        (plate,), = [quickplate.nest([quickplate.load_part(f)], STOCK, rot_step=90, tries=1, verbose=False)]
+        for pl in plate:
+            pl.dx, pl.dy = pl.dx + half, pl.dy + half
+        lines = quickplate.plate_lines(plate, MATERIAL, title=stem, notes=[f"stock {STOCK[0]:g} x {STOCK[1]:g}"])
+        gcode.clear(out, stem)
+        print(gcode.write(out / f"{gcode.name(stem, *STOCK, MATERIAL)}{gcode.EXT}", lines))
 
 
 def main():
@@ -469,9 +474,9 @@ def main():
     import quickplate
     pdir = HERE / "marbles" / "parts" / "drillblock"
     files = [quickplate.save_part(pdir / "top.json", layer(B), name="top", etch=B["etch"], validate=False),
-             quickplate.save_part(pdir / "bottom.json", layer(B, True), name="bottom", validate=False)]
+             quickplate.save_part(pdir / "bottom.json", layer(B), name="bottom", validate=False)]
     if "--gcode" in sys.argv:
-        print(write_gcode(files))
+        write_gcode(files)
 
 
 if __name__ == "__main__":
