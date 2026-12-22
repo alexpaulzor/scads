@@ -442,6 +442,10 @@ def fixed_2020(p, d):
 def scad(p=P2.P):
     """modules pk2_fixed() (world) and pk2_rig() (rig coords, translated by -PEND_L in z) from the cut outlines"""
     ps, d = parts(p)
+    if p.get("FUNNEL"):                                       # the lift's ramp top ends (not ours; drawn in teal)
+        for q in ramp_parts(p, d):
+            q.color = "teal"
+            ps.append(q)
     L = []
     for kind, flag in (("pk2_fixed", True), ("pk2_rig", False)):
         L.append(f"module {kind}() {{")

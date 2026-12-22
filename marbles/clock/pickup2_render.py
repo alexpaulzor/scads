@@ -35,7 +35,7 @@ def scene(p=P2.P):
          f"  for (s = [-1, 1]) {{ color(\"silver\") translate([s > 0 ? 44 : -64, 2.63, {-PL}]) cube([20, 40, 260]);",
          f"    color([0.86, 0.72, 0.5]) translate([s > 0 ? 6 : -64, -5.26, {-PL}]) cube([58, 5.26, 260]); }}",
          f"  color(\"silver\") translate([-10, -10, {-PL - 30}]) cube([20, 40, 290]);",
-         f"  for (s = [-1, 1]) color(\"teal\") translate([s * 27 - 13, -50.26, {-PL + 25}]) cube([26, 45, 20]);",
+         "  // (the ramps' top ends are drawn as their real rails + guards in pk2_rig)",
          f"  for (s = [-1, 1], z = [30, 80]) color(\"gray\") translate([s * 54, -5.26, {-PL} + z]) rotate([90, 0, 0]) "
          f"cylinder(d = 8, h = {-5.26 - (d['y_exit'] if p.get('FUNNEL') else d['plate_y1']):.2f});",
          "}",

@@ -136,5 +136,5 @@
   "t 1531 ms, rig -16.66 deg",
   "t 1546 ms, rig -16.77 deg"
  ],
- "note": "swing +-305, catch e 0.5; ball 0: +x lane (onto its ramp) at 228 ms; ball 1: -x lane (onto its ramp) at 1254 ms"
+ "note": "swing +-305, catch e 0.3; ball 0: +x lane (onto its ramp) at 348 ms; ball 1: -x lane (onto its ramp) at 1374 ms"
 }
