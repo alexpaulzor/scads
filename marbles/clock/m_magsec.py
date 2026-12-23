@@ -6,6 +6,10 @@ Frame: wall_test's lift frame. x across (lanes +-27), z up, z 0 = the old sectio
 (plates flush with the beams); seen from the LANE side (the magnet's side faces the wall, like the photo).
 Everything above z 0 is the existing section, unchanged (rings 25/75/125/175, M5s at x 0 z 50/150).
 
+REV 2 (Alex): all slots M3 (3.0), heads on the lane side, no windows. A third layer, the cup plate (ply3), sits on
+the lane face below z 0 where the ring strip would be; it carries a cup hole at each lane's pitch position (one pitch
+below the lowest ring: where M's next ring would carry the ball), so the ball sees 2 ply + the cup's sink.
+
 The magnet bracket ("type A": the 3-hole one, left in the 2026-12-23 photo) is traced from the photo at 8.5 px/mm
 (+-1 mm). It bolts through its two long-span holes with M3s into vertical slots: z travel +-Z_TRAVEL, x play
 +-X_PLAY. Heads on the magnet side (as in the drive), a washer + nut sits in a window in the inner ply (lane side),
@@ -22,11 +26,14 @@ import wall_test as w
 HERE = Path(__file__).resolve().parent
 # ---------------------------------------------------------------- parameters
 PXMM = 8.5
-SOCKET_D = 12.0                 # ball socket through the inner ply (MuJoCo: stops the ball orbiting the pole)
-Z_BALL = {-27.0: -16.66, 27.0: -26.36}  # ball centres at mid-stroke (m_magnet_parts / MuJoCo-validated)
+SOCKET_D = 12.0                 # cup hole in the cup plate (ball sinks 2.13 of 2.63: it sits on the rim, 0.5 off the ply)
+CUP_RING = 8.44                 # a ball in a ring sits this far above the ring (WALLS_CHECK)
+Z_BALL = {x: w.SEC_RINGS[0] - w.P + CUP_RING for x in (-27.0, 27.0)}   # pitch position below the lowest ring
+HEAD_R = 2.9                    # M3 button head (5.7) on the lane side
+HEAD_CUP = 8.5                  # head centre-line keep-out round a cup (a 1.65 head stays clear of the seated ball)
+PLATE_SCREWS = 2                # extra M3s just for the cup plate (besides the 4 bracket screws)
 Z_TRAVEL = 8.0                  # magnet slide up/down along its slots
-SLOT_W = 5.0                    # outer-ply slot (M3 + 7 mm washer: 1 mm bearing each side; +-1 x play)
-WIN_W = 10.0                    # inner-ply window for the washer (7-9 OD) + nut on the lane side
+SLOT_W = 3.0                    # M3 slots, all three layers (Alex)
 X_LIM = 42.0                    # behind M's wall F's 2040 starts at |x| 44 (2 mm clear)
 X_OFF_MAX = 3.0                 # magnet centre may sit up to this far inboard of the lane (the ball slides to the pole)
 CLR = 1.5                       # bracket to anything / slot window to other cuts
@@ -75,7 +82,7 @@ def mount(xc, theta, xoff=0.0):
 def lane_options(xc):
     """every (theta, pair, xoff) that fits this lane by itself, with its parts"""
     opts = []
-    sock = Point(xc, Z_BALL[xc]).buffer(SOCKET_D / 2)
+    sock = Point(xc, Z_BALL[xc]).buffer(HEAD_CUP)
     keep = unary_union([old_keepout(xc), sock, Point(0, 50).buffer(3)])
     for pair in ((0, 1), (0, 2), (1, 2)):
         for th in np.arange(0, 360, 2.5):
@@ -90,8 +97,8 @@ def lane_options(xc):
             for h in holes:
                 line = LineString([(h.x, h.y - Z_TRAVEL), (h.x, h.y + Z_TRAVEL)])
                 slots.append(line.buffer(SLOT_W / 2, 32))
-                wins.append(line.buffer(WIN_W / 2, 32))
-            if any(wn.buffer(WEB).intersects(keep) for wn in wins) or wins[0].buffer(WEB).intersects(wins[1]):
+                wins.append(line.buffer(HEAD_R, 32))          # where the head can be
+            if any(wn.intersects(keep) for wn in wins) or wins[0].buffer(0.5).intersects(wins[1]):
                 continue
             zlo = min(wn.bounds[1] for wn in wins) - EDGE
             opts.append(dict(theta=th, pair=pair, xoff=xoff, out=out, holes=holes, slots=slots, wins=wins, zlo=zlo))
@@ -106,7 +113,7 @@ def best():
         for b in R:
             if a["out"].buffer(CLR).intersects(b["out"]):
                 continue
-            if any(p.buffer(WEB).intersects(q) for p in a["wins"] for q in b["wins"]):
+            if any(p.buffer(0.5).intersects(q) for p in a["wins"] for q in b["wins"]):
                 continue
             res.append((min(a["zlo"], b["zlo"]), a, b))
     res.sort(key=lambda r: -r[0])
@@ -126,12 +133,12 @@ CHAMFER = 6.0                   # lead-in where the wall steps in from x 48 (in 
 
 
 def choose():
-    """the fitting combination: highest bottom, then least offset, then angles nearest 0 / 180"""
+    """the fitting combination: magnet centred on the cup first (least offset), then highest bottom, then angles
+    nearest 0 / 180"""
     r = best()
-    top = max(z for z, a, b in r)
-    c = [x for x in r if x[0] >= top - 1e-6]
-    c.sort(key=lambda x: (x[1]["xoff"] + x[2]["xoff"], min(x[1]["theta"], 360 - x[1]["theta"]) + abs(x[2]["theta"] - 180)))
-    return c[0]
+    r.sort(key=lambda x: (x[1]["xoff"] + x[2]["xoff"], -x[0],
+                          min(x[1]["theta"], 360 - x[1]["theta"]) + abs(x[2]["theta"] - 180)))
+    return r[0]
 
 
 def section(sel=None):
@@ -140,10 +147,27 @@ def section(sel=None):
     zb = math.floor(z / 5.0) * 5.0          # round the bottom down to a 5
     ext = unary_union([box(-X_LIM, zb, X_LIM, 0.0)])
     cham = unary_union([Polygon([(s * X_LIM, 0), (s * 48.01, 0), (s * 48.01, CHAMFER)]) for s in (-1, 1)])
-    socks = unary_union([Point(x, Z_BALL[x]).buffer(SOCKET_D / 2, 48) for x in (-27.0, 27.0)])
-    inner = w.wall_part("M", "inner").union(ext).difference(cham).difference(socks).difference(unary_union(a["wins"] + b["wins"]))
-    outer = w.wall_part("M", "outer").union(ext).difference(cham).difference(unary_union(a["slots"] + b["slots"]))
-    return dict(msec_mag_in=inner, msec_mag_out=outer), (a, b), zb
+    cups = unary_union([Point(x, Z_BALL[x]).buffer(SOCKET_D / 2, 48) for x in (-27.0, 27.0)])
+    slots = unary_union(a["slots"] + b["slots"])
+    extra = plate_screws(zb, a, b)
+    inner = w.wall_part("M", "inner").union(ext).difference(cham).difference(slots).difference(extra)
+    outer = w.wall_part("M", "outer").union(ext).difference(cham).difference(slots).difference(extra)
+    cup = box(-X_LIM, zb, X_LIM, 0.0).difference(cups).difference(slots).difference(extra)
+    return dict(msec_mag_in=inner, msec_mag_out=outer, msec_mag_cup=cup), (a, b), zb
+
+
+def plate_screws(zb, a, b):
+    """PLATE_SCREWS M3 holes for the cup plate: low and wide, clear of the brackets (their nuts go behind), slots, cups"""
+    keep = unary_union([a["out"], b["out"]] + [s.buffer(HEAD_R + 1) for s in a["slots"] + b["slots"]]
+                       + [Point(x, Z_BALL[x]).buffer(HEAD_CUP + 1) for x in (-27.0, 27.0)])
+    best = []
+    for x in np.arange(-X_LIM + 6, X_LIM - 6 + 1e-9, 1.0):
+        for z in np.arange(zb + 6, -6 + 1e-9, 1.0):
+            if not Point(x, z).buffer(HEAD_R + 1).intersects(keep):
+                best.append((x, z))
+    L = [p for p in best if p[0] < 0]; R = [p for p in best if p[0] > 0]
+    pick = [min(L, key=lambda p: (p[1], p[0])), min(R, key=lambda p: (p[1], -p[0]))] if L and R else []
+    return unary_union([Point(p).buffer(3.0 / 2, 24) for p in pick])
 
 
 def fidelity(parts):
@@ -162,7 +186,7 @@ def draw(parts, mounts, zb, path):
     import matplotlib.pyplot as plt
     from matplotlib.patches import Circle
     fig, axs = plt.subplots(1, 2, figsize=(14, 9))
-    for ax, nm, title in ((axs[0], "msec_mag_in", "INNER ply, seen from the LANE (z 0 = old section bottom)"),
+    for ax, nm, title in ((axs[0], "msec_mag_cup", "CUP PLATE on the inner ply's lane face (z 0 = old section bottom)"),
                           (axs[1], "msec_mag_out", "OUTER ply + magnets, seen from the lane (bracket behind, dashed)")):
         g = parts[nm]
         for p in getattr(g, "geoms", [g]):
@@ -181,9 +205,9 @@ def draw(parts, mounts, zb, path):
         ax.axhline(0, color="k", ls=":", lw=.7)
         ax.set_title(title, fontsize=10); ax.set_aspect("equal"); ax.grid(alpha=.3)
         ax.set_xlim(-55, 55); ax.set_ylim(zb - 8, 60)
-    axs[0].text(0, zb - 6, f"section {200 - zb:.0f} long (200 + {-zb:.0f}); x +-48 above z 0, +-{X_LIM:.0f} below",
+    axs[0].text(0, zb - 6, f"plies {200 - zb:.0f} long (200 + {-zb:.0f}); cup plate {2 * X_LIM:.0f} x {-zb:.0f}; cups at pitch position z {Z_BALL[27.0]:.2f}",
                 ha="center", fontsize=9)
-    axs[1].text(0, zb - 6, f"slots {SLOT_W} wide, travel +-{Z_TRAVEL:.0f}; red + = bracket holes at nominal",
+    axs[1].text(0, zb - 6, f"M3 slots {SLOT_W} wide (all 3 layers), travel +-{Z_TRAVEL:.0f}; red + = bracket holes at nominal",
                 ha="center", fontsize=9)
     plt.tight_layout(); plt.savefig(path, dpi=110)
 
