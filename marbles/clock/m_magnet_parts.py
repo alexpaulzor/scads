@@ -28,19 +28,24 @@ R, T = W.R, W.T
 E, PEND_L, F_BOT = 192.0, 1050.0, -25.0
 PIV = F_BOT + PEND_L
 C = dict(
-    Z_BALL=-25.0 + 8.44,   # +x lane: the grabbed ball's centre (rig, mid-stroke) = where M's bottom ring held its ball
-    Y_GAP=3.0,             # waiting ball this far off the carried ball's y (the carried ball touches M's face)
+    Z_BALL=-25.0 + 8.44 - 9.8,   # +x lane (lowered 9.8 so the -x lane can sit at the old bottom-ring height): the grabbed ball's centre (rig, mid-stroke) = where M's bottom ring held its ball
+    Y_GAP=5.13,            # waiting ball this far off the carried ball's y (seated in the socket): 17.48, as simulated
     H_GAP=5.0,             # ... and this far under it: the magnet lifts it ~6 mm (strong magnet, 2 ply)
     RAIL_DX=4.0, RAIL_W=2.63, RAIL_LEN=60.0,
-    STOP_DY=8.0,           # stop post: touches the waiting ball this far +y of its centre
+    STOP_DY=7.5,           # stop post: touches the waiting ball this far +y of its centre
     MEXT_Z0=-40.0,         # M's walls extended down to here (mid-stroke)
+    SOCKET_D=12.0,         # hole through M's inner ply at each magnet: the ball nests ~2.1 deep (MuJoCo: a ball on a
+                           # flat face orbits the pole +-12 mm; in the socket it stays put)
+    PAN_LEN=11.0,          # the rails' last stretch before the stop is LEVEL (MuJoCo: 10-12 ok; 8 and 15 fail at 440)
+    SLOPE=3.0,
     M2040_BOT=20.0,        # M's 2040 bottom at mid-stroke (shortened: was ~-20)
     SWING_MAX=440.0,
 )
 
 
 def derived(c=C):
-    d = {"Y_CARRY": W.FACE["M"] - R}
+    a = c["SOCKET_D"] / 2
+    d = {"Y_CARRY": W.FACE["M"] - math.sqrt(R * R - a * a)}       # seated in the socket
     c_k = dict(K.P, Z_MAG=c["Z_BALL"])
     lows = {}
     for xl in (27.0, -27.0):
@@ -103,8 +108,10 @@ def fixed(c, d):
         out.append(("pk5_rail", box(q[0] + dx - 1.3, q[0] + dx + 1.3, y0, q[1] + 2, d["RAIL_TOP"] - 20, d["RAIL_TOP"]), 0.0))
     out.append(("pk5_stop", box(q[0] - 3, q[0] + 3, q[1] + c["STOP_DY"], q[1] + c["STOP_DY"] + T,
                                 d["RAIL_TOP"] - 20, d["STOP_TOP"]), 0.0))
+    sl = math.tan(math.radians(c["SLOPE"]))
     for k in range(1, 4):
-        out.append((f"queued ball {k}", np.array([[q[0], q[1] - 2 * R * k, q[2] + 2 * R * k * math.tan(math.radians(3))]]), R))
+        dy = 2 * R * k
+        out.append((f"queued ball {k}", np.array([[q[0], q[1] - dy, q[2] + max(dy - c["PAN_LEN"], 0) * sl]]), R))
     return out
 
 
@@ -174,20 +181,27 @@ def outlines(c=C):
     for x in (-5.0, 5.0):
         cut.append(hole(x, -4))                            # splice screws (ext side)
     g = g.difference(unary_union(cut))
-    out["pk5_mext_in"] = (g, 1, "M wall inner-ply extension (y 30..32.63)")
+    sock = unary_union([Point(xl, d["Z_BALL"][xl]).buffer(c["SOCKET_D"] / 2, 64) for xl in (27.0, -27.0)])
+    out["pk5_mext_in"] = (g.difference(sock), 1, "M wall inner-ply extension (y 30..32.63), socket hole at each magnet")
     out["pk5_mext_out"] = (g, 1, "M wall outer-ply extension (y 32.63..35.26); magnets go behind it")
     # one splice behind M's outer ply across the joint (z 0), between the magnets: 2 screws each side of the joint
     sp = sbox(-10, -8, 10, 20).difference(unary_union([hole(x, z) for x in (-5, 5) for z in (-4, 12)]))
     out["pk5_splice"] = (sp, 1, "behind M's outer ply across the joint: 2 screws into the ext, 2 into M's wall")
     # queue end (frame): two rails on edge, a stop post, a base with slots
-    rail = sbox(0, 0, c["RAIL_LEN"] + 2, 12).union(sbox(8, -2.63, 14, 0)).union(sbox(c["RAIL_LEN"] - 14, -2.63, c["RAIL_LEN"] - 8, 0))
-    out["pk5_rail"] = (rail, 2, f"on edge, top at world z {d['RAIL_TOP']:.2f}; tabs into the base")
+    from shapely.geometry import Polygon as SP
+    sl = math.tan(math.radians(c["SLOPE"]))
+    L = c["RAIL_LEN"] + 2                                  # u 0 = upstream end, u L = 2 past the tip ball
+    u_pan = L - 2 - c["PAN_LEN"]
+    top = lambda u: 12.0 + max(u_pan - u, 0) * sl
+    rail = SP([(0, 0), (L, 0), (L, top(L)), (u_pan, top(u_pan)), (0, top(0))])
+    rail = rail.union(sbox(8, -2.63, 14, 0)).union(sbox(L - 16, -2.63, L - 10, 0))
+    out["pk5_rail"] = (rail, 2, f"on edge; level pan {c['PAN_LEN']:g} at the tip end, 3 deg upstream; tip top at world z {d['RAIL_TOP']:.2f}")
     stop = sbox(0, 0, 6, d["STOP_TOP"] - (d["RAIL_TOP"] - 12)).union(sbox(1.5, -2.63, 4.5, 0))
     out["pk5_stop"] = (stop, 1, f"on edge, top at world z {d['STOP_TOP']:.2f}")
     base = sbox(-15, -c["RAIL_LEN"] - 10, 15, c["STOP_DY"] + 12)
     tabs = []
     for dx in (-c["RAIL_DX"], c["RAIL_DX"]):
-        for v0 in (8, c["RAIL_LEN"] - 14):
+        for v0 in (8, c["RAIL_LEN"] + 2 - 16):
             yy = -c["RAIL_LEN"] + v0
             tabs.append(sbox(dx - 1.4, yy, dx + 1.4, yy + 6))
     tabs.append(sbox(-1.6, c["STOP_DY"] - 0.05, 1.6, c["STOP_DY"] + 2.7))
