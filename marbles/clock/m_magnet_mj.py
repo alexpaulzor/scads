@@ -18,7 +18,8 @@ import m_magnet_parts as MP  # noqa: E402
 MM = 1e-3
 R, E, PIV = MP.R, MP.E, MP.PIV
 DEF = dict(MAG_F=40.0, POLE_Y=30 + 2 * 2.63 + 1.0, MU=0.3, SLOPE=3.0, QN=3, TIPPER=0.0, T_REL=0.1, PAWL_T=2.63,
-           W=2 * math.pi / 2.05, T0_DEG=3.0, DT=1e-4, SOCKET=0.0, TORS=1e-4, ROLL=1e-5)
+           W=2 * math.pi / 2.05, T0_DEG=3.0, DT=1e-4, SOCKET=0.0, TORS=1e-4, ROLL=1e-5,
+           FLAT_LEN=0.0, FLAT_SLOPE=0.0, LIP_LEN=0.0, LIP_SLOPE=0.0)
 
 
 def build(c, d):
@@ -27,10 +28,26 @@ def build(c, d):
     p = MP.C
     f = lambda *v: " ".join(f"{x * MM:.6g}" for x in v)
     rails = ""
-    y0, y1 = Q[1] - 150, Q[1] + 2
+    # profile of the rails' top along y (toward the stop at Q): the 3 deg slope, then a pan of FLAT_LEN at FLAT_SLOPE
+    # ending at the tip (Q), then a lip of LIP_LEN rising at LIP_SLOPE past the tip
+    yb = Q[1] - c["FLAT_LEN"]
+    pan = math.tan(math.radians(c["FLAT_SLOPE"]))
+    zt = d["RAIL_TOP"]                                     # rail top under the tip ball (unchanged)
+    zb_ = zt + c["FLAT_LEN"] * pan
+    y0 = Q[1] - 150
+    lip = math.tan(math.radians(c["LIP_SLOPE"]))
+    pts = [(y0, zb_ + (yb - y0) * sl), (yb, zb_), (Q[1], zt)]
+    if c["LIP_LEN"] > 0:
+        pts.append((Q[1] + c["LIP_LEN"], zt + c["LIP_LEN"] * lip))
+    else:
+        pts.append((Q[1] + 2, zt))
     for dx in (-p["RAIL_DX"], p["RAIL_DX"]):
-        z = lambda y: d["RAIL_TOP"] + (Q[1] - y) * sl - 1.3
-        rails += f'<geom type="capsule" size="{1.3 * MM}" fromto="{f(Q[0] + dx, y0, z(y0), Q[0] + dx, y1, z(y1))}" rgba=".7 .7 .7 1"/>\n'
+        for (ya, za), (yb2, zb2) in zip(pts[:-1], pts[1:]):
+            if yb2 - ya < 1e-6:
+                continue
+            rails += (f'<geom type="capsule" size="{1.3 * MM}" fromto="{f(Q[0] + dx, ya, za - 1.3, Q[0] + dx, yb2, zb2 - 1.3)}" '
+                      f'rgba=".7 .7 .7 1"/>\n')
+    rail_z = lambda y: float(np.interp(y, [q[0] for q in pts], [q[1] for q in pts]))
     st = (Q[0], Q[1] + p["STOP_DY"] + 1.315, (d["STOP_TOP"] + d["RAIL_TOP"] - 30) / 2)
     sth = (3, 1.315, (d["STOP_TOP"] - d["RAIL_TOP"] + 30) / 2)
     y_g = Q[1] - R - 0.3
@@ -68,7 +85,7 @@ def build(c, d):
         y = Q[1] - 2 * R * k
         if c["TIPPER"] and k >= 1:
             y = Q[1] - R - 0.3 - c["PAWL_T"] - R - 0.05 - 2 * R * (k - 1)
-        z = d["RAIL_TOP"] + (Q[1] - y) * sl + math.sqrt(R * R - p["RAIL_DX"] ** 2) + 0.05
+        z = rail_z(y) + math.sqrt(R * R - p["RAIL_DX"] ** 2) + 0.05
         balls += (f'<body name="b{k}" pos="{f(Q[0], y, z)}"><freejoint/>'
                   f'<geom type="sphere" size="{R * MM}" mass="0.028" rgba=".3 .5 .8 1"/></body>\n')
     xml = f"""<mujoco><option timestep="{c['DT']}" gravity="0 0 -9.81" cone="elliptic" impratio="10"/>
