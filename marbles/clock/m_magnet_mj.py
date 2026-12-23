@@ -20,7 +20,7 @@ R, E, PIV = MP.R, MP.E, MP.PIV
 DEF = dict(MAG_F=40.0, POLE_Y=30 + 2 * 2.63 + 1.0, MU=0.3, SLOPE=3.0, QN=3, TIPPER=0.0, T_REL=0.1, PAWL_T=2.63,
            W=2 * math.pi / 2.05, T0_DEG=3.0, DT=1e-4, SOCKET=0.0, TORS=1e-4, ROLL=1e-5,
            FLAT_LEN=0.0, FLAT_SLOPE=0.0, LIP_LEN=0.0, LIP_SLOPE=0.0,
-           ROCK_BACK=11.0, ROCK_FRONT=3.0, PIV_DY=-2.5, PIV_DZ=5.0, TILT=22.0, CW_FRAC=0.5, CW_ARM=8.0, SETTLE=0.4, ROCK_MU=-1.0)
+           ROCK_BACK=11.0, ROCK_FRONT=3.0, PIV_DY=-2.5, PIV_DZ=5.0, TILT=22.0, CW_FRAC=0.5, CW_ARM=8.0, SETTLE=0.4, ROCK_MU=-1.0, THA=7.7, THB=12.0, PAWL_V=1000.0, PAWL_TOP=-2.0)
 
 
 def build(c, d):
@@ -76,8 +76,8 @@ def build(c, d):
     st = (Q[0], Q[1] + p["STOP_DY"] + 1.315, (d["STOP_TOP"] + d["RAIL_TOP"] - 30) / 2)
     sth = (3, 1.315, (d["STOP_TOP"] - d["RAIL_TOP"] + 30) / 2)
     y_g = Q[1] - R - 0.3
-    pawl = rocker if c["TIPPER"] == 2 else (f'<body name="pawl" pos="{f(Q[0], y_g - c["PAWL_T"] / 2, Q[2] - 2)}"><joint name="pawl_z" type="slide" axis="0 0 1"/>'
-            f'<geom type="box" size="{f(8, c["PAWL_T"] / 2, 6)}" pos="0 0 {-6 * MM}" mass="50" rgba=".6 .3 .2 1"/></body>') if c["TIPPER"] == 1 else ""
+    pawl = rocker if c["TIPPER"] == 2 else (f'<body name="pawl" pos="{f(Q[0], y_g - c["PAWL_T"] / 2, Q[2] + c["PAWL_TOP"])}"><joint name="pawl_z" type="slide" axis="0 0 1"/>'
+            f'<geom type="box" size="{f(8, c["PAWL_T"] / 2, 6 + max(c["PAWL_TOP"] + 2, 0) / 2)}" pos="0 0 {-(6 + max(c["PAWL_TOP"] + 2, 0) / 2) * MM}" mass="50" rgba=".6 .3 .2 1"/></body>') if c["TIPPER"] in (1, 3, 4) else ""
     # rig: hinge about y at the pivot; M slides along the rig's z. Geoms in rig coordinates relative to the pivot.
     mz0 = p["MEXT_Z0"] - PIV
     # M's plies as boxes; with SOCKET > 0 the inner ply has a square hole (side 2*SOCKET) at each pole, so the ball
@@ -108,7 +108,7 @@ def build(c, d):
     n = 1 + int(c["QN"])
     for k in range(n):
         y = Q[1] - 2 * R * k
-        if c["TIPPER"] == 1 and k >= 1:
+        if c["TIPPER"] in (1, 3, 4) and k >= 1:
             y = Q[1] - R - 0.3 - c["PAWL_T"] - R - 0.05 - 2 * R * (k - 1)
         if c["TIPPER"] == 2 and k >= 1:
             y = Q[1] - c["ROCK_BACK"] - R - 2.0 - 2 * R * (k - 1)
@@ -141,9 +141,15 @@ def run(swing, **kw):
     t, t_end = t_a, math.pi / w - t_a
     r0 = c["POLE_Y"] - d["Y_CARRY"]
     lanes = (27.0, -27.0)
-    gate = {"closed": c["TIPPER"] == 1, "since": None, "log": []}
-    pz = m.joint("pawl_z").qposadr[0] if c["TIPPER"] == 1 else None
-    pv = m.joint("pawl_z").dofadr[0] if c["TIPPER"] == 1 else None
+    gate = {"closed": c["TIPPER"] in (1, 3, 4), "since": None, "log": []}
+    pz = m.joint("pawl_z").qposadr[0] if c["TIPPER"] in (1, 3, 4) else None
+    pv = m.joint("pawl_z").dofadr[0] if c["TIPPER"] in (1, 3, 4) else None
+    if c["TIPPER"] == 4:                                   # the cam's real pawl motion (m_gate.py)
+        import m_gate as MG
+        gk = {k: kw[k] for k in ("THA", "THB", "RAMP_UP", "RAMP_DN", "STROKE") if k in kw}
+        g_ = dict(MG.G, **gk, PAWL_TOP=c["PAWL_TOP"])
+        tab_t, tab_h = MG.pawl_table(g_)
+        full = g_["STROKE"] * g_["LEVER_A"] / g_["LEVER_B"]
     rk = m.joint("rock").qposadr[0] if c["TIPPER"] == 2 else None
     rock_log = []
     if rk is not None:
@@ -174,6 +180,19 @@ def run(swing, **kw):
                 dv = pw - P[i]; r = np.linalg.norm(dv)
                 if r < 4 * r0:
                     dt.xfrc_applied[b, :3] += c["MAG_F"] * 0.028 * 9.81 * (r0 / max(r, 0.9 * r0)) ** 4 * dv / r
+        if c["TIPPER"] == 4:
+            hgt = float(np.interp(abs(math.degrees(th)), tab_t, tab_h)) if th > 0 else 0.0
+            h2 = float(np.interp(abs(math.degrees(th0 * math.sin(w * (t + c["DT"])))), tab_t, tab_h))
+            dt.qpos[pz] = (hgt - full) * MM; dt.qvel[pv] = (h2 - hgt) / c["DT"] * MM
+            pawl_h = hgt - full
+        if c["TIPPER"] == 3:
+            want = c["THA"] <= math.degrees(th) <= c["THB"]
+            if want != gate["closed"]:
+                gate["closed"] = want; gate["log"].append((round(math.degrees(th), 1), "close" if want else "open"))
+            target = 0.0 if gate["closed"] else -(c["PAWL_TOP"] + 12.0)
+            vel = max(min((target - pawl_h) / 0.002, c["PAWL_V"]), -c["PAWL_V"])
+            pawl_h += vel * c["DT"]
+            dt.qpos[pz] = pawl_h * MM; dt.qvel[pv] = vel * MM
         if c["TIPPER"] == 1:
             on_tip = [i for i in range(len(bid)) if np.linalg.norm(P[i] - Q) < 6]
             if on_tip:
