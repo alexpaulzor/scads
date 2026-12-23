@@ -1,0 +1,47 @@
+# Clock lift: critical numbers (living reference)
+
+Kept current by Claude: any change to a number here gets an edit to this file in the same commit.
+mm and degrees. **Decided** = what the build/parts use now. **Works** = ballpark range expected to work.
+Last updated 2026-12-23.
+
+## Pendulum and drive
+
+| Parameter | Decided | Works | Notes |
+|---|---|---|---|
+| Pivot to F's bottom end | 1050 | fixed by build | single top pivot; F hangs centred under it |
+| Swing at F's bottom, each side (nominal) | **±305** (16.9°) | | |
+| Swing band | **277–450** (15.3°–25.4°) | ~263–470 (14.5°–26.6°) | ends of the band come from the stroke limits below |
+| Link offset E (anchor beside the pivot, at pivot height) | **200** | 190–210 | link length = pin depth below the pivot, so the link hangs vertical at centre |
+| M slide stroke = 2·E·swing/1050 | **116** at ±305 | 100–180 | 105 at 277, 172 at 450; 100–180 lifts 1 pitch/cycle in MuJoCo, ≥200 throws balls back |
+| Period | 2.05 s (assumed) | | simple-pendulum estimate for ~1.04 m; never timed on the real rig |
+
+## Lift column
+
+| Parameter | Decided | Works | Notes |
+|---|---|---|---|
+| Ball | 19.05 | fixed (200 bought) | |
+| Ring | D20 on wire centre, 14ga | fixed | soldered, round |
+| Ring pitch (both F and M) | **50** | fixed by cut walls | |
+| M–F phasing at mid-stroke (M rings above F rings) | **25** | ~20–30 | half a pitch |
+| Lane width, face to face | 34 | 30–36 | lane centres at x ±27 |
+| Section length | 200 (4 rings/lane) | | rings at 25/75/125/175 in each section |
+| F rings per lane (as built) | **20** (5 sections) | | |
+| M rings per lane (as built) | **20** (5 sections) | | magnet section keeps all 4 of its rings |
+| Wall plates vs beam ends | **flush** | adjustable | M5s at 50/150 in each section, into T-nuts in the beam slot |
+| F set behind M (y) | 12.63 | fixed by walls | M 2040 y −10..30, F 2040 y 2.63..42.63; M wall on M's back face, F walls on F's front faces |
+
+## Magnet feeder (bottom M section, f77)
+
+| Parameter | Decided | Works | Notes |
+|---|---|---|---|
+| Bottom M section length | 265 (200 + 65 below the 2040) | | drop-in for the bottom 200 section |
+| Ball seat (cup) | one pitch below M's lowest ring: z −16.56, x ±27 | | z 0 = old section bottom |
+| Ply between ball and magnet | 2 × ply3 | | |
+| Magnet hold | — | 40–60× ball weight | MuJoCo; 30× drops balls at 440 |
+| Magnet z adjust | ±8 | | M3 slots, all layers |
+
+## Corrections
+
+- 2026-12-23: the feeder sims (pocket, magnet, gate) used E 192 with stroke = 2·E·tanθ and a 440 max. That came
+  from a mistaken "correction"; the exact linkage gives stroke = 2·E·sinθ, so E 200 is right. Those sims
+  overstated the stroke at big swings (177 vs 168 at 440), which is on the safe side for the lift.

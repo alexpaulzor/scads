@@ -1,6 +1,7 @@
 # Marble clock: work streams (split 2026-12-08)
 
 One long design session was split into five parallel sessions. Each reads this file first, then its own section.
+**Critical numbers: `PARAMS.md`** (living; update it in the same commit as any change to a number there).
 History and lessons are in `NOTES.md`, the roadmap in `ROADMAP.md`, the pickup concept in `PICKUP_LOG.md`.
 
 ## Rules for every stream
