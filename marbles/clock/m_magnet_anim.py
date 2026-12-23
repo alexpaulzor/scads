@@ -23,6 +23,11 @@ sw, out = float(sys.argv[1]), sys.argv[2]
 R, PIV, E = MP.R, MP.PIV, MP.E
 c, d = MP.C, MP.derived(); Q = d["Q"]
 kw = dict(MAG_F=40, SOCKET=6, TIPPER=1, T_REL=0.2, FLAT_LEN=11)
+kw.update({k: float(v) for k, v in (a.split("=") for a in sys.argv[3:])})
+GATE = kw.get("TIPPER") == 4
+if GATE:
+    import m_gate as MG, m_gate_parts as GP
+    gpar = GP.gate_params(); gg = GP.derived_gate()
 r = J.run(sw, **kw)
 H = r["hist"]
 frames = []
@@ -51,6 +56,11 @@ for t, thd, s, P in H[::2]:
     zs = [d["RAIL_TOP"] + (80 - c["PAN_LEN"]) * sl, d["RAIL_TOP"], d["RAIL_TOP"]]
     b.fill_between(ys, [z - 5 for z in zs], zs, color="silver")
     b.add_patch(Rectangle((Q[1] + c["STOP_DY"], d["RAIL_TOP"] - 5), 2.63, d["STOP_TOP"] - d["RAIL_TOP"] + 5, fc="sienna"))
+    if GATE:
+        lift = MG.pawl_height(thd, gpar) if thd > 0 else 0.0
+        top = gg["PAWL_DN"] + lift * gg["TRAVEL"] / (gpar["STROKE"] * gpar["LEVER_A"] / gpar["LEVER_B"])
+        b.add_patch(Rectangle((gg["Y_PAWL"][0], top - 20), gg["Y_PAWL"][1] - gg["Y_PAWL"][0], 20, fc="tab:brown", alpha=0.85))
+        b.text(gg["Y_PAWL"][0] - 12, Q[2] + 30, "pawl " + ("UP" if lift > 1 else "down"), fontsize=8, color="tab:brown")
     for i, p in enumerate(P):
         near = abs(p[0] - Q[0]) < 25
         b.add_patch(Circle((p[1], p[2]), R, fc="steelblue" if near else "none", ec="k" if near else "0.6", ls="-" if near else ":"))

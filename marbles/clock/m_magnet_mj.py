@@ -56,7 +56,7 @@ def build(c, d):
     pan = math.tan(math.radians(c["FLAT_SLOPE"]))
     zt = d["RAIL_TOP"]                                     # rail top under the tip ball (unchanged)
     zb_ = zt + c["FLAT_LEN"] * pan
-    y0 = Q[1] - 150
+    y0 = Q[1] - 400
     lip = math.tan(math.radians(c["LIP_SLOPE"]))
     pts = [(y0, zb_ + (yb - y0) * sl), (yb, zb_), (Q[1], zt)]
     if c["LIP_LEN"] > 0:
@@ -146,7 +146,7 @@ def run(swing, **kw):
     pv = m.joint("pawl_z").dofadr[0] if c["TIPPER"] in (1, 3, 4) else None
     if c["TIPPER"] == 4:                                   # the cam's real pawl motion (m_gate.py)
         import m_gate as MG
-        gk = {k: kw[k] for k in ("THA", "THB", "RAMP_UP", "RAMP_DN", "STROKE") if k in kw}
+        gk = {k: kw[k] for k in ("THA", "THB", "RAMP_UP", "RAMP_DN", "STROKE", "LEVER_A", "LEVER_B", "H_REST") if k in kw}
         g_ = dict(MG.G, **gk, PAWL_TOP=c["PAWL_TOP"])
         tab_t, tab_h = MG.pawl_table(g_)
         full = g_["STROKE"] * g_["LEVER_A"] / g_["LEVER_B"]

@@ -106,6 +106,8 @@ def fixed(c, d):
     out = []
     for dx in (-c["RAIL_DX"], c["RAIL_DX"]):
         out.append(("pk5_rail", box(q[0] + dx - 1.3, q[0] + dx + 1.3, y0, q[1] + 2, d["RAIL_TOP"] - 20, d["RAIL_TOP"]), 0.0))
+    out.append(("pk5_qbase", box(q[0] - 15, q[0] + 15, q[1] - c["RAIL_LEN"] - 10, q[1] + c["STOP_DY"] + 2.63 + 0.5,
+                                 d["RAIL_TOP"] - 12 - 2.63, d["RAIL_TOP"] - 12), 0.0))
     out.append(("pk5_stop", box(q[0] - 3, q[0] + 3, q[1] + c["STOP_DY"], q[1] + c["STOP_DY"] + T,
                                 d["RAIL_TOP"] - 20, d["STOP_TOP"]), 0.0))
     sl = math.tan(math.radians(c["SLOPE"]))
@@ -180,6 +182,8 @@ def outlines(c=C):
             cut.append(slot(xl + dx, max(zb - 12, c["MEXT_Z0"] + 4), min(zb + 12, -4)))
     for x in (-5.0, 5.0):
         cut.append(hole(x, -4))                            # splice screws (ext side)
+    for x in (-4.0, 4.0):
+        cut.append(hole(x, -22))                           # cam spacer screws (m_gate_parts.py)
     g = g.difference(unary_union(cut))
     sock = unary_union([Point(xl, d["Z_BALL"][xl]).buffer(c["SOCKET_D"] / 2, 64) for xl in (27.0, -27.0)])
     out["pk5_mext_in"] = (g.difference(sock), 1, "M wall inner-ply extension (y 30..32.63), socket hole at each magnet")
@@ -194,19 +198,30 @@ def outlines(c=C):
     u_pan = L - 2 - c["PAN_LEN"]
     top = lambda u: 12.0 + max(u_pan - u, 0) * sl
     rail = SP([(0, 0), (L, 0), (L, top(L)), (u_pan, top(u_pan)), (0, top(0))])
-    rail = rail.union(sbox(8, -2.63, 14, 0)).union(sbox(L - 16, -2.63, L - 10, 0))
+    rail = rail.union(sbox(8, -2.63, 14, 0)).union(sbox(L - 32, -2.63, L - 26, 0))
     out["pk5_rail"] = (rail, 2, f"on edge; level pan {c['PAN_LEN']:g} at the tip end, 3 deg upstream; tip top at world z {d['RAIL_TOP']:.2f}")
     stop = sbox(0, 0, 6, d["STOP_TOP"] - (d["RAIL_TOP"] - 12)).union(sbox(1.5, -2.63, 4.5, 0))
     out["pk5_stop"] = (stop, 1, f"on edge, top at world z {d['STOP_TOP']:.2f}")
-    base = sbox(-15, -c["RAIL_LEN"] - 10, 15, c["STOP_DY"] + 12)
+    base_end = c["STOP_DY"] + 2.63 + 0.5                   # ends just past the stop (its tab sits in an open notch): M's plies sweep y >= 30
+    base = sbox(-15, -c["RAIL_LEN"] - 10, 15, base_end)
     tabs = []
     for dx in (-c["RAIL_DX"], c["RAIL_DX"]):
-        for v0 in (8, c["RAIL_LEN"] + 2 - 16):
+        for v0 in (8, c["RAIL_LEN"] + 2 - 32):
             yy = -c["RAIL_LEN"] + v0
             tabs.append(sbox(dx - 1.4, yy, dx + 1.4, yy + 6))
-    tabs.append(sbox(-1.6, c["STOP_DY"] - 0.05, 1.6, c["STOP_DY"] + 2.7))
+    tabs.append(sbox(-1.6, c["STOP_DY"] - 0.05, 1.6, base_end + 1))     # open notch for the stop's tab
     tabs += [slot(-10, -c["RAIL_LEN"], -c["RAIL_LEN"] + 12), slot(10, -c["RAIL_LEN"], -c["RAIL_LEN"] + 12),
-             slot(-10, c["STOP_DY"], c["STOP_DY"] + 8), slot(10, c["STOP_DY"], c["STOP_DY"] + 8)]
+             slot(-10, -24, -12), slot(10, -24, -12)]
+    try:
+        import m_gate_parts as GP
+        gg = GP.derived_gate()
+        q = d["Q"]
+        py0, py1 = gg["Y_PAWL"][1] - 3 - 8.4 - 0.4 - q[1], gg["Y_PAWL"][1] + 4 + 0.4 - q[1]
+        tabs.append(sbox(-1.315 - 0.25, py0, 1.315 + 0.25, py1))
+        for xs_ in GP.side_x():
+            tabs.append(sbox(xs_[0] - 0.1 - q[0], gg["Y_PIN"] + 9 - q[1], xs_[1] + 0.1 - q[0], gg["Y_PIN"] + 15 - q[1]))
+    except Exception as e:
+        print("gate slots not added:", e)
     out["pk5_qbase"] = (base.difference(unary_union(tabs)), 1, "queue end base (x across rails, y along the queue); "
                         "M3 slots to the frame for x/y trim, shim under it for height")
     return out
