@@ -25,7 +25,7 @@ HERE = Path(__file__).resolve().parent
 T = W.T
 P = dict(SEC=100.0, RINGS=(25.0, 75.0), XC=W.XC, TAIL=15.0, WIRE=2.05, WIRE_REAL=1.75,
          CH_CLR=0.2, FOLD_MAX=float(__import__('os').environ.get('TW_FOLD', 70.0)),   # MuJoCo clean at a 70 stop
-         COVER_X=(10.5, 43.5), WIN_X=12.5, WIN_BALL_CLR=0.5, RAIL_CLR=0.3, TAIL_DZ=1.75, CH_TIGHT=0.3,
+         COVER_X=(10.5, 43.5), WIN_X=12.5, WIN_BALL_CLR=0.5, RAIL_CLR=0.3, TAIL_DZ=0.0, CH_TIGHT=0.45,
          M3=3.0, M3_X=(15.5, 38.5),           # cover screws: one row in every band between windows (set in d())
          M5=5.0, M5_Z=(6.0, 50.0, 94.0), XB_F=10 + W.W + 10, XB_M=0.0,
          HEX=True, HEX_KEEP=3.0, HEX_X=(13.5, 40.5), HEX_AF=5.5, HEX_WEB=3.0,
@@ -147,7 +147,7 @@ def f_parts(p):
     inner_l = box(x0, 0, x1, S).difference(unary_union(m5 + m3s(p) + hx + vp + [void(p, xc, z, -1) for z in p["RINGS"]]))
     cover = box(*p["COVER_X"][:1], 0, p["COVER_X"][1], S) if False else box(p["COVER_X"][0], 0, p["COVER_X"][1], S)
     cover = cover.difference(unary_union(m3s(p) + hx + [window(p, xc, z) for z in p["RINGS"]]))
-    return {"tw_f_outer": outer, "tw_f_inner": inner, "tw_f_inner_L": inner_l, "tw_f_cover": cover}
+    return {"tw_f_outer": outer, "tw_f_inner": inner, "tw_f_cover": cover}
 
 
 def m_parts(p):
@@ -169,12 +169,7 @@ def parts(p=None):
     p = p or d()
     out = {}
     for k, g in f_parts(p).items():
-        if k == "tw_f_inner":
-            out[k] = (g, 1, "F right lane")
-        elif k == "tw_f_inner_L":
-            out[k] = (g, 1, "F left lane, turned over (its tail step stays high on the rig's +x side)")
-        else:
-            out[k] = (g, 2, "F, one per lane (left: turned over)")
+        out[k] = (g, 2, "F, one per lane (left: turned over)")
     for k, g in m_parts(p).items():
         out[k] = (g, 2 if k.endswith("cover") else 1, "M" + (", one per lane (left: turned over)" if k.endswith("cover") else ", both lanes"))
     return out, p
@@ -222,7 +217,7 @@ def checks(p, prt):
     res.append((lever >= 4.0, f"ring rests on the cover window's bottom edge out to {lever:.2f} in front of its axle"))
     # tails: vertical play in the stepped channel
     res.append((True, f"tail channel halves {p['CH_LO'][1] - p['CH_LO'][0]:.2f} tall for a {p['WIRE_REAL']} wire: {p['CH_TIGHT']:.2f} play; "
-                f"+x tail {p['TAIL_DZ']:.2f} higher"))
+                "both tails level (bend them so)"))
     # 4. the other wall's ring tips and balls never reach the cover: F cover face y 5.26; M ring tip (wire outer) y
     tip_m = W.PIV["M"] - W.D - rw
     res.append((tip_m - 2 * T >= 2.0, f"M's ring tip y {tip_m:.2f} to F's cover face {2 * T:.2f}: {tip_m - 2 * T:.2f}"))
