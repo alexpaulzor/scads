@@ -44,7 +44,7 @@ def ring_d(name, piv, e, flat, wire=2.05, color="darkorange"):
     b = math.asin(flat / 2 / R)
     c = R * math.cos(b)
     ts = np.linspace(b, 2 * math.pi - b, 41)
-    loc = [(R * math.sin(t), -R * math.cos(t)) for t in ts] + [(-flat / 2 + flat * k / 4, -c) for k in range(5)][1:]
+    loc = [(R * math.sin(t), -R * math.cos(t)) for t in ts] + [(-flat / 2 + flat * k / 4, -c) for k in range(1, 4)]
     centre = np.asarray(piv, float) + c * np.asarray(e, float)
     M = A.frame(centre, (1, 0, 0), e)
     pts = A.apply(M, np.c_[[p[0] for p in loc], [p[1] for p in loc], np.zeros(len(loc))])
