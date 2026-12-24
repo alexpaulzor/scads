@@ -43,6 +43,16 @@ Last updated 2026-12-24 (pendulum flipped, pivot moved).
 | Magnet hold | — | 40–60× ball weight | MuJoCo; 30× drops balls at 440 |
 | Magnet z adjust | ±8 | | M3 slots, all layers |
 
+## Dip pit (hung from F, f79)
+
+| Parameter | Decided | Works | Notes |
+|---|---|---|---|
+| Floor top at the lip | z −75, sloped 5° down toward M | | z 0 = F's lowest ring |
+| Lip height above floor | 6 (4 / 8 cut as spares) | 4–8 | sets max stroke: 188 / 184 / 180 (M's lowest ring passes over it) |
+| Lip back face to cup plate | 2.77 (1.12 to button heads) | | no ball fits through |
+| Inner walls | x ±13 | | M's 2040 (|x| 10) drops to −90 at stroke 180 |
+| Mount | 2-ply hanger each side, 4 M5 into F's outer-face slots | slides in the slots | |
+
 ## Next (not designed yet)
 
 - Pickup: a shaped hopper under the bottom of the swing; M dips the magnets into it, extra stowaway balls get
