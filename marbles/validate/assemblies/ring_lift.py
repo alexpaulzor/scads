@@ -98,7 +98,7 @@ def build(s=None, sections=NSEC, balls=True, ends=False):
     s = -S / 2 if s is None else s                     # M's offset (frame 0 of wall_test: M at the bottom)
     import os
     tag = "".join(f"_{k}{os.environ[v]}" for k, v in (("S", "STROKE_SIM"), ("B", "B_SIM"), ("tilt", "TILT_K"),
-                                                       ("sign", "TILT_SIGN"), ("flat", "RING_FLAT"), ("piv", "PIV_SHIFT")) if v in os.environ)
+                                                       ("sign", "TILT_SIGN"), ("flat", "RING_FLAT"), ("piv", "PIV_SHIFT"), ("tiltax", "TILT_AXIS")) if v in os.environ)
     a = A.Assembly("ring_lift" + ("" if sections == NSEC else f"_{sections}sec") + tag)
     a.add(A.ground("floor", size=(600, 600, 10), z=-200 if ends else -120))
     T = W.T
@@ -325,7 +325,10 @@ def dynamic(a):
             q = S / 2 * (1 - math.cos(2 * math.pi * ph))
             d.ctrl[0] = q * 1e-3
             th = TS * TK * math.asin(max(-1.0, min(1.0, -(q - S / 2) / E)))   # the swing tilts gravity across the lane
-            m.opt.gravity[:] = (9.81 * math.sin(th), 0.0, -9.81 * math.cos(th))
+            if _os.environ.get("TILT_AXIS") == "y":     # tilt about the ring axles (= rings on the beams, swing in x)
+                m.opt.gravity[:] = (0.0, 9.81 * math.sin(th), -9.81 * math.cos(th))
+            else:
+                m.opt.gravity[:] = (9.81 * math.sin(th), 0.0, -9.81 * math.cos(th))
             st["fmax"] = max(st["fmax"], abs(d.actuator_force[0]))
             c = int(ph + 1e-9)
             if c != st["cyc"] and ph - c < 0.02:          # bottom of the stroke: log, remove at the top, feed

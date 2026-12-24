@@ -1,0 +1,977 @@
+{
+ "assembly": "ring_lift_S160_sign1_piv0.001_tiltaxy",
+ "status": "FAIL",
+ "date": "2026-12-24T09:41:39",
+ "static": [
+  {
+   "check": "pose",
+   "ok": true,
+   "msg": "170 poses checked"
+  },
+  {
+   "check": "connected",
+   "ok": true,
+   "msg": "every part reaches the ground through joints / resting contact",
+   "parts": []
+  },
+  {
+   "check": "mate",
+   "ok": true,
+   "msg": "200 bolt/axle passages checked against real holes and slots"
+  },
+  {
+   "check": "interference",
+   "ok": true,
+   "msg": "170 parts, 0 clashing pairs (> 0.05 mm^3)"
+  }
+ ],
+ "part_files": {
+  "/home/user/scads/marbles/parts/walls/mend.json": "b0c72003edd81040be690290e0fc957e58100244dfc4a17210fb29df8ccbb5c2",
+  "/home/user/scads/marbles/parts/walls/fwall_in.json": "28a775c45142dfd1ae093c5639a7a4cd5455a289357f3ada9957488b5a043a26",
+  "/home/user/scads/marbles/parts/walls/fwall_out.json": "6a24f747227f855899b513d3287d5bb01006726675c021456edfe48205f8008f",
+  "/home/user/scads/marbles/parts/walls/ftie.json": "d839619b1b87dac0ae453528bb9b1a31a45ad053b9e034788f43a76c9c95adca",
+  "/home/user/scads/marbles/parts/walls/mwall_in.json": "4702f379b01be3805269ed92b7690f5ede22157112b507f42c331ca807efc598",
+  "/home/user/scads/marbles/parts/walls/mwall_out.json": "aea441b5eceaf6941437bee43eaabd9c7a8ca572defbd475032ebfbe9d304630"
+ },
+ "notes": [
+  "Wall plies, strips, back ties and end caps are the part files behind f62-f67 (marbles/parts/walls, unchanged since e9ba648). Placements from wall_test.world()/wall_part(). Beam lengths, back-tie heights, M3 head side and the 2020 slot profile are ASSUMED (wall_test's own ASSUMED slot numbers).",
+  "Left F walls and strips are the right lane's parts turned over (each about its own vertical centre line): the lane is the mirror image of the right one, and a ply turned over is that mirror image."
+ ],
+ "dynamic": {
+  "collisions": [],
+  "balls": {
+   "ballR0_0": {
+    "start": [
+     27.1,
+     14.8,
+     8.4
+    ],
+    "end": [
+     27.0,
+     12.1,
+     455.6
+    ],
+    "moved": 447.2,
+    "touching": [
+     "FR2_in",
+     "rFR9"
+    ],
+    "fell": false,
+    "vmax_mm_s": 338,
+    "tunnel_risk": false
+   },
+   "ballR0_1": {
+    "start": [
+     27.1,
+     14.8,
+     58.4
+    ],
+    "end": [
+     27.0,
+     12.1,
+     505.6
+    ],
+    "moved": 447.2,
+    "touching": [
+     "FR2_in",
+     "rFR10"
+    ],
+    "fell": false,
+    "vmax_mm_s": 354,
+    "tunnel_risk": false
+   },
+   "ballR0_2": {
+    "start": [
+     27.1,
+     14.8,
+     108.4
+    ],
+    "end": [
+     27.0,
+     12.1,
+     555.6
+    ],
+    "moved": 447.2,
+    "touching": [
+     "FR2_in",
+     "rFR11",
+     "rMR12"
+    ],
+    "fell": false,
+    "vmax_mm_s": 355,
+    "tunnel_risk": false
+   },
+   "ballR0_3": {
+    "start": [
+     27.1,
+     14.8,
+     158.4
+    ],
+    "end": [
+     27.0,
+     12.1,
+     605.6
+    ],
+    "moved": 447.2,
+    "touching": [
+     "FR3_in",
+     "rFR12",
+     "rMR13"
+    ],
+    "fell": false,
+    "vmax_mm_s": 366,
+    "tunnel_risk": false
+   },
+   "ballR1_0": {
+    "start": [
+     27.1,
+     14.8,
+     208.4
+    ],
+    "end": [
+     27.0,
+     12.1,
+     655.6
+    ],
+    "moved": 447.2,
+    "touching": [
+     "FR3_in",
+     "rFR13"
+    ],
+    "fell": false,
+    "vmax_mm_s": 352,
+    "tunnel_risk": false
+   },
+   "ballR1_1": {
+    "start": [
+     27.1,
+     14.8,
+     258.4
+    ],
+    "end": [
+     27.0,
+     12.1,
+     705.6
+    ],
+    "moved": 447.2,
+    "touching": [
+     "FR3_in",
+     "rFR14",
+     "rMR15"
+    ],
+    "fell": false,
+    "vmax_mm_s": 349,
+    "tunnel_risk": false
+   },
+   "ballR1_2": {
+    "start": [
+     27.1,
+     14.8,
+     308.4
+    ],
+    "end": [
+     27.0,
+     12.1,
+     755.6
+    ],
+    "moved": 447.2,
+    "touching": [
+     "FR3_in",
+     "rFR15"
+    ],
+    "fell": false,
+    "vmax_mm_s": 374,
+    "tunnel_risk": false
+   },
+   "ballR1_3": {
+    "start": [
+     27.1,
+     14.8,
+     358.4
+    ],
+    "end": [
+     250.0,
+     -934.3,
+     -15266.4
+    ],
+    "moved": 15655.2,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 16874,
+    "tunnel_risk": false
+   },
+   "ballR2_0": {
+    "start": [
+     27.1,
+     14.8,
+     408.4
+    ],
+    "end": [
+     250.0,
+     -1938.8,
+     -79518.2
+    ],
+    "moved": 79950.8,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 38644,
+    "tunnel_risk": false
+   },
+   "ballR2_1": {
+    "start": [
+     27.1,
+     14.8,
+     458.4
+    ],
+    "end": [
+     250.0,
+     -2940.7,
+     -194174.9
+    ],
+    "moved": 194655.9,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 60416,
+    "tunnel_risk": true
+   },
+   "ballR2_2": {
+    "start": [
+     27.1,
+     14.8,
+     508.4
+    ],
+    "end": [
+     250.0,
+     -3927.8,
+     -359231.8
+    ],
+    "moved": 359761.9,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 82187,
+    "tunnel_risk": true
+   },
+   "ballR2_3": {
+    "start": [
+     27.1,
+     14.8,
+     558.4
+    ],
+    "end": [
+     250.0,
+     -4887.7,
+     -574677.4
+    ],
+    "moved": 575256.7,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 103958,
+    "tunnel_risk": true
+   },
+   "ballR3_0": {
+    "start": [
+     27.1,
+     14.8,
+     608.4
+    ],
+    "end": [
+     250.0,
+     -5807.9,
+     -840491.8
+    ],
+    "moved": 841120.4,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 125727,
+    "tunnel_risk": true
+   },
+   "ballR3_1": {
+    "start": [
+     27.1,
+     14.8,
+     658.4
+    ],
+    "end": [
+     250.0,
+     -6674.6,
+     -1156645.1
+    ],
+    "moved": 1157322.9,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 147493,
+    "tunnel_risk": true
+   },
+   "ballR3_2": {
+    "start": [
+     27.1,
+     14.8,
+     708.4
+    ],
+    "end": [
+     7.0,
+     21214.8,
+     -1309977.2
+    ],
+    "moved": 1310857.1,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 157023,
+    "tunnel_risk": true
+   },
+   "ballR3_3": {
+    "start": [
+     27.1,
+     14.8,
+     758.4
+    ],
+    "end": [
+     250.0,
+     -7473.2,
+     -1523095.8
+    ],
+    "moved": 1523872.6,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 169255,
+    "tunnel_risk": true
+   },
+   "ballL0_0": {
+    "start": [
+     -27.1,
+     14.8,
+     8.4
+    ],
+    "end": [
+     -27.0,
+     12.1,
+     455.6
+    ],
+    "moved": 447.2,
+    "touching": [
+     "FL2_in",
+     "rFL9"
+    ],
+    "fell": false,
+    "vmax_mm_s": 361,
+    "tunnel_risk": false
+   },
+   "ballL0_1": {
+    "start": [
+     -27.1,
+     14.8,
+     58.4
+    ],
+    "end": [
+     -27.0,
+     12.1,
+     505.6
+    ],
+    "moved": 447.2,
+    "touching": [
+     "FL2_in",
+     "rFL10",
+     "rML11"
+    ],
+    "fell": false,
+    "vmax_mm_s": 345,
+    "tunnel_risk": false
+   },
+   "ballL0_2": {
+    "start": [
+     -27.1,
+     14.8,
+     108.4
+    ],
+    "end": [
+     -27.0,
+     12.1,
+     555.6
+    ],
+    "moved": 447.2,
+    "touching": [
+     "FL2_in",
+     "rFL11",
+     "rML12"
+    ],
+    "fell": false,
+    "vmax_mm_s": 359,
+    "tunnel_risk": false
+   },
+   "ballL0_3": {
+    "start": [
+     -27.1,
+     14.8,
+     158.4
+    ],
+    "end": [
+     -27.0,
+     12.1,
+     605.6
+    ],
+    "moved": 447.2,
+    "touching": [
+     "FL3_in",
+     "rFL12"
+    ],
+    "fell": false,
+    "vmax_mm_s": 358,
+    "tunnel_risk": false
+   },
+   "ballL1_0": {
+    "start": [
+     -27.1,
+     14.8,
+     208.4
+    ],
+    "end": [
+     -27.0,
+     12.1,
+     655.6
+    ],
+    "moved": 447.2,
+    "touching": [
+     "FL3_in",
+     "rFL13"
+    ],
+    "fell": false,
+    "vmax_mm_s": 361,
+    "tunnel_risk": false
+   },
+   "ballL1_1": {
+    "start": [
+     -27.1,
+     14.8,
+     258.4
+    ],
+    "end": [
+     -27.0,
+     12.1,
+     705.6
+    ],
+    "moved": 447.2,
+    "touching": [
+     "FL3_in",
+     "rFL14"
+    ],
+    "fell": false,
+    "vmax_mm_s": 361,
+    "tunnel_risk": false
+   },
+   "ballL1_2": {
+    "start": [
+     -27.1,
+     14.8,
+     308.4
+    ],
+    "end": [
+     -27.0,
+     12.1,
+     755.6
+    ],
+    "moved": 447.2,
+    "touching": [
+     "FL3_in",
+     "rFL15"
+    ],
+    "fell": false,
+    "vmax_mm_s": 359,
+    "tunnel_risk": false
+   },
+   "ballL1_3": {
+    "start": [
+     -27.1,
+     14.8,
+     358.4
+    ],
+    "end": [
+     -250.0,
+     -934.3,
+     -15266.4
+    ],
+    "moved": 15655.2,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 16874,
+    "tunnel_risk": false
+   },
+   "ballL2_0": {
+    "start": [
+     -27.1,
+     14.8,
+     408.4
+    ],
+    "end": [
+     -250.0,
+     -1938.8,
+     -79518.2
+    ],
+    "moved": 79950.8,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 38644,
+    "tunnel_risk": false
+   },
+   "ballL2_1": {
+    "start": [
+     -27.1,
+     14.8,
+     458.4
+    ],
+    "end": [
+     -250.0,
+     -2940.7,
+     -194174.9
+    ],
+    "moved": 194655.9,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 60416,
+    "tunnel_risk": true
+   },
+   "ballL2_2": {
+    "start": [
+     -27.1,
+     14.8,
+     508.4
+    ],
+    "end": [
+     -250.0,
+     -3927.8,
+     -359231.8
+    ],
+    "moved": 359761.9,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 82187,
+    "tunnel_risk": true
+   },
+   "ballL2_3": {
+    "start": [
+     -27.1,
+     14.8,
+     558.4
+    ],
+    "end": [
+     -250.0,
+     -4887.7,
+     -574677.4
+    ],
+    "moved": 575256.7,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 103958,
+    "tunnel_risk": true
+   },
+   "ballL3_0": {
+    "start": [
+     -27.1,
+     14.8,
+     608.4
+    ],
+    "end": [
+     -250.0,
+     -5807.9,
+     -840491.8
+    ],
+    "moved": 841120.4,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 125727,
+    "tunnel_risk": true
+   },
+   "ballL3_1": {
+    "start": [
+     -27.1,
+     14.8,
+     658.4
+    ],
+    "end": [
+     -250.0,
+     -6674.6,
+     -1156645.1
+    ],
+    "moved": 1157322.9,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 147493,
+    "tunnel_risk": true
+   },
+   "ballL3_2": {
+    "start": [
+     -27.1,
+     14.8,
+     708.4
+    ],
+    "end": [
+     -93.6,
+     21208.9,
+     -1309960.7
+    ],
+    "moved": 1310840.5,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 157022,
+    "tunnel_risk": true
+   },
+   "ballL3_3": {
+    "start": [
+     -27.1,
+     14.8,
+     758.4
+    ],
+    "end": [
+     -250.0,
+     -7473.2,
+     -1523095.8
+    ],
+    "moved": 1523872.6,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 169255,
+    "tunnel_risk": true
+   },
+   "spareR0": {
+    "start": [
+     150.0,
+     -200.0,
+     -110.5
+    ],
+    "end": [
+     150.0,
+     -7610.3,
+     -1527524.0
+    ],
+    "moved": 1527431.5,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 169500,
+    "tunnel_risk": true
+   },
+   "spareR1": {
+    "start": [
+     150.0,
+     -175.0,
+     -110.5
+    ],
+    "end": [
+     150.0,
+     -7712.8,
+     -1531883.6
+    ],
+    "moved": 1531791.6,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 169742,
+    "tunnel_risk": true
+   },
+   "spareR2": {
+    "start": [
+     150.0,
+     -150.0,
+     -110.5
+    ],
+    "end": [
+     150.0,
+     -7781.6,
+     -1536194.0
+    ],
+    "moved": 1536102.5,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 169981,
+    "tunnel_risk": true
+   },
+   "spareR3": {
+    "start": [
+     150.0,
+     -125.0,
+     -110.5
+    ],
+    "end": [
+     150.0,
+     -7818.0,
+     -1540473.5
+    ],
+    "moved": 1540382.3,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 170217,
+    "tunnel_risk": true
+   },
+   "spareR4": {
+    "start": [
+     150.0,
+     -100.0,
+     -110.5
+    ],
+    "end": [
+     150.0,
+     -7822.9,
+     -1544736.0
+    ],
+    "moved": 1544644.8,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 170453,
+    "tunnel_risk": true
+   },
+   "spareR5": {
+    "start": [
+     150.0,
+     -75.0,
+     -110.5
+    ],
+    "end": [
+     150.0,
+     -7796.3,
+     -1548996.2
+    ],
+    "moved": 1548905.0,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 170688,
+    "tunnel_risk": true
+   },
+   "spareR6": {
+    "start": [
+     150.0,
+     -50.0,
+     -110.5
+    ],
+    "end": [
+     150.0,
+     -7738.4,
+     -1553271.5
+    ],
+    "moved": 1553180.1,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 170923,
+    "tunnel_risk": true
+   },
+   "spareR7": {
+    "start": [
+     150.0,
+     -25.0,
+     -110.5
+    ],
+    "end": [
+     150.0,
+     -7648.3,
+     -1557575.2
+    ],
+    "moved": 1557483.3,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 171160,
+    "tunnel_risk": true
+   },
+   "spareR8": {
+    "start": [
+     150.0,
+     0.0,
+     -110.5
+    ],
+    "end": [
+     150.0,
+     -7525.6,
+     -1561925.4
+    ],
+    "moved": 1561833.0,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 171399,
+    "tunnel_risk": true
+   },
+   "spareR9": {
+    "start": [
+     150.0,
+     25.0,
+     -110.5
+    ],
+    "end": [
+     150.0,
+     -7368.5,
+     -1566338.7
+    ],
+    "moved": 1566245.7,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 171641,
+    "tunnel_risk": true
+   },
+   "spareL0": {
+    "start": [
+     -150.0,
+     -200.0,
+     -110.5
+    ],
+    "end": [
+     -150.0,
+     -7610.3,
+     -1527524.0
+    ],
+    "moved": 1527431.5,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 169500,
+    "tunnel_risk": true
+   },
+   "spareL1": {
+    "start": [
+     -150.0,
+     -175.0,
+     -110.5
+    ],
+    "end": [
+     -150.0,
+     -7712.8,
+     -1531883.6
+    ],
+    "moved": 1531791.6,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 169742,
+    "tunnel_risk": true
+   },
+   "spareL2": {
+    "start": [
+     -150.0,
+     -150.0,
+     -110.5
+    ],
+    "end": [
+     -150.0,
+     -7781.6,
+     -1536194.0
+    ],
+    "moved": 1536102.5,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 169981,
+    "tunnel_risk": true
+   },
+   "spareL3": {
+    "start": [
+     -150.0,
+     -125.0,
+     -110.5
+    ],
+    "end": [
+     -150.0,
+     -7818.0,
+     -1540473.5
+    ],
+    "moved": 1540382.3,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 170217,
+    "tunnel_risk": true
+   },
+   "spareL4": {
+    "start": [
+     -150.0,
+     -100.0,
+     -110.5
+    ],
+    "end": [
+     -150.0,
+     -7822.9,
+     -1544736.0
+    ],
+    "moved": 1544644.8,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 170453,
+    "tunnel_risk": true
+   },
+   "spareL5": {
+    "start": [
+     -150.0,
+     -75.0,
+     -110.5
+    ],
+    "end": [
+     -150.0,
+     -7796.3,
+     -1548996.2
+    ],
+    "moved": 1548905.0,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 170688,
+    "tunnel_risk": true
+   },
+   "spareL6": {
+    "start": [
+     -150.0,
+     -50.0,
+     -110.5
+    ],
+    "end": [
+     -150.0,
+     -7738.4,
+     -1553271.5
+    ],
+    "moved": 1553180.1,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 170923,
+    "tunnel_risk": true
+   },
+   "spareL7": {
+    "start": [
+     -150.0,
+     -25.0,
+     -110.5
+    ],
+    "end": [
+     -150.0,
+     -7648.3,
+     -1557575.2
+    ],
+    "moved": 1557483.3,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 171160,
+    "tunnel_risk": true
+   },
+   "spareL8": {
+    "start": [
+     -150.0,
+     0.0,
+     -110.5
+    ],
+    "end": [
+     -150.0,
+     -7525.6,
+     -1561925.4
+    ],
+    "moved": 1561833.0,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 171399,
+    "tunnel_risk": true
+   },
+   "spareL9": {
+    "start": [
+     -150.0,
+     25.0,
+     -110.5
+    ],
+    "end": [
+     -150.0,
+     -7368.5,
+     -1566338.7
+    ],
+    "moved": 1566245.7,
+    "touching": [],
+    "fell": false,
+    "vmax_mm_s": 171641,
+    "tunnel_risk": true
+   }
+  },
+  "drift": {}
+ }
+}
