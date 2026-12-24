@@ -65,7 +65,7 @@ def run():
         k = (-(i + 2)) % NMAG
         d.qpos[bq[i]:bq[i] + 3] = [p0[k, 0], FACEA + R_B + 0.0002, p0[k, 2]]; d.qpos[bq[i] + 3:bq[i] + 7] = [1, 0, 0, 0]
     state = ["onA"] * NB; peak = {"beam": 0.0, "shelf": 0.0}
-    wpk = STEP * math.pi / 2
+    wpk = STEP * math.pi / 2 * E("ADV", 1.0)   # ADV: advance per stroke as a fraction of one magnet step (swing size)
     for s in range(int(TEND / m.opt.timestep)):
         t = d.time; ph = t % 2.0
         w = -wpk * math.sin(math.pi * ph) if ph < 1.0 and t > 1.0 else 0.0
