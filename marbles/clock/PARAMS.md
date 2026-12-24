@@ -43,7 +43,7 @@ Last updated 2026-12-24 (pendulum flipped, pivot moved).
 | Magnet hold | — | 40–60× ball weight | MuJoCo; 30× drops balls at 440 |
 | Magnet z adjust | ±8 | | M3 slots, all layers |
 
-## Dip hopper, W floor (hung from F's wall, f80)
+## Dip hopper, W floor (f80) — REJECTED by Alex, do not cut; numbers kept for reference only
 
 | Parameter | Decided | Works | Notes |
 |---|---|---|---|
