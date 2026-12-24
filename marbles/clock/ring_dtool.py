@@ -29,7 +29,7 @@ M5, M5_CLR = 5.1, 5.4
 JIG_W, JIG_L = 40.0, 72.0
 MOUNT = [(sx * 28.0, 0.0) for sx in (-1, 1)]
 POCKET_R = 4.5
-SIZES = {"10": 30.0, "12": 36.0}   # flat length label -> corner angle (deg)
+SIZES = {"10": 30.0}              # flat length label -> corner angle (deg); add "12": 36.0 for a 12 mm flat
 
 
 def d_centreline(beta_deg):
