@@ -23,7 +23,8 @@ Last updated 2026-12-24 (pendulum flipped, pivot moved).
 | Parameter | Decided | Works | Notes |
 |---|---|---|---|
 | Ball | 19.05 | fixed (200 bought) | |
-| Ring | D20 on wire centre, 14ga | fixed | soldered, round |
+| Ring | D20 on wire centre, ~1.75 wire | fixed | today: soldered; next: tail rings (one coil turn, straight tails = axle), f83 |
+| Ring hinge (axle) y | F 1.075, M 31.555 | keep | moving both 4 mm into the lane jams (MuJoCo) |
 | Ring pitch (both F and M) | **50** | fixed by cut walls | |
 | M–F phasing at mid-stroke (M rings above F rings) | **25** | ~20–30 | half a pitch |
 | Lane width, face to face | 34 | 30–36 | lane centres at x ±27 |

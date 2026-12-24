@@ -27,7 +27,8 @@ import asm as A  # noqa: E402
 
 PARTS = ROOT / "parts" / "walls"
 import os as _os  # noqa: E402
-FLAT = float(_os.environ.get("RING_FLAT", 0.0))   # > 0: D-rings, a flat this long at the hinge (ring_dtool.py)
+FLAT = float(_os.environ.get("RING_FLAT", 0.0))
+SH = float(_os.environ.get("PIV_SHIFT", 0.0))    # > 0: tail rings, hinge this far into the lane (cheeks on the wall face, no strips)   # > 0: D-rings, a flat this long at the hinge (ring_dtool.py)
 
 
 def ring_d(name, piv, e, flat, wire=2.05, color="darkorange"):
@@ -97,7 +98,7 @@ def build(s=None, sections=NSEC, balls=True, ends=False):
     s = -S / 2 if s is None else s                     # M's offset (frame 0 of wall_test: M at the bottom)
     import os
     tag = "".join(f"_{k}{os.environ[v]}" for k, v in (("S", "STROKE_SIM"), ("B", "B_SIM"), ("tilt", "TILT_K"),
-                                                       ("sign", "TILT_SIGN"), ("flat", "RING_FLAT")) if v in os.environ)
+                                                       ("sign", "TILT_SIGN"), ("flat", "RING_FLAT"), ("piv", "PIV_SHIFT")) if v in os.environ)
     a = A.Assembly("ring_lift" + ("" if sections == NSEC else f"_{sections}sec") + tag)
     a.add(A.ground("floor", size=(600, 600, 10), z=-200 if ends else -120))
     T = W.T
@@ -132,19 +133,21 @@ def build(s=None, sections=NSEC, balls=True, ends=False):
                 if sx < 0:
                     M = turned(M, y_hi - T / 2)
                 a.add(A.cut(f"F{side}{k}_{pl}", PARTS / f"{f}.json", T, M))
-            Ms = ply(W.XC, W.FACE["F"] + T, z0)
-            if sx < 0:
-                Ms = turned(Ms, W.FACE["F"] + T / 2)
-            a.add(A.cut(f"F{side}{k}_strip", PARTS / "wstrip.json", T, Ms, color="teal"))
+            if not SH:
+                Ms = ply(W.XC, W.FACE["F"] + T, z0)
+                if sx < 0:
+                    Ms = turned(Ms, W.FACE["F"] + T / 2)
+                a.add(A.cut(f"F{side}{k}_strip", PARTS / "wstrip.json", T, Ms, color="teal"))
             for zz in (W.P, W.SEC - W.P):
                 a.bolt([f"F{side}{k}_out", f"F{side}{k}_in", f"F_{side}"], (sx * xf, W.FACE["F"] - 2 * T, z0 + zz),
                        (0, -1, 0), why="M5 into F's front slot")
-            for zl in W.STRIP_SCREWS:
+            for zl in ([] if SH else W.STRIP_SCREWS):
                 a.bolt([f"F{side}{k}_strip", f"F{side}{k}_in", f"F{side}{k}_out"], (sx * W.XC, W.FACE["F"] + T, z0 + zl),
                        (0, 1, 0), d=3.0, head=False, why="M3 strip screw")
             a.fixed(f"F{side}{k}_in", f"F_{side}")
             a.allow(f"F{side}{k}_in", f"F{side}{k}_out", "plies face to face")
-            a.allow(f"F{side}{k}_in", f"F{side}{k}_strip", "strip on the inner ply")
+            if not SH:
+                a.allow(f"F{side}{k}_in", f"F{side}{k}_strip", "strip on the inner ply")
         # back tie across both F's backs
         a.add(A.cut(f"ftie{k}", PARTS / "ftie.json", T, A.frame((0, W.F_Y0 + 40 + T, z0 + 55), (1, 0, 0), (0, 0, 1))))
         for sx in (1, -1):
@@ -156,7 +159,7 @@ def build(s=None, sections=NSEC, balls=True, ends=False):
         for pl, y_top, f in (("in", W.FACE["M"] + T, "mwall_in"), ("out", W.FACE["M"] + 2 * T, "mwall_out")):
             a.add(A.cut(f"M{k}_{pl}", PARTS / f"{f}.json", T, ply(0, y_top, z0)))
         a.allow(f"M{k}_in", f"M{k}_out", "plies face to face")
-        for sx in (1, -1):
+        for sx in (() if SH else (1, -1)):
             nm = f"M{k}_strip{'R' if sx > 0 else 'L'}"
             a.add(A.cut(nm, PARTS / "wstrip.json", T, ply(sx * W.XC, W.FACE["M"], z0), color="teal"))
             a.allow(nm, f"M{k}_in", "strip on the inner ply")
@@ -175,7 +178,7 @@ def build(s=None, sections=NSEC, balls=True, ends=False):
             for j, zr in enumerate(W.SEC_RINGS):
                 rings.append((f"rM{side}{4 * k + j}", "M", sx, z0 + zr, f"M{k}_in"))
     for nm, wall, sx, z, parent in rings:
-        piv = np.array([sx * W.XC, W.PIV[wall], z])
+        piv = np.array([sx * W.XC, W.PIV[wall] + W.SY[wall] * SH, z])
         e = (0, W.SY[wall], 0)
         if FLAT > 0:
             a.add(ring_d(nm, piv, e, FLAT, color="darkorange" if wall == "M" else "goldenrod"))
@@ -188,7 +191,7 @@ def build(s=None, sections=NSEC, balls=True, ends=False):
     a.slide("M", "floor", (0, 0, 0), (0, 0, 1), range=(-S / 2 - s - 1, S / 2 - s + 1), why="M rides on the pendulum link")
     # M's group: walls, strips, caps fixed to M
     for k in range(sections):
-        for nm in (f"M{k}_in", f"M{k}_out", f"M{k}_stripR", f"M{k}_stripL"):
+        for nm in ((f"M{k}_in", f"M{k}_out") if SH else (f"M{k}_in", f"M{k}_out", f"M{k}_stripR", f"M{k}_stripL")):
             a.fixed(nm, "M")
     if balls:
         fr = json.loads((PARTS / "frames.json").read_text())
@@ -196,7 +199,7 @@ def build(s=None, sections=NSEC, balls=True, ends=False):
         for side, sx in (("R", 1), ("L", -1)):
             for sec in range(sections):
                 for b in f0["balls"]:
-                    a.add(A.ball(f"ball{side}{sec}_{b[0]}", (sx * b[1], b[2], b[3] + W.SEC * sec)))
+                    a.add(A.ball(f"ball{side}{sec}_{b[0]}", (sx * b[1], b[2] + SH, b[3] + W.SEC * sec)))
     if ends:
         add_ends(a, W, zF)
     a.meta = {"W": W, "s": s, "zF": zF, "zM": zM, "S": S}
@@ -299,7 +302,7 @@ def dynamic(a):
     S, TK, TS, E = drive()
     nsec = len(a.meta["zF"])
     z_top = a.meta["zF"][-1] + W.SEC_RINGS[-1]          # the top F ring
-    entry = {"R": np.array([27.0808, 14.7808, 8.4414]), "L": np.array([-27.0808, 14.7808, 8.4414])}
+    entry = {"R": np.array([27.0808, 14.7808 + SH, 8.4414]), "L": np.array([-27.0808, 14.7808 + SH, 8.4414])}
     st = {"fed": {"R": 0, "L": 0}, "out": {"R": 0, "L": 0}, "cyc": -1, "zlog": [], "fmax": 0.0}
     names = [n for n in a.parts if a.parts[n].kind == "ball"]
 
