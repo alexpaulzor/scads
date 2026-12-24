@@ -2,18 +2,20 @@
 
 Kept current by Claude: any change to a number here gets an edit to this file in the same commit.
 mm and degrees. **Decided** = what the build/parts use now. **Works** = ballpark range expected to work.
-Last updated 2026-12-23.
+Last updated 2026-12-24 (pendulum flipped, pivot moved).
 
 ## Pendulum and drive
 
 | Parameter | Decided | Works | Notes |
 |---|---|---|---|
-| Pivot to F's bottom end | 1050 | fixed by build | single top pivot; F hangs centred under it |
-| Swing at F's bottom, each side (nominal) | **±305** (16.9°) | | |
-| Swing band | **277–450** (15.3°–25.4°) | ~263–470 (14.5°–26.6°) | ends of the band come from the stroke limits below |
-| Link offset E (anchor beside the pivot, at pivot height) | **200** | 190–210 | link length = pin depth below the pivot, so the link hangs vertical at centre |
-| M slide stroke = 2·E·swing/1050 | **116** at ±305 | 100–180 | 105 at 277, 172 at 450; 100–180 lifts 1 pitch/cycle in MuJoCo, ≥200 throws balls back |
-| Period | 2.05 s (assumed) | | simple-pendulum estimate for ~1.04 m; never timed on the real rig |
+| Orientation | **flipped**: M's spine faces the viewer, sliding between F's ring holders; magnet catch faces forward | | 2026-12-24 |
+| Pivot | behind F's joiner beams, level with the **top of F's 2040**, centred behind M's spine | | no mechanical limit on M's travel now |
+| Pivot to F's bottom end | **1000** (F 2040 length) | fixed by build | was 1050; assumes 1 m F beams |
+| Swing at F's bottom, each side (nominal) | **±305** (17.8°) | | |
+| Swing band | **250–450** (14.5°–26.7°) | | ends set by the stroke band below, not by any stop |
+| Link offset E (anchor beside the pivot, at pivot height) | **200** | 190–210 | link length = pin depth below the pivot; link runs behind F, between the join plates (not hooked up yet) |
+| M slide stroke = 2·E·swing/1000 | **122** at ±305 | 100–180 | 111 at 277, 180 at 450; 100–180 lifts 1 pitch/cycle in MuJoCo, ≥200 throws balls back |
+| Period | ~1.95 s (estimate) | | simple pendulum, ~0.95 m; never timed on the real rig |
 
 ## Lift column
 
@@ -34,11 +36,16 @@ Last updated 2026-12-23.
 
 | Parameter | Decided | Works | Notes |
 |---|---|---|---|
-| Bottom M section length | 265 (200 + 65 below the 2040) | | drop-in for the bottom 200 section |
+| Bottom M section length | 265 (200 + 65 below the 2040) | | f77, built and working (2026-12-24) |
 | Ball seat (cup) | one pitch below M's lowest ring: z −16.56, x ±27 | | z 0 = old section bottom |
 | Ply between ball and magnet | 2 × ply3 | | |
 | Magnet hold | — | 40–60× ball weight | MuJoCo; 30× drops balls at 440 |
 | Magnet z adjust | ±8 | | M3 slots, all layers |
+
+## Next (not designed yet)
+
+- Pickup: a shaped hopper under the bottom of the swing; M dips the magnets into it, extra stowaway balls get
+  knocked back by adjustable wire/wood catches. Each magnet holds 2–3 balls.
 
 ## Corrections
 
