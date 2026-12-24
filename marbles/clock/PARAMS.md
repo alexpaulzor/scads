@@ -64,3 +64,13 @@ Last updated 2026-12-24 (pendulum flipped, pivot moved).
 - 2026-12-23: the feeder sims (pocket, magnet, gate) used E 192 with stroke = 2·E·tanθ and a 440 max. That came
   from a mistaken "correction"; the exact linkage gives stroke = 2·E·sinθ, so E 200 is right. Those sims
   overstated the stroke at big swings (177 vs 168 at 440), which is on the safe side for the lift.
+
+## Disc lift (Alex's shelf version, sim only)
+| item | value | note |
+|---|---|---|
+| disc / magnet track | 200 dia (205 OD) / r85, 8 magnets | 3-ply sandwich on a 608 |
+| rods | x 30 (SK8 on the 2020's +x face) | discs alternate sides, 40 between the inner faces |
+| stack pitch | 168.7 | = 2·sqrt(85² − 10.5²) |
+| strip point | x 19.5 (ball touching the 2020), 84.4 above the lower disc | |
+| shelf | x 10..24 on the 2020's face, top 1 below the ball, tilted 10° toward the next disc | 7° marginal |
+| phase | next disc's magnet 16–29° behind (aim 22.5 = half a pitch) | ±1 belt tooth OK |
