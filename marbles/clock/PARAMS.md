@@ -16,6 +16,7 @@ Last updated 2026-12-24 (pendulum flipped, pivot moved).
 | Link offset E (anchor beside the pivot, at pivot height) | **200** | 190–210 | link length = pin depth below the pivot; link runs behind F, between the join plates (not hooked up yet) |
 | M slide stroke = 2·E·swing/1000 | **122** at ±305 | 100–180 | 111 at 277, 180 at 450; 100–180 lifts 1 pitch/cycle in MuJoCo, ≥200 throws balls back |
 | Period | ~1.95 s (estimate) | | simple pendulum, ~0.95 m; never timed on the real rig |
+| Feed needed by the clock | ≥ 1 ball per 2 s average | | nominal lift: 1 per lane per cycle = 2 per ~2 s; extras are welcome (overflow toys) |
 
 ## Lift column
 
