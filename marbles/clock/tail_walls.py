@@ -25,10 +25,10 @@ HERE = Path(__file__).resolve().parent
 T = W.T
 P = dict(SEC=100.0, RINGS=(25.0, 75.0), XC=W.XC, TAIL=15.0, WIRE=2.05, WIRE_REAL=1.75,
          CH_CLR=0.2, FOLD_MAX=float(__import__('os').environ.get('TW_FOLD', 70.0)),   # MuJoCo clean at a 70 stop
-         COVER_X=(10.5, 43.5), WIN_X=11.8, WIN_BALL_CLR=0.5,
+         COVER_X=(10.5, 43.5), WIN_X=12.5, WIN_BALL_CLR=0.5, RAIL_CLR=0.3, TAIL_DZ=1.75, CH_TIGHT=0.3,
          M3=3.0, M3_X=(15.5, 38.5),           # cover screws: one row in every band between windows (set in d())
          M5=5.0, M5_Z=(6.0, 50.0, 94.0), XB_F=10 + W.W + 10, XB_M=0.0,
-         HEX=True, HEX_KEEP=3.0, HEX_X=(12.0, 42.0), HEX_AF=5.5, HEX_WEB=3.0,
+         HEX=True, HEX_KEEP=3.0, HEX_X=(13.5, 40.5), HEX_AF=5.5, HEX_WEB=3.0,
          VIEW=True, VIEW_X=9.5, VIEW_TOP=16.0)   # viewport through outer + inner plies above each ring's tail bar   # honeycomb viewports through all three plies, over the lane
 R = 19.05 / 2
 
@@ -46,21 +46,38 @@ def d():
     yb = p["FRONT"]                                          # the ball's section at the cover's lane face
     rs = math.sqrt(max(0.0, R ** 2 - (p["BALL_DY"] - yb) ** 2))
     p["WIN_BOT"] = p["BALL_DZ"] - rs - p["WIN_BALL_CLR"]
-    p["CH_Z"] = (-p["RW"] - p["CH_CLR"], p["WIRE"] + p["RW"] + p["CH_CLR"])   # tails anywhere up to one wire apart
+    p["CH_Z"] = (-p["RW"] - p["CH_CLR"], p["WIRE"] + p["RW"] + p["CH_CLR"])   # (old, loose) extent, kept for the hex keep-outs
+    # stepped tail channel: each tail in a slot one (real) wire + CH_TIGHT tall; the +x tail TAIL_DZ higher (all rings
+    # wound the same way; if yours come out the other way, swap the inner plies as described in the notes)
+    rr = p["WIRE_REAL"] / 2 + p["CH_TIGHT"] / 2
+    p["CH_LO"] = (-rr, rr)
+    p["CH_HI"] = (p["TAIL_DZ"] - rr, p["TAIL_DZ"] + rr)
+    # rail: the cover stays solid along the ring column (x XC +- RAIL) so a rising ball rides a flat face, as on the
+    # old strip; the loop inside the cover slab never comes nearer the column than its point at the slab's back face
+    dmin = (T - W.Y_P) - rw                                  # loop centreline at the slab's back face (wire touching)
+    xmin = math.sqrt(max(0.0, (W.D / 2) ** 2 - (W.D / 2 - dmin) ** 2)) - rw
+    p["RAIL"] = xmin - p["RAIL_CLR"]
+    p["WIN_REST"] = -rw                                      # the ring rests on the window's bottom edge
     # wood bands between the windows (z): below the first ring, between rings, above the last; an M3 row in each
     r = sorted(p["RINGS"])
-    edges = [0.0] + sum(([z + p["WIN_BOT"], z + p["WIN_TOP"]] for z in r), []) + [p["SEC"]]
+    edges = [0.0] + sum(([z + min(p["WIN_REST"], p["CH_Z"][0]), z + p["WIN_TOP"]] for z in r), []) + [p["SEC"]]
     bands = [(edges[i], edges[i + 1]) for i in range(0, len(edges), 2)]
     p["BANDS"] = bands
     p["M3_AT"] = tuple((x, (a + b) / 2) for a, b in bands for x in p["M3_X"])
     return p
 
 
-def void(p, xc, z):
-    """wall_test's void (without the hold-down tab) + the tail channel"""
+def void(p, xc, z, hi_side=1):
+    """wall_test's void (without the hold-down tab) + a stepped tail channel: the tail on the hi_side (+1: +x) sits
+    TAIL_DZ higher; each channel half is one real wire + CH_TIGHT tall"""
     v = box(xc - W.VOID_L / 2, z - W.VOID_DN, xc + W.VOID_L / 2, z + W.VOID_UP)
-    ch = box(xc - p["TAIL"] - 0.5, z + p["CH_Z"][0], xc + p["TAIL"] + 0.5, z + p["CH_Z"][1])
-    return v.union(ch)
+    L = p["TAIL"] + 0.5
+    lo = box(xc - L, z + p["CH_LO"][0], xc, z + p["CH_LO"][1])
+    hi = box(xc, z + p["CH_HI"][0], xc + L, z + p["CH_HI"][1])
+    if hi_side < 0:
+        lo = box(xc, z + p["CH_LO"][0], xc + L, z + p["CH_LO"][1])
+        hi = box(xc - L, z + p["CH_HI"][0], xc, z + p["CH_HI"][1])
+    return unary_union([v, lo, hi])
 
 
 def viewport(p, xc, z):
@@ -71,7 +88,9 @@ def viewport(p, xc, z):
 
 
 def window(p, xc, z):
-    return box(xc - p["WIN_X"], z + p["WIN_BOT"], xc + p["WIN_X"], z + p["WIN_TOP"])
+    """the cover's window: from the ring's rest (bottom edge) to the fold stop (top edge), a rail left down the middle"""
+    w = box(xc - p["WIN_X"], z + p["WIN_REST"], xc + p["WIN_X"], z + p["WIN_TOP"])
+    return w.difference(box(xc - p["RAIL"], z - 99, xc + p["RAIL"], z + 99))
 
 
 def m3s(p, xc_sign=1):
@@ -125,9 +144,10 @@ def f_parts(p):
     vp = [viewport(p, xc, z) for z in p["RINGS"]]
     outer = box(x0, 0, x1, S).difference(unary_union(m5 + m3s(p) + hx + vp))
     inner = box(x0, 0, x1, S).difference(unary_union(m5 + m3s(p) + hx + vp + [void(p, xc, z) for z in p["RINGS"]]))
+    inner_l = box(x0, 0, x1, S).difference(unary_union(m5 + m3s(p) + hx + vp + [void(p, xc, z, -1) for z in p["RINGS"]]))
     cover = box(*p["COVER_X"][:1], 0, p["COVER_X"][1], S) if False else box(p["COVER_X"][0], 0, p["COVER_X"][1], S)
     cover = cover.difference(unary_union(m3s(p) + hx + [window(p, xc, z) for z in p["RINGS"]]))
-    return {"tw_f_outer": outer, "tw_f_inner": inner, "tw_f_cover": cover}
+    return {"tw_f_outer": outer, "tw_f_inner": inner, "tw_f_inner_L": inner_l, "tw_f_cover": cover}
 
 
 def m_parts(p):
@@ -149,7 +169,12 @@ def parts(p=None):
     p = p or d()
     out = {}
     for k, g in f_parts(p).items():
-        out[k] = (g, 2, "F, one per lane (left: turned over)")
+        if k == "tw_f_inner":
+            out[k] = (g, 1, "F right lane")
+        elif k == "tw_f_inner_L":
+            out[k] = (g, 1, "F left lane, turned over (its tail step stays high on the rig's +x side)")
+        else:
+            out[k] = (g, 2, "F, one per lane (left: turned over)")
     for k, g in m_parts(p).items():
         out[k] = (g, 2 if k.endswith("cover") else 1, "M" + (", one per lane (left: turned over)" if k.endswith("cover") else ", both lanes"))
     return out, p
@@ -177,21 +202,34 @@ def checks(p, prt):
         dmax = min(dmax, W.D)
         dd = np.linspace(0, dmax, 200)
         xs.append(np.max(np.sqrt(np.maximum(0, (W.D / 2) ** 2 - (W.D / 2 - dd) ** 2))) + rw)
-    res.append((max(xs) <= p["WIN_X"] - 0.3, f"loop in the cover slab reaches x +-{max(xs):.2f}; window +-{p['WIN_X']:.1f}"))
-    # 3. ball in its cup (centred in the ring) clear of the cover: its section at the cover's lane face and back face
-    for yy, nm in ((p["FRONT"], "lane face"), (p["FRONT"] - T, "back face")):
-        rs = math.sqrt(max(0.0, R ** 2 - (p["BALL_DY"] - yy) ** 2))
-        lo, hi, wx = p["BALL_DZ"] - rs, p["BALL_DZ"] + rs, rs
-        ok = lo >= p["WIN_BOT"] + 0.3 - 1e-9 and hi <= p["WIN_TOP"] - 0.3 and wx <= p["WIN_X"] - 0.3
-        res.append((ok, f"ball at the cover's {nm}: z {lo:.2f}..{hi:.2f}, x +-{wx:.2f} inside window z {p['WIN_BOT']:.2f}..{p['WIN_TOP']:.2f}, x +-{p['WIN_X']}"))
+    res.append((max(xs) <= p["WIN_X"] - 1.0, f"loop in the cover slab reaches x +-{max(xs):.2f}; window +-{p['WIN_X']:.1f}"))
+    # 3. the rail: the loop in the cover slab clears it at every fold; a ball against the rail has its centre where
+    #    the old strip put it (12.15 off the wall face, WALLS_CHECK)
+    worst = 99.0
+    for a in np.arange(0, p["FOLD_MAX"] + 0.1, 0.5):
+        c = math.cos(math.radians(a))
+        for dd in np.linspace(0, W.D, 801):
+            y = dd * c                                           # from the hinge
+            if (T - W.Y_P) - rw <= y <= p["FRONT"] + rw:         # inside the cover slab (with the wire's radius)
+                x = math.sqrt(max(0, (W.D / 2) ** 2 - (W.D / 2 - dd) ** 2))
+                worst = min(worst, x - rw - p["RAIL"])
+    res.append((worst >= 0.2, f"rail +-{p['RAIL']:.2f}: the loop clears it by >= {worst:.2f} at every fold"))
+    res.append((p["RAIL"] >= 1.5, f"rail {2 * p['RAIL']:.2f} wide x {p['WIN_TOP'] - p['WIN_REST']:.1f} tall per window"))
+    cy = 2 * T + R
+    res.append((abs((cy - T) - 12.15) < 0.1, f"a ball against the rail: centre {cy - T:.2f} off the wall face (old strip cup 12.15)"))
+    # rest: lever of the ring on the window's bottom edge
+    lever = p["FRONT"] + rw
+    res.append((lever >= 4.0, f"ring rests on the cover window's bottom edge out to {lever:.2f} in front of its axle"))
+    # tails: vertical play in the stepped channel
+    res.append((True, f"tail channel halves {p['CH_LO'][1] - p['CH_LO'][0]:.2f} tall for a {p['WIRE_REAL']} wire: {p['CH_TIGHT']:.2f} play; "
+                f"+x tail {p['TAIL_DZ']:.2f} higher"))
     # 4. the other wall's ring tips and balls never reach the cover: F cover face y 5.26; M ring tip (wire outer) y
     tip_m = W.PIV["M"] - W.D - rw
     res.append((tip_m - 2 * T >= 2.0, f"M's ring tip y {tip_m:.2f} to F's cover face {2 * T:.2f}: {tip_m - 2 * T:.2f}"))
     tip_f = W.PIV["F"] + W.D + rw
     res.append((W.FACE["M"] - T - tip_f >= 2.0, f"F's ring tip y {tip_f:.2f} to M's cover face {W.FACE['M'] - T:.2f}: {W.FACE['M'] - T - tip_f:.2f}"))
     # 5. tails: channel ends, tail length, vertical room
-    res.append((True, f"tails: cut each {p['TAIL']:.1f} long from the ring's tangent point; channel ends +-{p['TAIL'] + 0.5:.1f} (0.5 play), "
-                f"channel z {p['CH_Z'][0]:.2f}..{p['CH_Z'][1]:.2f} round the hinge: two {p['WIRE']} tails one wire apart either way"))
+    res.append((True, f"tails: cut each {p['TAIL']:.1f} long from the ring's tangent point; channel ends +-{p['TAIL'] + 0.5:.1f} (0.5 play)"))
     # 6. the cover misses the beams: F's 2040 from x 44, M's 2040 to x 10
     res.append((p["COVER_X"][0] - 10 >= 0.5 and 44 - p["COVER_X"][1] >= 0.5, f"cover x {p['COVER_X']}: clear of M's 2040 (x 10) and F's (x 44)"))
     # 7. M3s clear of voids/channels/windows (wood >= 3)
