@@ -43,20 +43,20 @@ Last updated 2026-12-24 (pendulum flipped, pivot moved).
 | Magnet hold | — | 40–60× ball weight | MuJoCo; 30× drops balls at 440 |
 | Magnet z adjust | ±8 | | M3 slots, all layers |
 
-## Dip pit (hung from F, f79)
+## Dip hopper, W floor (hung from F's wall, f80)
 
 | Parameter | Decided | Works | Notes |
 |---|---|---|---|
-| Floor top at the lip | z −75, sloped 5° down toward M | | z 0 = F's lowest ring |
-| Lip height above floor | 6 (4 / 8 cut as spares) | 4–8 | sets max stroke: 188 / 184 / 180 (M's lowest ring passes over it) |
-| Lip back face to cup plate | 2.77 (1.12 to button heads) | | no ball fits through |
-| Inner walls | x ±13 | | M's 2040 (|x| 10) drops to −90 at stroke 180 |
-| Mount | 2-ply hanger each side, 4 M5 into F's outer-face slots | slides in the slots | |
+| Floor (W line) | V per lane: bottom z −75 at x ±27; outer side 10° up to x ±95; inner side 45° up to x ±13 | | z 0 = F's lowest ring; centre gap for M's 2040 |
+| Channel (front plate to lip plate) | 22.63 (y −2.63..20.00) | | = 2020 post + one ply shim |
+| Lip plate | back face y 22.63, 6 above the floor | | 4.74 to the cup plate, 3.09 to its button heads |
+| Balls waiting | 8 (4 per lane, single row) | ≥ 8 | |
+| Mount | front plate's ear on F's wall, the wall's own M5s at x ±54, z 25 / 125 (longer screws) | | |
+| Stroke | cup reaches a parked ball from 86; M's lowest ring folds 51° over it at 180 | 86–~190 | ring fold limit ~72° |
 
 ## Next (not designed yet)
 
-- Pickup: a shaped hopper under the bottom of the swing; M dips the magnets into it, extra stowaway balls get
-  knocked back by adjustable wire/wood catches. Each magnet holds 2–3 balls.
+- Refilling the on-pendulum hopper (from overflow / the clock's return).
 
 ## Corrections
 
