@@ -19,6 +19,7 @@ T_D = 3 * 2.63 * MM
 RM, NMAG, DEPTH = E("RM", 85) * MM, 8, 5.1 * MM
 F0, PHASE, GAP = E("F0", 4), math.radians(E("PHASE", 22.5)), E("GAP", 40) * MM
 TILT, SH_D, SH_DROP = math.radians(E("SHELF_TILT", 5)), E("SHELF_D", 14) * MM, E("SHELF_DROP", 1) * MM
+SWX, SWY, SWPH = E("SWAY_X", 0), E("SWAY_Y", 0), math.radians(E("SWAY_PH", 0))
 NB, DBG, MU, ROLL = int(E("NB", 3)), int(E("DBG", 0)), 0.4, 0.0003
 XR = 30 * MM; XS = 10 * MM + R_B             # rod axis; ball centre when it touches the 2020
 DX = XR - XS
@@ -69,6 +70,9 @@ def run():
         t = d.time; ph = t % 2.0
         w = -wpk * math.sin(math.pi * ph) if ph < 1.0 and t > 1.0 else 0.0
         d.qvel[va] = d.qvel[vb] = w
+        if SWX or SWY:   # pendulum frame: lateral effective gravity, period 2 s (1 m pendulum), in g
+            sw = math.sin(math.pi * t + SWPH)
+            m.opt.gravity[0] = 9.81 * SWX * sw; m.opt.gravity[1] = 9.81 * SWY * sw
         p = mags(); d.xfrc_applied[:] = 0
         for i in range(NB):
             if state[i] in ("done", "lost"):
@@ -93,7 +97,7 @@ def run():
             for nm in ("beam", "shelf"):
                 if nm in (n1, n2):
                     fr = np.zeros(6); mujoco.mj_contactForce(m, d, k, fr); peak[nm] = max(peak[nm], abs(fr[0]))
-    print(f"F0 {F0} PHASE {math.degrees(PHASE):.1f} GAP {GAP*1e3:.0f} RM {RM*1e3:.0f} tilt {math.degrees(TILT):.0f} shelfD {SH_D*1e3:.0f}"
+    print(f"sway x{SWX} y{SWY} ph{math.degrees(SWPH):.0f} F0 {F0} PHASE {math.degrees(PHASE):.1f} GAP {GAP*1e3:.0f} RM {RM*1e3:.0f} tilt {math.degrees(TILT):.0f} shelfD {SH_D*1e3:.0f}"
           f" H {H*1e3:.1f}: {state} peak beam {peak['beam']:.2f} N shelf {peak['shelf']:.2f} N")
     return state
 

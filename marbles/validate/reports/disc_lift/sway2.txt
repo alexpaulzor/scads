@@ -1,0 +1,8 @@
+sway x0.3 y0.0 ph45 F0 2.0 PHASE 22.5 GAP 40 RM 85 tilt 10 shelfD 14 H 168.7: ['done', 'done', 'done'] peak beam 1.40 N shelf 1.70 N
+sway x0.3 y0.0 ph135 F0 2.0 PHASE 22.5 GAP 40 RM 85 tilt 10 shelfD 14 H 168.7: ['done', 'done', 'done'] peak beam 1.48 N shelf 1.79 N
+sway x0.3 y0.0 ph225 F0 2.0 PHASE 22.5 GAP 40 RM 85 tilt 10 shelfD 14 H 168.7: ['done', 'done', 'done'] peak beam 1.53 N shelf 1.64 N
+sway x0.3 y0.0 ph315 F0 2.0 PHASE 22.5 GAP 40 RM 85 tilt 10 shelfD 14 H 168.7: ['done', 'done', 'done'] peak beam 1.50 N shelf 1.63 N
+sway x0.3 y0.0 ph45 F0 8.0 PHASE 22.5 GAP 40 RM 85 tilt 10 shelfD 14 H 168.7: ['done', 'done', 'done'] peak beam 5.65 N shelf 1.98 N
+sway x0.3 y0.0 ph135 F0 8.0 PHASE 22.5 GAP 40 RM 85 tilt 10 shelfD 14 H 168.7: ['done', 'done', 'done'] peak beam 5.75 N shelf 1.94 N
+sway x0.3 y0.0 ph225 F0 8.0 PHASE 22.5 GAP 40 RM 85 tilt 10 shelfD 14 H 168.7: ['done', 'done', 'done'] peak beam 5.93 N shelf 1.94 N
+sway x0.3 y0.0 ph315 F0 8.0 PHASE 22.5 GAP 40 RM 85 tilt 10 shelfD 14 H 168.7: ['done', 'done', 'done'] peak beam 5.80 N shelf 1.93 N
