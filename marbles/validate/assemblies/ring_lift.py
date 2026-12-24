@@ -26,6 +26,40 @@ sys.path.insert(0, str(ROOT))
 import asm as A  # noqa: E402
 
 PARTS = ROOT / "parts" / "walls"
+import os as _os  # noqa: E402
+FLAT = float(_os.environ.get("RING_FLAT", 0.0))   # > 0: D-rings, a flat this long at the hinge (ring_dtool.py)
+
+
+def ring_d(name, piv, e, flat, wire=2.05, color="darkorange"):
+    """a soldered ring re-formed into a D (same wire length as the round 20.05 ring): the flat along x through the
+    pivot (the hinge, behind the strip), the arc reaching along e"""
+    import trimesh
+    P = math.pi * 20.05
+    # solve the arc radius for this flat length with the wire length fixed
+    lo, hi = 9.0, 12.0
+    for _ in range(60):
+        R = (lo + hi) / 2
+        b = math.asin(min(1.0, flat / 2 / R))
+        lo, hi = (R, hi) if 2 * R * math.sin(b) + R * (2 * math.pi - 2 * b) < P else (lo, R)
+    b = math.asin(flat / 2 / R)
+    c = R * math.cos(b)
+    ts = np.linspace(b, 2 * math.pi - b, 41)
+    loc = [(R * math.sin(t), -R * math.cos(t)) for t in ts] + [(-flat / 2 + flat * k / 4, -c) for k in range(5)][1:]
+    centre = np.asarray(piv, float) + c * np.asarray(e, float)
+    M = A.frame(centre, (1, 0, 0), e)
+    pts = A.apply(M, np.c_[[p[0] for p in loc], [p[1] for p in loc], np.zeros(len(loc))])
+    pts = np.vstack([pts, pts[:1]])
+    segs = []
+    for p0, p1 in zip(pts, pts[1:]):
+        L = np.linalg.norm(p1 - p0)
+        if L < 1e-6:
+            continue
+        segs.append(trimesh.creation.cylinder(wire / 2, L, sections=8, segment=np.vstack([p0, p1])))
+    m = trimesh.util.concatenate(segs)
+    m.apply_transform(np.linalg.inv(M))
+    p = A.Part(name, "wire", m, M, A.STEEL, color)
+    p.prims = [("capsule_world", (wire / 2,), (p0, p1)) for p0, p1 in zip(pts, pts[1:])]
+    return p
 NSEC = 4
 
 
@@ -63,7 +97,7 @@ def build(s=None, sections=NSEC, balls=True, ends=False):
     s = -S / 2 if s is None else s                     # M's offset (frame 0 of wall_test: M at the bottom)
     import os
     tag = "".join(f"_{k}{os.environ[v]}" for k, v in (("S", "STROKE_SIM"), ("B", "B_SIM"), ("tilt", "TILT_K"),
-                                                       ("sign", "TILT_SIGN")) if v in os.environ)
+                                                       ("sign", "TILT_SIGN"), ("flat", "RING_FLAT")) if v in os.environ)
     a = A.Assembly("ring_lift" + ("" if sections == NSEC else f"_{sections}sec") + tag)
     a.add(A.ground("floor", size=(600, 600, 10), z=-200 if ends else -120))
     T = W.T
@@ -143,7 +177,10 @@ def build(s=None, sections=NSEC, balls=True, ends=False):
     for nm, wall, sx, z, parent in rings:
         piv = np.array([sx * W.XC, W.PIV[wall], z])
         e = (0, W.SY[wall], 0)
-        a.add(A.ring(nm, piv + W.RHO * np.array(e), e, W.RHO, W.WIRE, color="darkorange" if wall == "M" else "goldenrod"))
+        if FLAT > 0:
+            a.add(ring_d(nm, piv, e, FLAT, color="darkorange" if wall == "M" else "goldenrod"))
+        else:
+            a.add(A.ring(nm, piv + W.RHO * np.array(e), e, W.RHO, W.WIRE, color="darkorange" if wall == "M" else "goldenrod"))
         lim = math.radians(72.75)                       # wall_test's fold limit; F folds +x-wise, M (facing -y) the other way
         a.hinge(nm, parent, tuple(piv), (1, 0, 0), range=(0.0, lim) if wall == "F" else (-lim, 0.0),
                 why="back wire in the void, under the strip")
