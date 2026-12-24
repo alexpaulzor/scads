@@ -24,10 +24,11 @@ import wall_test as W
 HERE = Path(__file__).resolve().parent
 T = W.T
 P = dict(SEC=100.0, RINGS=(25.0, 75.0), XC=W.XC, TAIL=15.0, WIRE=2.05, WIRE_REAL=1.75,
-         CH_CLR=0.2, FOLD_MAX=72.75, COVER_X=(10.5, 43.5), WIN_X=11.8, WIN_BALL_CLR=0.5,
-         M3=3.0, M3_AT=((15.5, 10.0), (38.5, 10.0), (15.5, 56.0), (38.5, 56.0)),
-         M5=5.0, M5_Z=(30.0, 70.0), XB_F=10 + W.W + 10, XB_M=0.0,
-         HEX=True, HEX_KEEP=3.0, HEX_X=(12.0, 42.0), HEX_AF=6.0, HEX_WEB=3.0,
+         CH_CLR=0.2, FOLD_MAX=float(__import__('os').environ.get('TW_FOLD', 70.0)),   # MuJoCo clean at a 70 stop
+         COVER_X=(10.5, 43.5), WIN_X=11.8, WIN_BALL_CLR=0.5,
+         M3=3.0, M3_X=(15.5, 38.5),           # cover screws: one row in every band between windows (set in d())
+         M5=5.0, M5_Z=(6.0, 50.0, 94.0), XB_F=10 + W.W + 10, XB_M=0.0,
+         HEX=True, HEX_KEEP=3.0, HEX_X=(12.0, 42.0), HEX_AF=5.5, HEX_WEB=3.0,
          VIEW=True, VIEW_X=9.5, VIEW_TOP=16.0)   # viewport through outer + inner plies above each ring's tail bar   # honeycomb viewports through all three plies, over the lane
 R = 19.05 / 2
 
@@ -46,6 +47,12 @@ def d():
     rs = math.sqrt(max(0.0, R ** 2 - (p["BALL_DY"] - yb) ** 2))
     p["WIN_BOT"] = p["BALL_DZ"] - rs - p["WIN_BALL_CLR"]
     p["CH_Z"] = (-p["RW"] - p["CH_CLR"], p["WIRE"] + p["RW"] + p["CH_CLR"])   # tails anywhere up to one wire apart
+    # wood bands between the windows (z): below the first ring, between rings, above the last; an M3 row in each
+    r = sorted(p["RINGS"])
+    edges = [0.0] + sum(([z + p["WIN_BOT"], z + p["WIN_TOP"]] for z in r), []) + [p["SEC"]]
+    bands = [(edges[i], edges[i + 1]) for i in range(0, len(edges), 2)]
+    p["BANDS"] = bands
+    p["M3_AT"] = tuple((x, (a + b) / 2) for a, b in bands for x in p["M3_X"])
     return p
 
 
@@ -60,7 +67,7 @@ def viewport(p, xc, z):
     """through the outer and inner plies, in front of the ring: above the 3 mm bar that backs the tails"""
     if not p["VIEW"]:
         return box(0, 0, 0, 0)
-    return box(xc - p["VIEW_X"], z + p["CH_Z"][1] + 3.0, xc + p["VIEW_X"], z + p["VIEW_TOP"])
+    return box(xc - p["VIEW_X"], z + p["CH_Z"][1] + 3.0, xc + p["VIEW_X"], z + min(p["VIEW_TOP"], p["WIN_TOP"]))
 
 
 def window(p, xc, z):
@@ -92,14 +99,21 @@ def hex_cells(p, xc_list):
         af, web = p["HEX_AF"], p["HEX_WEB"]
         rv = af / math.sqrt(3)
         dx, dz = af + web, (af + web) * math.sqrt(3) / 2
-        for j in range(int(p["SEC"] / dz) + 3):
-            z = j * dz
-            for i in range(int((x1 - x0) / dx) + 3):
-                x = x0 + i * dx + (dx / 2 if j % 2 else 0.0)
-                c = Polygon([(x + rv * math.cos(math.radians(90 + 60 * k)), z + rv * math.sin(math.radians(90 + 60 * k)))
-                             for k in range(6)])
-                if c.within(area):
-                    cells.append(c)
+        best = []
+        for ox in np.linspace(0, dx, 6, endpoint=False):          # the grid phase that fits the most whole cells
+            for oz in np.linspace(0, 2 * dz, 8, endpoint=False):
+                got = []
+                for j in range(-2, int(p["SEC"] / dz) + 3):
+                    z = oz + j * dz
+                    for i in range(-2, int((x1 - x0) / dx) + 3):
+                        x = x0 + ox + i * dx + (dx / 2 if j % 2 else 0.0)
+                        c = Polygon([(x + rv * math.cos(math.radians(90 + 60 * k)), z + rv * math.sin(math.radians(90 + 60 * k)))
+                                     for k in range(6)])
+                        if c.within(area):
+                            got.append(c)
+                if len(got) > len(best):
+                    best = got
+        cells += best
     return cells
 
 
@@ -182,7 +196,9 @@ def checks(p, prt):
     res.append((p["COVER_X"][0] - 10 >= 0.5 and 44 - p["COVER_X"][1] >= 0.5, f"cover x {p['COVER_X']}: clear of M's 2040 (x 10) and F's (x 44)"))
     # 7. M3s clear of voids/channels/windows (wood >= 3)
     keep = unary_union([void(p, p["XC"], z) for z in p["RINGS"]] + [window(p, p["XC"], z) for z in p["RINGS"]])
-    md = min(Point(x, z).distance(keep) - p["M3"] / 2 for x, z in p["M3_AT"])
+    md = min(min(Point(x, z).distance(keep), z, p["SEC"] - z) - p["M3"] / 2 for x, z in p["M3_AT"])
+    res.append((all(b - a >= p["M3"] + 6.0 for a, b in p["BANDS"]), "wood bands between windows (z): "
+                + ", ".join(f"{a:.1f}..{b:.1f}" for a, b in p["BANDS"]) + f" (an M3 + 3 each side needs {p['M3'] + 6:.0f})"))
     res.append((md >= 3.0, f"M3 holes {md:.2f} from the nearest void / channel / window"))
     vb = p["CH_Z"][1] + 3.0
     res.append((vb - p["CH_Z"][1] >= 3.0, f"viewport starts {vb:.2f} above the hinge: a {vb - p['CH_Z'][1]:.1f} bar of outer ply backs the tails"))

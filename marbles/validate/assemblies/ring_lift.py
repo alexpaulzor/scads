@@ -98,7 +98,7 @@ def build(s=None, sections=NSEC, balls=True, ends=False):
     s = -S / 2 if s is None else s                     # M's offset (frame 0 of wall_test: M at the bottom)
     import os
     tag = "".join(f"_{k}{os.environ[v]}" for k, v in (("S", "STROKE_SIM"), ("B", "B_SIM"), ("tilt", "TILT_K"),
-                                                       ("sign", "TILT_SIGN"), ("flat", "RING_FLAT"), ("piv", "PIV_SHIFT"), ("tiltax", "TILT_AXIS")) if v in os.environ)
+                                                       ("sign", "TILT_SIGN"), ("flat", "RING_FLAT"), ("piv", "PIV_SHIFT"), ("tiltax", "TILT_AXIS"), ("fold", "FOLD_LIM")) if v in os.environ)
     a = A.Assembly("ring_lift" + ("" if sections == NSEC else f"_{sections}sec") + tag)
     a.add(A.ground("floor", size=(600, 600, 10), z=-200 if ends else -120))
     T = W.T
@@ -184,7 +184,7 @@ def build(s=None, sections=NSEC, balls=True, ends=False):
             a.add(ring_d(nm, piv, e, FLAT, color="darkorange" if wall == "M" else "goldenrod"))
         else:
             a.add(A.ring(nm, piv + W.RHO * np.array(e), e, W.RHO, W.WIRE, color="darkorange" if wall == "M" else "goldenrod"))
-        lim = math.radians(72.75)                       # wall_test's fold limit; F folds +x-wise, M (facing -y) the other way
+        lim = math.radians(float(_os.environ.get("FOLD_LIM", 72.75)))   # fold stop; F folds +x-wise, M the other way
         a.hinge(nm, parent, tuple(piv), (1, 0, 0), range=(0.0, lim) if wall == "F" else (-lim, 0.0),
                 why="back wire in the void, under the strip")
     # the slide: M against the frame (wall_test: M moves +-S/2); the drive is in dynamic()
