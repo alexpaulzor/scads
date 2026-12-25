@@ -31,3 +31,22 @@
 - **Feed in at the bottom:** probably a shelf at disc A's lower crossing, fed from the track and tilted toward A. Not simulated.
 - **Exit at the top:** the top shelf's ball would roll onto the y+ disc below, whose magnets then hold it at the wall. The exit needs its own design (e.g. no y+ disc behind the top strip point, or a chute out along +x). See the questions.
 - **Clutch:** an HF0812 one-way needle bearing (8 mm) or a laser-cut ratchet.
+
+## Update 2026-12-25 (Alex's answers: swing in the disc plane, onboard hopper, frame-fixed exit at the top, ratchet now, rack anywhere)
+
+- **Ratchet test unit:** f98 (`ratchet_test.py`), with all checks OK. Parts:
+  - a 24T wheel clamped between M8 nuts;
+  - 2 rubber-band pawls on a 608 carrier, with the second pawl half a tooth out, giving 48 stops/rev;
+  - a 60T GT2 input stack;
+  - an 80T GT2 test stack, to check the laser-cut teeth against your belt.
+- **Hopper** (`hopper_mj.py`):
+  - A single-layer pocket (cover 20.5 from the face) at disc A's bottom picks up reliably, as long as the pocket's outer wall sits past the track (x 128) so nothing spills.
+  - It picks up doubles above F0 ≈ 2–3 N. Through the first shelf, the second ball always falls off, but it lands on the SK8, not back in the hopper.
+  - Fix: weaken the magnets (washers), and/or add a return chute under shelf 1. The bench decides.
+- **Top exit, with the top disc coaxial with the pivot:**
+  - Its track circle is centred on the pivot, so a frame-fixed stripper only slides along that circle (±26 mm at r 85 for ±17.8°) and never moves off it. The exit point stays fixed in the room.
+  - Not simulated yet.
+- **Drive without a rack:** a GT2 pulley fixed to the frame on the pivot axis (a "sun").
+  - A belt from it to the 60T clutch input on the pendulum turns that input by swing × Nsun/60 relative to the pendulum. The ratchet keeps one direction.
+  - With 40T→80T from the clutch shaft to the discs, 0.8 magnet step per stroke needs Nsun ≈ 122T (PD 78).
+  - The sun and the top disc can share the pivot axis on opposite sides of the 2020.
