@@ -33,16 +33,18 @@ sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent))
 import m_magsec as MS
 
 T = 2.63; M3 = 3.0; CUP = 12.0; HEAD_W = 7.0
+BEAM = 20.0                     # rev 5 (Alex): 2020 x 400 arms
+MOUNT = 5.0                     # rev 5: M5.0 mount holes into the beam (bracket slots stay M3 for the HDD bracket)
 TRAVEL = 8.0
 BR_TH = 90                      # bracket long axis along the arm (u), holes at u -22.4 / +28.9 from the magnet
 ARM_END = 0.0
 U_MAG = 0.0                     # cup u (along the arm) in the holder's own frame
-V_CUP = 42.5                    # cup offset across the arm from its centreline (plate centre)
+V_CUP = 40.0                    # cup offset across the arm from its centreline (plate centre)
 SPACERS = 2
-RING_R, N_PLUS, ARM = 26.0, 6, 8.0   # plus slots: on a ring round the cup, each arm +-8
+RING_R, N_PLUS, ARM = 24.0, 6, 8.0   # plus slots: on a ring round the cup, each arm +-8
 
-U0, U1, V0, V1 = -50.0, 50.0, -7.5, 92.5     # 100 x 100 (2 units); bottom edge = the 1515's far edge
-EDGE_IN = 7.5                   # rule: mount holes half a 1515 width in from the edge
+U0, U1, V0, V1 = -50.0, 50.0, -10.0, 90.0    # 100 x 100 (2 units); bottom edge = the 2020's far edge
+EDGE_IN = 10.0                  # rule: mount holes half a 2020 width in from the edge
 
 
 def bracket(du=0.0):
@@ -74,7 +76,7 @@ def fits(pair, step_deg=1, offs=tuple(x / 2 for x in range(-8, 9)), want=False):
     """placements of bracket A (this hole pair) with the magnet within +-4 of the cup and both holes on plus centrelines"""
     from shapely.affinity import rotate as rot, translate as tr
     lines = unary_union(plus_lines())
-    arm = box(-200, -7.5 - 1, 200, 7.5 + 1)      # the 1515 runs right through: holder anywhere along it
+    arm = box(-200, -BEAM / 2 - 1, 200, BEAM / 2 + 1)      # the beam runs right through: holder anywhere along it
     n = 0; found = []
     for th in range(0, 360, step_deg):
         out, h = MS.bracket(th, 0, 0, pair=pair)
@@ -96,7 +98,7 @@ def mount_pts():
 
 
 def arm_holes():
-    return unary_union([Point(u, v).buffer(M3 / 2, 32) for u, v in mount_pts()])
+    return unary_union([Point(u, v).buffer(MOUNT / 2, 32) for u, v in mount_pts()])
 
 
 def parts():
@@ -110,7 +112,7 @@ def parts():
 
 def checks(prt):
     out = []
-    out.append((V_CUP - CUP / 2 - 7.5 >= 8.5, f"cup edge {V_CUP - CUP / 2 - 7.5:.1f} from the arm's edge"))
+    out.append((V_CUP - CUP / 2 - BEAM / 2 >= 8.5, f"cup edge {V_CUP - CUP / 2 - BEAM / 2:.1f} from the arm's edge"))
     for pr in ((0, 1), (0, 2), (1, 2)):
         n = fits(pr)
         out.append((n > 0 if pr == (0, 1) else True, f"bracket A holes {pr}: {n} placements (1 deg / 0.5 mm search, magnet within +-4 of the cup, clear of the arm)"))
@@ -121,7 +123,7 @@ def checks(prt):
     cup = Point(U_MAG, V_CUP).buffer(CUP / 2)
     win = slots(HEAD_W)
     out.append((cup.distance(win) >= 3.0, f"wood between the cup and the head windows {cup.distance(win):.1f}"))
-    out.append((slots(M3).distance(arm_holes()) >= 3.0, f"arm M3 holes {slots(M3).distance(arm_holes()):.1f} from the bracket slots"))
+    out.append((slots(M3).distance(arm_holes()) >= 3.0, f"mount holes {slots(M3).distance(arm_holes()):.1f} from the bracket slots"))
     w = slots(HEAD_W).distance(arm_holes())
     out.append((w >= 1.5, f"mount holes {w:.1f} from the head windows (spacer/cup plies)"))
     out.append((cup.distance(arm_holes()) >= 8.5, f"arm-bolt heads {cup.distance(arm_holes()):.1f} from the cup (8.5 keeps a 1.65 head off the ball)"))
@@ -130,7 +132,7 @@ def checks(prt):
         thin = [q for q in getattr(lost, "geoms", [lost]) if q.area > 0.5]
         out.append((not thin, f"{nm}: no wood under 3 ({len(thin)} thin)"))
     out.append((True, f"ball centre {9.525 - 2.13 + 0:.1f} off the cup ply face (2.13 sunk); 1 ply + 0.5 between the ball and the bracket face"
-                      f" (+{T} per spacer); arm bolts M3x12 + T-nut"))
+                      f" (+{T} per spacer); arm bolts M5x12 + T-nut"))
     return out
 
 
@@ -140,7 +142,7 @@ def draw(prt, path):
     fig, axs = plt.subplots(1, 2, figsize=(13, 4.5))
     for ax, nm in zip(axs, ("lm_base", "lm_cup")):
         g = prt[nm][0]
-        ax.add_patch(plt.Rectangle((-80, -7.5), 160, 15, fc="0.75", ec="k", zorder=0)); ax.text(-78, -3, "1515 arm (holder bolts anywhere along it)", fontsize=7)
+        ax.add_patch(plt.Rectangle((-80, -BEAM / 2), 160, BEAM, fc="0.75", ec="k", zorder=0)); ax.text(-78, -3, "2020 arm (holder bolts anywhere along it)", fontsize=7)
         ax.fill(*g.exterior.xy, fc="#d4a373", ec="k", alpha=.85)
         for ri in g.interiors:
             ax.fill(*ri.xy, fc="w", ec="k", lw=.5)
@@ -155,8 +157,8 @@ def draw(prt, path):
         ax.plot(U_MAG, V_CUP, "r+", ms=10)
         if nm == "lm_cup":
             ax.add_patch(plt.Circle((U_MAG, V_CUP), 9.525, fc="#4682b4", alpha=.4))
-        ax.set_aspect("equal"); ax.set_xlim(-80, 80); ax.set_ylim(-20, 92)
-    axs[0].set_title("BASE ply: 6 plus slots round the cup; bracket A dashed (one fit); 8 M3.0 at corners + midpoints, 7.5 in (bottom 3 into the 1515)", fontsize=8)
+        ax.set_aspect("equal"); ax.set_xlim(-80, 80); ax.set_ylim(-22, 92)
+    axs[0].set_title("BASE ply: 6 plus slots round the cup; bracket A dashed (one fit); 8 M5.0 at corners + midpoints, 10 in (bottom 3 into the 2020)", fontsize=8)
     axs[1].set_title("CUP ply (ball side): 12 cup over the magnet, head windows; spacer ply = same without the cup", fontsize=8)
     fig.tight_layout(); fig.savefig(path, dpi=90)
 
