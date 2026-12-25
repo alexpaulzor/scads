@@ -1,0 +1,4 @@
+R 150 A0 78.7 F0 2.0 drop 12 tilt 0 lip 3 pitch 271: ['lost', 'lost', 'lost'] peaks F 18.0 floor 6.1 lip 5.3 [(1.55, 0, 'lost', (-120, -2, -250)), (3.55, 1, 'lost', (-120, -2, -250)), (5.55, 2, 'lost', (-120, -2, -250))]
+R 150 A0 86.0 F0 2.0 drop 12 tilt 0 lip 3 pitch 271: ['done', 'lost', 'done'] peaks F 27.1 floor 8.3 lip 6.3 [(3.54, 1, 'lost', (-112, -3, -251)), (3.72, 0, 'done', (-58, 6, 393)), (7.72, 2, 'done', (-58, 6, 393))]
+R 150 A0 78.7 F0 4.0 drop 12 tilt 0 lip 3 pitch 271: ['lost', 'lost', 'lost'] peaks F 21.6 floor 5.4 lip 4.7 [(2.09, 0, 'lost', (-21, -4, -250)), (4.09, 1, 'lost', (-21, -4, -250)), (6.09, 2, 'lost', (-21, -4, -250))]
+R 150 A0 86.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 271: ['lost', 'lost', 'lost'] peaks F 30.9 floor 6.6 lip 7.4 [(1.56, 0, 'lost', (-142, -3, -251)), (3.56, 1, 'lost', (-142, -3, -251)), (5.56, 2, 'lost', (-142, -3, -251))]

@@ -1,0 +1,6 @@
+R 150 A0 80.7 F0 4.0 drop 12 tilt 10 lip 3 pitch 271: ['done', 'done', 'done'] peaks F 23.9 floor 5.4 lip 0.0 [(1.73, 0, 'done', (-58, 6, 393)), (3.73, 1, 'done', (-58, 6, 393)), (5.73, 2, 'done', (-58, 6, 393))]
+R 150 A0 88.0 F0 4.0 drop 12 tilt 10 lip 3 pitch 271: ['done', 'done', 'done'] peaks F 32.0 floor 6.3 lip 0.0 [(1.71, 0, 'done', (-58, 6, 393)), (3.71, 1, 'done', (-58, 6, 393)), (5.71, 2, 'done', (-58, 6, 393))]
+R 150 A0 92.0 F0 4.0 drop 12 tilt 10 lip 3 pitch 271: ['lost', 'lost', 'lost'] peaks F 35.7 floor 6.5 lip 8.3 [(1.35, 0, 'lost', (-61, 80, -250)), (3.35, 1, 'lost', (-61, 80, -250)), (5.35, 2, 'lost', (-61, 80, -250))]
+R 150 A0 78.7 F0 2.0 drop 12 tilt 10 lip 3 pitch 271: ['done', 'done', 'done'] peaks F 18.0 floor 5.5 lip 0.0 [(1.74, 0, 'done', (-58, 6, 393)), (3.74, 1, 'done', (-58, 6, 393)), (5.74, 2, 'done', (-58, 6, 393))]
+R 150 A0 78.7 F0 8.0 drop 12 tilt 10 lip 3 pitch 271: ['done', 'done', 'done'] peaks F 29.1 floor 4.4 lip 0.0 [(1.74, 0, 'done', (-58, 6, 393)), (3.74, 1, 'done', (-58, 6, 393)), (5.74, 2, 'done', (-58, 6, 393))]
+R 150 A0 88.0 F0 2.0 drop 12 tilt 10 lip 3 pitch 271: ['done', 'done', 'done'] peaks F 27.8 floor 6.3 lip 0.0 [(1.71, 0, 'done', (-58, 6, 393)), (3.71, 1, 'done', (-58, 6, 393)), (5.71, 2, 'done', (-58, 6, 393))]
