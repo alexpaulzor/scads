@@ -43,12 +43,18 @@ def xml():
     fr = 'friction="0.4 0.005 0.0003"'
     # shelf floor: x from F's face out SHD, y +-12.6, top through the ball's contact point (under its centre), tilted
     # about x so it falls toward +y; plus a front lip
-    hw = 12.6 * MM
+    hw = E("FLOORW", 12.6) * MM
     zf = ZC - RB
     floor_ = (f'<geom name="floor" type="box" size="{SHD / 2} {hw} 0.002" pos="{-0.01 - SHD / 2} 0 {zf - 0.002}" '
               f'euler="{-math.degrees(TILT)} 0 0" {fr}/>')
     lip = f'<geom name="lip" type="box" size="0.0013 {hw} {(LIP + 4 * MM) / 2}" pos="{-0.01 - SHD - 0.0013} 0 {zf - 4 * MM + (LIP + 4 * MM) / 2}" {fr}/>'
-    beam = f'<geom name="F" type="box" size="0.01 0.01 0.6" pos="0 0 0.2" {fr}/>'
+    keep = ""
+    for nm, k, sg in (("keepA", E("KA", -1), -1), ("keepB", E("KB", -1), 1)):   # side plates on F's y faces (y +-10..12.63), top k above the floor
+        if k >= 0:
+            h = (k * MM + 0.03) / 2
+            keep += (f'<geom name="{nm}" type="box" size="{SHD / 2 + 0.0013} 0.0013 {h}" pos="{-0.01 - SHD / 2 - 0.0013} {sg * 0.01132} '
+                     f'{zf + k * MM - h}" {fr}/>')
+    beam = keep + f'<geom name="F" type="box" size="0.01 0.01 0.6" pos="0 0 0.2" {fr}/>'
     lev = lambda nm, z, s: (f'<body name="{nm}" pos="{XP} 0 {z}"><joint name="j{nm}" type="hinge" axis="0 -1 0" armature="5"/>'
                             f'{holder(nm, s)}</body>')
     balls = "".join(f'<body name="b{i}" pos="{0.4 + 0.05 * i} 0.3 -0.4"><freejoint/><geom type="sphere" size="{RB}" mass="{MB}" '
@@ -69,7 +75,8 @@ def run():
     # hinge axis -y: positive q rotates local -x (the cup) ... cup world angle = 180 deg + q measured CCW in (x,z)
     def ang(t, s):          # A: 180 + A0 cos(pi t) (bottom at t 0); B: 180 - A0 cos(pi t)
         return s * A0 * math.cos(math.pi * t), -s * A0 * math.pi * math.sin(math.pi * t)
-    state = ["wait"] * NB; peak = {"F": 0.0, "floor": 0.0, "lip": 0.0}; loaded = 0; log = []
+    state = ["wait"] * NB; peak = {"F": 0.0, "floor": 0.0, "lip": 0.0}
+    peak.update({k: 0.0 for k in ("keepA", "keepB") if mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, k) >= 0}); loaded = 0; log = []
     for st in range(int(TEND / m.opt.timestep)):
         t = d.time
         qa, wa = ang(t, 1); qb, wb = ang(t, -1)
