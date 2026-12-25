@@ -14,7 +14,7 @@ History and lessons are in `NOTES.md`, the roadmap in `ROADMAP.md`, the pickup c
   (`--require-validated` refuses). One-off jigs: `save_part(..., validate=False)`.
 - **Laser G-code only through quickcut; layouts only through quickplate** (cnc_vibes `CLAUDE.md`): geometry -> part
   files (`quickplate.save_part`) -> `quickplate.plate(files, (300, 300), "ply3", out_dir, stem)` -> `gcode.write`.
-  Machine: AnoleX 4030, 10 W diode; cutting area 400 x 300, stock 300 x 300 (Alex, 2026-12-25; zero-offset caveat in the root CLAUDE.md); file names <= 57 chars, lines < 255 chars.
+  Machine: AnoleX 4030, 10 W diode; cutting area 400 x 300, stock 300 x 300 (Alex, 2026-12-25; zero and Y margin in the root CLAUDE.md); file names <= 57 chars, lines < 255 chars.
 - **Stated figures:** every number in prose is copied from a script's output or shown with its arithmetic, never
   restated from memory. Say "estimate" when it can't be checked.
 - **Alex's taste** (NOTES §1): bought hardware (2020, M3/M5, 8 mm shafts, KP08/SK8, spacers, rod) and single ply3
