@@ -20,6 +20,16 @@ History and lessons are in `NOTES.md`, the roadmap in `ROADMAP.md`, the pickup c
 - **Alex's taste** (NOTES §1): bought hardware (2020, M3/M5, 8 mm shafts, KP08/SK8, spacers, rod) and single ply3
   layers; no stacks of cut layers, no glue, no fragile slivers; fiddly bits are hand-formed; don't over-design; 1 mm
   part separation is plenty. Ask, don't guess, when the geometry of something Alex owns is unclear.
+- **Alex's part rules (2026-12-25, for every part from now on):**
+  - **Extra mount holes on everything:** a hole at each corner and each edge midpoint, half a beam width in from the
+    edge (7.5 for 1515, 10 for 2020). They keep a part useful after its design is discarded.
+  - **Standard sizes:** plates in 50 mm units, or multiples of the relevant beam's width.
+  - **Holes exactly the screw size:** M3 = 3.00, M5 = 5.00. Bigger only when Alex says so ("generous M3").
+  - **Holes into beams, slots elsewhere:** what bolts into a beam gets holes, not slots (the beam is the slot). Slots
+    go on the thing being mounted TO. A cross-beam slot for rotation adjustment is OK.
+  - **No fiddly walls:** tabbed walls only if the end caps' slots are enclosed and the caps hold in tension. Prefer
+    beams as the interface between plates over bespoke tab-and-slot parts.
+  - **Cutting from scrap:** when Alex says so, give one G-code file per distinct part (a la carte), not a full sheet.
 - **Wire:** Hillman 14 ga galvanised steel, 2.03 mm; design with 2.05. Balls: 3/4" steel, 19.05 mm, 28.4 g.
 - **Git:** several sessions push to the same branches now. `git pull --rebase` before every push. Push scads to
   `master` and `master:claude/wire-marble-track`; cnc_vibes to `main` and `main:claude/wire-marble-track`.

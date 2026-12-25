@@ -37,11 +37,12 @@ TRAVEL = 8.0
 BR_TH = 90                      # bracket long axis along the arm (u), holes at u -22.4 / +28.9 from the magnet
 ARM_END = 0.0
 U_MAG = 0.0                     # cup u (along the arm) in the holder's own frame
-V_CUP = 38.0                    # cup offset across the arm from its centreline
+V_CUP = 42.5                    # cup offset across the arm from its centreline (plate centre)
 SPACERS = 2
-RING_R, N_PLUS, ARM = 30.0, 6, 8.0   # plus slots: on a ring round the cup, each arm +-8
-ARM_M3_U = (-36.0, 36.0)
-U0, U1, V0, V1 = -47.0, 47.0, -12.0, V_CUP + 47.0
+RING_R, N_PLUS, ARM = 26.0, 6, 8.0   # plus slots: on a ring round the cup, each arm +-8
+
+U0, U1, V0, V1 = -50.0, 50.0, -7.5, 92.5     # 100 x 100 (2 units); bottom edge = the 1515's far edge
+EDGE_IN = 7.5                   # rule: mount holes half a 1515 width in from the edge
 
 
 def bracket(du=0.0):
@@ -50,7 +51,7 @@ def bracket(du=0.0):
 
 
 def outline():
-    return box(U0, V0, U1, V1).buffer(-4, join_style=1).buffer(4, join_style=1)
+    return box(U0, V0, U1, V1)
 
 
 def plus_lines():
@@ -86,8 +87,16 @@ def fits(pair, step_deg=1, offs=tuple(x / 2 for x in range(-8, 9)), want=False):
     return (n, found) if want else n
 
 
+def mount_pts():
+    """rule (Alex): a hole at every corner and edge midpoint, EDGE_IN from the edges. The bottom row (v 0) sits on
+    the 1515's centreline and bolts into its slot; the rest are spares for later use."""
+    us = (U0 + EDGE_IN, (U0 + U1) / 2, U1 - EDGE_IN)
+    vs = (V0 + EDGE_IN, (V0 + V1) / 2, V1 - EDGE_IN)
+    return [(u, v) for u in us for v in vs if not (u == us[1] and v == vs[1])]
+
+
 def arm_holes():
-    return unary_union([Point(u, 0).buffer(M3 / 2, 32) for u in ARM_M3_U])
+    return unary_union([Point(u, v).buffer(M3 / 2, 32) for u, v in mount_pts()])
 
 
 def parts():
@@ -113,6 +122,8 @@ def checks(prt):
     win = slots(HEAD_W)
     out.append((cup.distance(win) >= 3.0, f"wood between the cup and the head windows {cup.distance(win):.1f}"))
     out.append((slots(M3).distance(arm_holes()) >= 3.0, f"arm M3 holes {slots(M3).distance(arm_holes()):.1f} from the bracket slots"))
+    w = slots(HEAD_W).distance(arm_holes())
+    out.append((w >= 1.5, f"mount holes {w:.1f} from the head windows (spacer/cup plies)"))
     out.append((cup.distance(arm_holes()) >= 8.5, f"arm-bolt heads {cup.distance(arm_holes()):.1f} from the cup (8.5 keeps a 1.65 head off the ball)"))
     for nm, (g, _, _) in prt.items():
         lost = g.difference(g.buffer(-1.49, join_style=2).buffer(1.49, join_style=2))
@@ -145,7 +156,7 @@ def draw(prt, path):
         if nm == "lm_cup":
             ax.add_patch(plt.Circle((U_MAG, V_CUP), 9.525, fc="#4682b4", alpha=.4))
         ax.set_aspect("equal"); ax.set_xlim(-80, 80); ax.set_ylim(-20, 92)
-    axs[0].set_title("BASE ply: 6 plus slots round the cup; bracket A dashed (one fit); 2 M3.0 into the 1515 slot", fontsize=8)
+    axs[0].set_title("BASE ply: 6 plus slots round the cup; bracket A dashed (one fit); 8 M3.0 at corners + midpoints, 7.5 in (bottom 3 into the 1515)", fontsize=8)
     axs[1].set_title("CUP ply (ball side): 12 cup over the magnet, head windows; spacer ply = same without the cup", fontsize=8)
     fig.tight_layout(); fig.savefig(path, dpi=90)
 
@@ -158,6 +169,14 @@ if __name__ == "__main__":
     draw(prt, HERE.parent / "views" / "lever_magnet.png")
     if bad:
         sys.exit(1)
+    if "--alacarte" in sys.argv:          # one file per distinct part (Alex: cutting from scrap)
+        from laser_parts import gcode  # noqa: F401
+        import quickplate, ala_carte
+        out = HERE.parent / "parts" / "lever_magnet"; out.mkdir(parents=True, exist_ok=True)
+        for nm, (g, _, _) in prt.items():
+            f = quickplate.save_part(out / f"{nm}.json", g, name=nm)
+            for pl in quickplate.plate([f], (300, 290), "ply3", HERE.parent / "gcode", nm, verbose=False):
+                print(f"{pl.name} ({len(pl.name)} ch): ~{ala_carte.cut_time(pl):.1f} min")
     if "--gcode" in sys.argv:
         i = sys.argv.index("--gcode"); n = int(sys.argv[i + 1]) if len(sys.argv) > i + 1 else 2
         from laser_parts import gcode  # noqa: F401
