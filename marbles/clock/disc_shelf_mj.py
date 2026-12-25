@@ -61,9 +61,11 @@ def run():
         return np.concatenate([pa, pb])
     # load balls on A's magnets that are k steps upstream of the strip point (k = 2.. so they ride the far side first)
     p0 = mags()
+    PAIR = int(E("PAIR", 0))     # 1: balls ride in pairs (hopper doubles): ball 2j on magnet, 2j+1 trailing 19.5 mm behind on the track
     for i in range(NB):
-        k = (-(i + 2)) % NMAG
-        d.qpos[bq[i]:bq[i] + 3] = [p0[k, 0], FACEA + R_B + 0.0002, p0[k, 2]]; d.qpos[bq[i] + 3:bq[i] + 7] = [1, 0, 0, 0]
+        k = (-((i // 2 if PAIR else i) + 2)) % NMAG
+        a = angA[k] - (0.0195 / RM if PAIR and i % 2 else 0.0)
+        d.qpos[bq[i]:bq[i] + 3] = [XR + RM * math.cos(a), FACEA + R_B + 0.0002, RM * math.sin(a)]; d.qpos[bq[i] + 3:bq[i] + 7] = [1, 0, 0, 0]
     state = ["onA"] * NB; peak = {"beam": 0.0, "shelf": 0.0}
     wpk = STEP * math.pi / 2 * E("ADV", 1.0)   # ADV: advance per stroke as a fraction of one magnet step (swing size)
     for s in range(int(TEND / m.opt.timestep)):

@@ -1,0 +1,3 @@
+F0 2.0 N6 slope 12 lip 80 ZF -12 cover 20.5: carried 6 (doubles 0, lost 0, left 0) events [(4.7, 1), (6.7, 0), (8.7, 7), (10.7, 6), (12.7, 5), (16.7, 3)]
+F0 3.0 N6 slope 12 lip 80 ZF -12 cover 20.5: carried 6 (doubles 1, lost 0, left 0) events [(4.69, 1), (4.76, 1), (6.69, 0), (8.68, 7), (10.69, 6), (12.69, 5)]
+F0 4.0 N6 slope 12 lip 80 ZF -12 cover 20.5: carried 6 (doubles 3, lost 0, left 0) events [(4.68, 1), (4.73, 1), (6.54, 0), (6.7, 0), (8.68, 7), (8.73, 7)]
