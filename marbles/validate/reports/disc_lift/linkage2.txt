@@ -1,0 +1,18 @@
+D 300.0, targets reached at +-18.0: cost 84.818
+  qx -163.5, qz 3.2, mx 30.6, mz -240.0, a1 55.9, l1 301.2, a2 80.0, g 309.2, l2 104.9, c 40.3, dl 27.2, b1 1.0, b2 1.0
+  theta -20.0: psi  282.8  min transmission so far  22.5
+  theta -18.0: psi  255.9  min transmission so far  37.7
+  theta -10.0: psi  200.2  min transmission so far  37.7
+  theta  +0.0: psi  157.5  min transmission so far  37.7
+  theta +10.0: psi  123.0  min transmission so far  37.7
+  theta +18.0: psi   97.7  min transmission so far  37.7
+  theta +20.0: psi   91.8  min transmission so far  30.3
+D 300.0, targets reached at +-18.0: cost 352.026
+  qx 56.3, qz 82.1, mx 47.7, mz -194.7, a1 62.5, l1 303.5, a2 77.2, g 302.8, l2 47.2, c 24.9, dl 320.0, b1 -1.0, b2 1.0
+  theta -20.0: psi   81.8  min transmission so far  11.5
+  theta -18.0: psi   96.0  min transmission so far  33.0
+  theta -10.0: psi  125.8  min transmission so far  33.0
+  theta  +0.0: psi  162.2  min transmission so far  33.0
+  theta +10.0: psi  217.1  min transmission so far  33.0
+  theta +18.0: psi  250.9  min transmission so far  33.0
+  theta +20.0: psi  249.8  min transmission so far  33.0
