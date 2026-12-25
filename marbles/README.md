@@ -212,8 +212,7 @@ Build order:
    for however you attach them (soldered tabs to brass posts, for example).
 
 Measure before trusting: N20 motor dimensions, `mandrel_k`, laser `kerf`.
-The board is exactly the laser's 300 mm Y travel; cut it slightly smaller or
-in two pieces if the machine can't reach the edges.
+The board is exactly the laser's 300 mm Y travel (cutting area 400 x 300).
 
 ## Wooden solder jig
 
