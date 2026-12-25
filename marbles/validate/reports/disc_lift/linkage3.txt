@@ -1,0 +1,24 @@
+SIDE A, D 300.0, stops reached by +-15.0: cost 841.228
+  qx 190.4, qz 67.6, mx 46.7, mz -229.1, a1 74.2, l1 349.2, a2 77.6, g 176.7, l2 119.9, c 32.0, dl 10.9, b1 -1.0, b2 1.0
+  theta -20.0: free psi  289.3 -> arm  257.2  transmission   9.6  spring  -6.5
+  theta -16.0: free psi  248.2 -> arm  248.2  transmission  38.0  spring  +0.0
+  theta -15.0: free psi  241.7 -> arm  241.7  transmission  42.6  spring  +0.0
+  theta -10.0: free psi  214.4 -> arm  214.4  transmission  61.9  spring  +0.0
+  theta  +0.0: free psi  169.8 -> arm  169.8  transmission  68.8  spring  +0.0
+  theta +10.0: free psi  125.5 -> arm  125.5  transmission  47.2  spring  +0.0
+  theta +15.0: free psi   99.8 -> arm   99.8  transmission  30.5  spring  +0.0
+  theta +16.0: free psi   94.2 -> arm   94.3  transmission  26.5  spring  +0.0
+  theta +20.0: free psi   80.0 -> arm   94.3  transmission   5.9  spring  +4.9
+  spring travel: -6.5 .. +4.9 mm
+SIDE B, D 300.0, stops reached by +-15.0: cost 1473.851
+  qx -222.5, qz 74.0, mx -7.3, mz -186.4, a1 74.9, l1 320.9, a2 79.0, g 113.6, l2 77.5, c 48.7, dl 1.8, b1 1.0, b2 1.0
+  theta -20.0: free psi   78.3 -> arm   94.3  transmission  15.5  spring  +6.3
+  theta -16.0: free psi  103.6 -> arm  103.6  transmission  59.3  spring  +0.0
+  theta -15.0: free psi  107.5 -> arm  107.5  transmission  65.9  spring  +0.0
+  theta -10.0: free psi  124.6 -> arm  124.6  transmission  78.7  spring  +0.0
+  theta  +0.0: free psi  162.5 -> arm  162.5  transmission  49.7  spring  +0.0
+  theta +10.0: free psi  218.0 -> arm  218.0  transmission  27.6  spring  +0.0
+  theta +15.0: free psi  236.1 -> arm  236.1  transmission  29.2  spring  +0.0
+  theta +16.0: free psi  237.6 -> arm  237.6  transmission  30.7  spring  +0.0
+  theta +20.0: free psi  237.6 -> arm  237.6  transmission  39.8  spring  +0.0
+  spring travel: +0.0 .. +6.3 mm
