@@ -1,0 +1,10 @@
+inputs: PROF=table SW=18 Q0=-3.5 RHO=246 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 F0=4 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 32.1 floor 3.0 lip 6.2 keepA 3.6 keepB 0.0 [(1.8, 0, 'done', (-82, 6, 762)), (3.8, 1, 'done', (-82, 6, 762)), (5.8, 2, 'done', (-82, 6, 762))]
+inputs: PROF=table SW=19 Q0=-3.5 RHO=246 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 F0=4 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 44.1 floor 10.5 lip 10.6 keepA 0.0 keepB 0.0 [(1.78, 0, 'done', (-82, 6, 762)), (3.78, 1, 'done', (-82, 6, 762)), (5.78, 2, 'done', (-82, 6, 762))]
+inputs: PROF=table SW=20 Q0=-3.5 RHO=246 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 F0=4 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 54.7 floor 9.4 lip 14.0 keepA 0.0 keepB 0.0 [(1.76, 0, 'done', (-83, 6, 762)), (3.76, 1, 'done', (-83, 6, 762)), (5.76, 2, 'done', (-83, 6, 762))]
+inputs: PROF=table SW=21 Q0=-3.5 RHO=246 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 F0=4 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 65.4 floor 8.9 lip 11.5 keepA 0.0 keepB 0.0 [(1.74, 0, 'done', (-83, 6, 762)), (3.74, 1, 'done', (-83, 6, 762)), (5.74, 2, 'done', (-83, 6, 762))]
+inputs: PROF=table SW=22 Q0=-3.5 RHO=246 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 F0=4 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['lost', 'lost', 'lost'] peaks F 74.0 floor 8.9 lip 8.3 keepA 0.0 keepB 0.0 [(1.97, 0, 'lost', (-22, 1, -319)), (3.97, 1, 'lost', (-22, 1, -319)), (5.97, 2, 'lost', (-22, 1, -319))]

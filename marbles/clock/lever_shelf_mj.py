@@ -26,6 +26,7 @@ ZS = R * math.sin(PHI)                                             # strip heigh
 ZC = ZS - DROP                                                     # ball centre in the shelf
 PITCH = ZC + R * math.sin(PHI)
 NB, TEND, DBG = int(E("NB", 3)), E("T", 8), int(E("DBG", 0))
+SWP = E("SW", 20)
 
 def holder(nm, sign):
     """face plate in the lever frame: the lever body sits at the pivot, the cup at (-R, 0) along the local -x axis;
@@ -63,7 +64,21 @@ def xml():
 <option timestep="0.0004" integrator="implicitfast" cone="elliptic"/><worldbody>{beam}{floor_}{lip}
 {lev("A", 0, 1)}{lev("B", PITCH, -1)}{balls}</worldbody></mujoco>'''
 
-T0 = math.acos((PHI - math.radians(2)) / A0) / math.pi      # A on its way up, 2 deg past the pickup crossing (hopper)
+MID_PSI = 176.5
+if os.environ.get("PROF") == "table":
+    import chain_kin as CK
+    _ths = list(np.linspace(-30, 30, 121))
+    _res = CK.turn(_ths, E("RHO", 250.0), E("RHO", 250.0) + CK.RI + 30.0)
+    TB_TH = np.array(_ths); TB_PHI = np.array([r[1] for r in _res]); TB_DPHI = np.gradient(TB_PHI, TB_TH)
+T0 = math.acos((PHI - math.radians(2)) / A0) / math.pi      # A on its way up, 2 deg past the pickup crossing (hopper); sin profile
+if os.environ.get("PROF") == "table":
+    _tt = np.linspace(0, 1, 2001)
+    def _qa(t):
+        th = E("SW", 20) * math.cos(math.pi * t)
+        return -(np.interp(th, TB_TH, TB_PHI) + E("Q0", -3.5)) + 2 * (MID_PSI - 180)
+    T0 = next(t for t in _tt if math.radians(_qa(t)) < PHI - math.radians(2))
+if os.environ.get("PROF", "sin") == "lin":   # sprocket: A passes the pickup crossing on the way up when GAIN*theta = PHI - 2deg
+    T0 = math.acos(min(1.0, (PHI - math.radians(2)) / (E("GAIN", 5.9) * math.radians(E("SW", 20))))) / math.pi
 
 
 def run():
@@ -73,8 +88,24 @@ def run():
     bid = [m.body(f"b{i}").id for i in range(NB)]
     bq = [m.jnt_qposadr[m.body_jntadr[b]] for b in bid]; bv = [m.jnt_dofadr[m.body_jntadr[b]] for b in bid]
     # hinge axis -y: positive q rotates local -x (the cup) ... cup world angle = 180 deg + q measured CCW in (x,z)
-    def ang(t, s):          # A: 180 + A0 cos(pi t) (bottom at t 0); B: 180 - A0 cos(pi t)
-        return s * A0 * math.cos(math.pi * t), -s * A0 * math.pi * math.sin(math.pi * t)
+    PROF, GAIN, SW = os.environ.get("PROF", "sin"), E("GAIN", 5.9), E("SW", 20)
+    lo, hi = math.radians(180 + math.degrees(PHI) + E("BOT_OVER", 0)) - math.pi, A0      # q limits (cup angle - 180)
+    def ang(t, s):
+        """q = cup angle - 180 (rad), qdot. sin: A0 cos(pi t). lin: sprocket, q = G * pendulum angle, clipped at the
+        stops (bottom = the pickup crossing + BOT_OVER, top = A0 past 180 on the other side), pendulum SW cos(pi t)."""
+        if PROF == "sin":
+            return s * A0 * math.cos(math.pi * t), -s * A0 * math.pi * math.sin(math.pi * t)
+        if PROF == "table":      # chain drive (chain_kin.py): B (top arm) on the chain, A follows as its mirror (rigid link, ends exact)
+            th = SW * math.cos(math.pi * t); thd = -SW * math.pi * math.sin(math.pi * t)
+            phi = np.interp(th, TB_TH, TB_PHI); dphi = np.interp(th, TB_TH, TB_DPHI)
+            qb = math.radians(phi + E("Q0", -3.5)); qbd = math.radians(dphi * thd)
+            if s < 0:
+                return qb, qbd
+            return -qb + math.radians(2 * (MID_PSI - 180)), -qbd
+        th = math.radians(SW) * math.cos(math.pi * t); thd = -math.radians(SW) * math.pi * math.sin(math.pi * t)
+        q = s * GAIN * th + math.radians(E("Q0", 0)); qd = s * GAIN * thd     # Q0: mid-stroke offset (deg)
+        qc = min(max(q, -A0), lo)
+        return qc, (qd if qc == q else 0.0)
     state = ["wait"] * NB; peak = {"F": 0.0, "floor": 0.0, "lip": 0.0}
     peak.update({k: 0.0 for k in ("keepA", "keepB") if mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, k) >= 0}); loaded = 0; log = []
     for st in range(int(TEND / m.opt.timestep)):
@@ -92,6 +123,11 @@ def run():
             d.qpos[bq[i]:bq[i] + 3] = c; d.qpos[bq[i] + 3:bq[i] + 7] = [1, 0, 0, 0]; d.qvel[bv[i]:bv[i] + 6] = 0
             mujoco.mj_forward(m, d)
         d.xfrc_applied[:] = 0
+        PEND = int(E("PEND", 0)); DPIV = E("DPIV", 810.1) * MM
+        if PEND:
+            thp = math.radians(SWP) * math.cos(math.pi * t); w_ = -math.radians(SWP) * math.pi * math.sin(math.pi * t)
+            al_ = -math.pi ** 2 * thp
+            m.opt.gravity[:] = [9.81 * math.sin(thp), 0, -9.81 * math.cos(thp)]
         for i, b in enumerate(bid):
             if state[i] not in ("onA", "shelf", "onB"):
                 continue
@@ -99,8 +135,13 @@ def run():
             for p in (pa, pb):
                 v = p - c; dist = np.linalg.norm(v)
                 f += F0 * (D0 / max(dist, D0)) ** 4 * v / dist
+            if PEND and state[i] in ("onA", "shelf", "onB"):
+                px, pz = c[0], c[2] - DPIV
+                vball = d.qvel[bv[i]:bv[i] + 3]
+                a_frame = np.array([al_ * pz - w_ ** 2 * px + 2 * w_ * vball[2], 0.0, -al_ * px - w_ ** 2 * pz - 2 * w_ * vball[0]])
+                f = f - MB * a_frame
             d.xfrc_applied[b, :3] = f
-            if c[2] < -0.25:
+            if c[2] < -R - 0.05:
                 state[i] = "lost"
             elif c[1] > 0 and state[i] in ("onA", "shelf"):
                 state[i] = "onB"
@@ -121,6 +162,8 @@ def run():
                 g = m.geom(nm).id
                 if g in (con.geom1, con.geom2):
                     fr6 = np.zeros(6); mujoco.mj_contactForce(m, d, k, fr6); peak[nm] = max(peak[nm], abs(fr6[0]))
+    keys = ("PROF", "SW", "GAIN", "Q0", "RHO", "BOT_OVER", "KA", "KB", "FLOORW", "TILT", "LIP", "DROP", "PEND", "F0", "R", "A0")
+    print("inputs: " + " ".join(f"{k}={os.environ[k]}" for k in keys if k in os.environ))
     print(f"R {R*1e3:.0f} A0 {math.degrees(A0):.1f} F0 {F0} drop {DROP*1e3:.0f} tilt {math.degrees(TILT):.0f} lip {LIP*1e3:.0f} "
           f"pitch {PITCH*1e3:.0f}: {state} peaks " + " ".join(f"{k} {v:.1f}" for k, v in peak.items()) + f" {log}")
 

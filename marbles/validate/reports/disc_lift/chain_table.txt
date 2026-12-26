@@ -1,0 +1,24 @@
+inputs: PROF=table SW=18 Q0=-3.5 RHO=250 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=0 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 36.2 floor 4.5 lip 6.9 keepA 3.2 keepB 0.0 [(1.79, 0, 'done', (-82, 6, 762)), (3.79, 1, 'done', (-82, 6, 762)), (5.79, 2, 'done', (-82, 6, 762))]
+inputs: PROF=table SW=18 Q0=-3.5 RHO=250 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 36.2 floor 6.1 lip 6.9 keepA 0.0 keepB 0.0 [(1.79, 0, 'done', (-82, 6, 762)), (3.79, 1, 'done', (-82, 6, 762)), (5.79, 2, 'done', (-82, 6, 762))]
+inputs: PROF=table SW=19 Q0=-3.5 RHO=250 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=0 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 51.0 floor 11.3 lip 11.6 keepA 0.0 keepB 0.0 [(1.77, 0, 'done', (-82, 6, 762)), (3.77, 1, 'done', (-82, 6, 762)), (5.77, 2, 'done', (-82, 6, 762))]
+inputs: PROF=table SW=19 Q0=-3.5 RHO=250 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 50.9 floor 9.8 lip 11.8 keepA 0.0 keepB 0.0 [(1.77, 0, 'done', (-82, 6, 762)), (3.77, 1, 'done', (-82, 6, 762)), (5.77, 2, 'done', (-82, 6, 762))]
+inputs: PROF=table SW=20 Q0=-3.5 RHO=250 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=0 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 60.8 floor 9.9 lip 14.9 keepA 0.0 keepB 0.0 [(1.75, 0, 'done', (-82, 6, 762)), (3.75, 1, 'done', (-82, 6, 762)), (5.75, 2, 'done', (-82, 6, 762))]
+inputs: PROF=table SW=20 Q0=-3.5 RHO=250 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 60.8 floor 9.5 lip 14.4 keepA 0.0 keepB 0.0 [(1.75, 0, 'done', (-82, 6, 762)), (3.75, 1, 'done', (-82, 6, 762)), (5.75, 2, 'done', (-82, 6, 762))]
+inputs: PROF=table SW=21 Q0=-3.5 RHO=250 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=0 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 67.5 floor 8.5 lip 14.9 keepA 0.0 keepB 0.0 [(1.74, 0, 'done', (-82, 6, 762)), (3.74, 1, 'done', (-82, 6, 762)), (5.74, 2, 'done', (-82, 6, 762))]
+inputs: PROF=table SW=21 Q0=-3.5 RHO=250 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 67.5 floor 9.0 lip 9.3 keepA 0.0 keepB 0.0 [(1.74, 0, 'done', (-82, 6, 762)), (3.74, 1, 'done', (-82, 6, 762)), (5.74, 2, 'done', (-82, 6, 762))]
+inputs: PROF=table SW=22 Q0=-3.5 RHO=250 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=0 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 79.1 floor 8.0 lip 14.0 keepA 0.0 keepB 0.0 [(1.73, 0, 'done', (-82, 6, 762)), (3.73, 1, 'done', (-82, 6, 762)), (5.73, 2, 'done', (-82, 6, 762))]
+inputs: PROF=table SW=22 Q0=-3.5 RHO=250 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 79.1 floor 8.8 lip 6.2 keepA 0.0 keepB 0.0 [(1.73, 0, 'done', (-82, 6, 762)), (3.73, 1, 'done', (-82, 6, 762)), (5.73, 2, 'done', (-82, 6, 762))]
+inputs: PROF=table SW=23 Q0=-3.5 RHO=250 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=0 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['lost', 'lost', 'lost'] peaks F 88.0 floor 9.3 lip 5.7 keepA 0.0 keepB 0.0 [(1.61, 0, 'lost', (-240, 32, -320)), (3.61, 1, 'lost', (-240, 32, -320)), (5.61, 2, 'lost', (-240, 32, -320))]
+inputs: PROF=table SW=23 Q0=-3.5 RHO=250 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 R=269.2 A0=170
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['lost', 'lost', 'lost'] peaks F 88.0 floor 8.6 lip 7.9 keepA 0.0 keepB 0.0 [(1.92, 0, 'lost', (-20, 5, -319)), (3.92, 1, 'lost', (-20, 5, -319)), (5.92, 2, 'lost', (-20, 5, -319))]

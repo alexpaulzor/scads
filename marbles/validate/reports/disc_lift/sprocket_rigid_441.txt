@@ -1,0 +1,3 @@
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 34.8 floor 6.5 lip 6.1 keepA 0.0 keepB 0.0 [(1.77, 0, 'done', (-82, 6, 762)), (3.77, 1, 'done', (-82, 6, 762)), (5.77, 2, 'done', (-82, 6, 762))]
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 53.5 floor 10.4 lip 12.7 keepA 0.0 keepB 0.0 [(1.75, 0, 'done', (-82, 6, 762)), (3.75, 1, 'done', (-82, 6, 762)), (5.75, 2, 'done', (-82, 6, 762))]
+R 269 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 517: ['done', 'done', 'done'] peaks F 67.7 floor 9.1 lip 16.4 keepA 0.0 keepB 0.0 [(1.73, 0, 'done', (-82, 6, 762)), (3.73, 1, 'done', (-82, 6, 762)), (5.73, 2, 'done', (-82, 6, 762))]
