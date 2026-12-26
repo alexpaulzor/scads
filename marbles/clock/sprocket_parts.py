@@ -9,14 +9,18 @@ The three tooth layers (7.89) against the chain's 7.92-7.95 inner width leave ~0
 chain first. If it's tight, swap ONE tooth layer for the HUB (no teeth; r36.5 on the 26T, r23.5 on the 15T). The seat
 stays 7.89 deep, and the chain then sees 5.26 of tooth (~2.7 float). Cut the hubs either way; they're cheap.
 Bolts through all 5 plies, no glue: M5x25 at r21 (26T), M3x20 (15T).
-ARM MOUNT (26T): round D8 M5 standoffs at the two r41 holes on the slot chord, socket-head bolts, NO washers at r41.
-  - The link plates come in to r ~46.2 at that layer; a D10 washer would reach 46.0 and rub.
-  - Standoffs >= 9 from the tooth face, so the 2020 clears the chain pins (8.25 from the chain centreline, 9.95 at a
-    clip link) and the cap-bolt heads (to ~11.6).
+ARM MOUNT (26T): M5 standoffs on a grid row (e.g. y +20: x -20, 0, +20; or y 0: x +-20, +-40), >= 9
+from the tooth face, so the 2020 clears the chain pins (8.25 from the chain centreline, 9.95 at a clip link) and the
+cap-bolt heads.
+  - The outer holes (r 40) sit in the link plates' layer: round D8 standoffs, socket heads or washers there are all
+    clear (checks).
+CAPS hold the 608 (14 hole on the outer race), bolted by the 8 inner grid M5s; no M3 needed on the 26T. The 15T is too
+small for M5 on a 20 grid (r 20 would leave 3.9 to the seat bottom), so it keeps its 3 x M3 at r 18 + caps.
 608: 7.0 in a 7.89 seat floats 0.9 axially; add a ~0.8 shim on the OUTER race.
-26T: 4 spokes; M5.0 at r 21 and 41 on each (Alex: every 20 from 10 past the 608's OR, with 4 wood to the roots);
-  lightening windows between the spokes.
-  - r 21: hold the stack together (M5x25 + nut).
+26T (rev 3, Alex): solid (no windows) with a full 20 mm grid of M5.0 (12 holes: r 20, 28.3, 40), 4 wood to the seat
+  and the true seat bottoms. Generic: bolt it to anything on the grid. The top arm runs on this sprocket's 608 (no
+  KP08): its slot line can sit on any grid row (y 0, +-20, +-40). A second identical stack on the far side of the
+  beam makes a two-bearing hub.
   - r 41: on two ADJACENT spokes these lie on a chord 41*cos45 = 29.0 from the axle. With ~4 mm of washers under the
     arm's KP08 (bore 29 off the 2020's centreline), that chord is the 2020's slot line: M5 through the standoffs
     into T-nuts.
@@ -67,41 +71,26 @@ def polar(r, deg): return (r * math.cos(math.radians(deg)), r * math.sin(math.ra
 
 # ---- 26T drive
 N_BIG = 26
-SPOKE_R = (21.0, 41.0)
-SPOKES = [45 + 90 * k for k in range(4)]                # spokes on the diagonals: r41 holes of adjacent spokes share a horizontal chord
-BIG_HOLES = [polar(r, s) for s in SPOKES for r in SPOKE_R]
-SPOKE_HW = M5 / 2 + WOOD                                 # spoke half-width
-
-
-def big_windows():
-    rin, rout = BEAR / 2 + WOOD + 2, root(N_BIG) - SEAT_CLR - WOOD     # from the TRUE seat bottom (red team m1)
-    ring = Point(0, 0).buffer(rout, 256).difference(Point(0, 0).buffer(rin, 128))
-    spokes = unary_union([rotate(box(0, -SPOKE_HW, rout + 5, SPOKE_HW), s, origin=(0, 0)) for s in SPOKES])
-    hole_pads = unary_union([Point(*q).buffer(M5 / 2 + WOOD, 48) for q in BIG_HOLES])
-    w = ring.difference(spokes).difference(hole_pads)
-    return w.buffer(-2, join_style=1).buffer(2, join_style=1)
-
-
+GRID = 20.0                                              # rev 3 (Alex): a full 20 mm grid of M5, no windows; generic part
+_lim = 48.71 - 0.2 - WOOD - M5 / 2                       # 4 wood to the true seat bottom
+BIG_HOLES = [(GRID * i, GRID * j) for i in range(-3, 4) for j in range(-3, 4)
+             if (i, j) != (0, 0) and math.hypot(GRID * i, GRID * j) <= _lim and math.hypot(GRID * i, GRID * j) - M5 / 2 - BEAR / 2 >= WOOD]
 def big_layer():
-    return teeth(N_BIG).difference(unary_union([Point(0, 0).buffer(BEAR / 2, 128), holes(BIG_HOLES, M5), big_windows()]))
+    return teeth(N_BIG).difference(unary_union([Point(0, 0).buffer(BEAR / 2, 128), holes(BIG_HOLES, M5)]))
 
 
-BIG_SPACER_R = 30.0                                      # inside the link plates (pr - 6 - 1 = 45.7), wraps the r21 holes only
+BIG_SPACER_R = 35.0                                      # cap: wraps the 8 inner grid holes (r 20, 28.3) with 4 wood; inside the plates (46.3)
+CAP_HOLES = [q for q in BIG_HOLES if math.hypot(*q) < 30]
 def big_spacer():
-    return Point(0, 0).buffer(BIG_SPACER_R, 256).difference(unary_union([Point(0, 0).buffer(RACE / 2, 96), holes([q for q in BIG_HOLES if math.hypot(*q) < 30], M5)]))
-
-
-BIG_FLANGE_R = od_r(N_BIG) + 4.0
-def big_flange():
-    return Point(0, 0).buffer(BIG_FLANGE_R, 360).difference(unary_union([Point(0, 0).buffer(RACE / 2, 96), holes(BIG_HOLES, M5), big_windows()]))
+    return Point(0, 0).buffer(BIG_SPACER_R, 256).difference(unary_union([Point(0, 0).buffer(RACE / 2, 96), holes(CAP_HOLES, M5)]))
 
 
 # ---- 15T idler
 N_ID = 15
 ID_M3 = [polar(18.0, 90 + 120 * k) for k in range(3)]
-BIG_HUB_R = 36.5
+BIG_HUB_R = 35.0
 def big_hub():
-    return Point(0, 0).buffer(BIG_HUB_R, 256).difference(unary_union([Point(0, 0).buffer(BEAR / 2, 128), holes([q for q in BIG_HOLES if math.hypot(*q) < 30], M5)]))
+    return Point(0, 0).buffer(BIG_HUB_R, 256).difference(unary_union([Point(0, 0).buffer(BEAR / 2, 128), holes(CAP_HOLES, M5)]))
 
 
 def id_hub():
@@ -115,11 +104,6 @@ def id_layer():
 ID_SPACER_R = 23.5                                       # red team m2: straight-sided plates come in to r 23.87
 def id_spacer():
     return Point(0, 0).buffer(ID_SPACER_R, 256).difference(unary_union([Point(0, 0).buffer(RACE / 2, 96), holes(ID_M3, M3)]))
-
-
-ID_FLANGE_R = od_r(N_ID) + 3.0
-def id_flange():
-    return Point(0, 0).buffer(ID_FLANGE_R, 256).difference(unary_union([Point(0, 0).buffer(RACE / 2, 96), holes(ID_M3, M3)]))
 
 
 def parts():
@@ -142,11 +126,12 @@ def checks(prt):
     out = []
     for n in (N_BIG, N_ID):
         out.append((True, f"{n}T: PD {2 * pr(n):.2f}, OD {2 * od_r(n):.2f}, root r {root(n):.2f}; link plates reach in to r {pr(n) - PLATE_H2:.2f}"))
-    out.append((21 - M5 / 2 - BEAR / 2 >= WOOD, f"26T: r21 M5 to the 608 seat {21 - M5 / 2 - BEAR / 2:.2f}"))
+    rs_ = sorted({round(math.hypot(*q), 2) for q in BIG_HOLES})
+    out.append((len(BIG_HOLES) == 12, f"26T: {len(BIG_HOLES)} M5 on a {GRID:.0f} grid, at r {rs_}"))
+    out.append((min(math.hypot(*q) for q in BIG_HOLES) - M5 / 2 - BEAR / 2 >= WOOD, f"26T: grid M5 to the 608 seat {min(math.hypot(*q) for q in BIG_HOLES) - M5 / 2 - BEAR / 2:.2f}"))
+    out.append((GRID - M5 >= WOOD, f"26T: wood between grid holes {GRID - M5:.1f}"))
     out.append((BIG_SPACER_R <= pr(N_BIG) - PLATE_H2 - 0.5, f"26T spacer r {BIG_SPACER_R} inside the link plates ({pr(N_BIG) - PLATE_H2:.2f})"))
-    out.append((BIG_SPACER_R - (21 + M5 / 2) >= WOOD, f"26T spacer: wood outside the r21 holes {BIG_SPACER_R - 21 - M5 / 2:.2f}"))
-    c = math.hypot(*BIG_HOLES[1]) * math.cos(math.radians(45))
-    out.append((abs(BIG_HOLES[1][1] - BIG_HOLES[3][1]) < 1e-6, f"26T: r41 holes of two adjacent spokes on a chord {c:.2f} from the axle (KP08 bore offset to match)"))
+    out.append((BIG_SPACER_R - max(math.hypot(*q) for q in CAP_HOLES) - M5 / 2 >= WOOD, f"26T cap r {BIG_SPACER_R}: {len(CAP_HOLES)} grid holes, wood outside {BIG_SPACER_R - max(math.hypot(*q) for q in CAP_HOLES) - M5 / 2:.2f}"))
     out.append((18 - M3 / 2 - BEAR / 2 >= WOOD and root(N_ID) - 18 - M3 / 2 >= WOOD,
                 f"15T: M3 at r18: {18 - M3 / 2 - BEAR / 2:.2f} to the seat, {root(N_ID) - SEAT_CLR - 18 - M3 / 2:.2f} to the true seat bottoms"))
     out.append((ID_SPACER_R - 18 - M3 / 2 >= WOOD, f"15T spacer r {ID_SPACER_R:.2f}: wood outside the M3 {ID_SPACER_R - 18 - M3 / 2:.2f}"))
@@ -154,16 +139,14 @@ def checks(prt):
     for nm_, n_, rc in (("26T", N_BIG, BIG_SPACER_R), ("15T", N_ID, ID_SPACER_R)):
         inner = pr(n_) * math.cos(math.pi / n_) - PLATE_H2          # straight-sided plate's inner edge at mid-span (chord sag)
         out.append((rc <= inner - 0.3, f"{nm_} cap r {rc} vs straight link plates' inner edge {inner:.2f} (0.3 clear)"))
-    seat_bottom = root(N_BIG) - SEAT_CLR
-    w = seat_bottom - (big_windows().exterior.distance(Point(0, 0)) if False else max(math.hypot(*c) for c in big_windows().geoms[0].exterior.coords) if hasattr(big_windows(), "geoms") else max(math.hypot(*c) for c in big_windows().exterior.coords))
-    out.append((w >= WOOD - 0.01, f"26T: window rim to the true seat bottom (r {seat_bottom:.2f}): {w:.2f}"))
-    out.append((root(N_BIG) - SEAT_CLR - 41 - M5 / 2 >= WOOD, f"26T: r41 M5 to the true seat bottom {root(N_BIG) - SEAT_CLR - 41 - M5 / 2:.2f}"))
-    out.append((True, "stack 5 plies = 13.15; caps 2.63 sit inside the link plates (no flanges); M5x25 / M3x20"))
-    plate_in_45 = 46.4 - SEAT_CLR                                     # red team 2: link plates' inner edge at the r41 spokes, worst case
+    rmax = max(math.hypot(*q) for q in BIG_HOLES)
+    out.append((root(N_BIG) - SEAT_CLR - rmax - M5 / 2 >= WOOD, f"26T: outermost grid M5 (r {rmax:.0f}) to the true seat bottom {root(N_BIG) - SEAT_CLR - rmax - M5 / 2:.2f}"))
+    out.append((True, "stack 5 plies = 13.15; caps inside the link plates; the caps are bolted by the grid M5s (no M3 needed on the 26T); M5x25 / M3x20"))
+    plate_in = 46.3 - SEAT_CLR                                        # link plates' inner edge, straight plates, worst case
     for nm_, rr_ in (("D8 round standoff", 4.0), ("M5 socket head D8.5", 4.25), ("AF8 hex (corners)", 4.62), ("D10 washer", 5.0)):
-        cl = plate_in_45 - 41 - rr_
-        out.append((cl >= 0.5 or "washer" in nm_ or "hex" in nm_, f"r41 hardware: {nm_} reaches r {41 + rr_:.2f}, {cl:.2f} to the link plates ({'OK' if cl >= 0.5 else 'DO NOT USE'})"))
-    out.append((BIG_HUB_R + 0.3 <= 38.5 and BIG_HUB_R - 21 - M5 / 2 >= WOOD, f"26T hub r {BIG_HUB_R}: clear of the r41 holes, {BIG_HUB_R - 21 - M5 / 2:.1f} wood outside r21"))
+        cl = plate_in - rmax - rr_
+        out.append((cl >= 0.5, f"r{rmax:.0f} grid hardware: {nm_} reaches r {rmax + rr_:.2f}, {cl:.2f} to the link plates"))
+    out.append((BIG_HUB_R - max(math.hypot(*q) for q in CAP_HOLES) - M5 / 2 >= WOOD, f"26T hub r {BIG_HUB_R} (spare, replaces one tooth layer if tight)"))
     for nm, (g, _, _) in prt.items():
         bad = thin(g, WOOD)
         if "layer" in nm:

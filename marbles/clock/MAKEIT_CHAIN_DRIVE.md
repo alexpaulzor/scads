@@ -49,3 +49,10 @@ Yes, but only as a RIGID drive: the 26T bolted to the top arm, no end stops.
 - **Pass 1:** found the flanges hitting the chain, the two-bungee non-rigidity, mis-placed idlers, the missing pendulum forces. All fixed.
 - **Pass 2:** found a pendulum sign error (fixed, window re-swept), the r41 hardware clearance (rule added), the no-float risk (spare hubs added).
 - **Open disagreements:** none on the parts. Items 1–6 above are open by nature (they need your hardware, or the stack-up design).
+
+## Rev 3 (Alex, after the report)
+- **26T:** solid (no windows), with a full 20 mm grid of M5.0 (12 holes at r 20 / 28.3 / 40). New G-code: f115 layer (~3.0 min), f116 cap (r 35, ~1.6), f117 hub (~1.6). They supersede f109, f110 and f113.
+- **The caps hold the 608:** 14 mm bore on the outer race, bolted by the 8 inner grid M5s. The 26T needs no M3s.
+- **The 15T is too small for a 20 mm M5 grid:** a hole at r 20 would leave 3.9 mm to the seat bottom. It keeps its 3 × M3 + caps (f111, f112, f114 unchanged).
+- **Bearing:** the top arm runs on the 26T's own 608 (no KP08). Bolt the 2020 to any grid row on M5 standoffs ≥ 9 mm. A second identical stack on the far side of the beam gives a two-bearing hub, if needed.
+- **Hardware at r 40:** washers / socket heads / round standoffs all clear the link plates by ≥ 1.1 (checks).
