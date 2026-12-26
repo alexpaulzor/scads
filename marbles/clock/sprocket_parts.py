@@ -85,6 +85,16 @@ def big_spacer():
     return Point(0, 0).buffer(BIG_SPACER_R, 256).difference(unary_union([Point(0, 0).buffer(RACE / 2, 96), holes(CAP_HOLES, M5)]))
 
 
+# ---- 68T drive (3-arm lift, middle arm; same 20 grid, same caps/hub as the 26T)
+N_68 = 68
+_plate68 = pr(N_68) * math.cos(math.pi / N_68) - PLATE_H2 - SEAT_CLR          # link plates' inner edge, worst case
+_lim68 = min(root(N_68) - SEAT_CLR - WOOD - M5 / 2, _plate68 - 5.0 - 1.0)      # 4 wood to the seats AND a D10 washer 1 clear of the plates
+HOLES_68 = [(GRID * i, GRID * j) for i in range(-7, 8) for j in range(-7, 8)
+            if (i, j) != (0, 0) and math.hypot(GRID * i, GRID * j) <= _lim68]
+def s68_layer():
+    return teeth(N_68).difference(unary_union([Point(0, 0).buffer(BEAR / 2, 128), holes(HOLES_68, M5)]))
+
+
 # ---- 15T idler
 N_ID = 15
 ID_M3 = [polar(18.0, 90 + 120 * k) for k in range(3)]
@@ -110,6 +120,7 @@ def parts():
     return {
         "s26_layer": (big_layer(), 3, "26T tooth layer, 608 seat"),
         "s26_cap": (big_spacer(), 2, "26T cap (inside the link plates; holds the 608)"),
+        "s68_layer": (s68_layer(), 3, "68T tooth layer (middle arm); uses the 26T caps/hub"),
         "s26_hub": (big_hub(), 1, "26T hub: swap for a tooth layer if the chain is tight"),
         "i15_layer": (id_layer(), 6, "15T idler tooth layer (3 per idler, 2 idlers)"),
         "i15_cap": (id_spacer(), 4, "15T idler cap"),
@@ -147,10 +158,16 @@ def checks(prt):
         cl = plate_in - rmax - rr_
         out.append((cl >= 0.5, f"r{rmax:.0f} grid hardware: {nm_} reaches r {rmax + rr_:.2f}, {cl:.2f} to the link plates"))
     out.append((BIG_HUB_R - max(math.hypot(*q) for q in CAP_HOLES) - M5 / 2 >= WOOD, f"26T hub r {BIG_HUB_R} (spare, replaces one tooth layer if tight)"))
+    r68 = max(math.hypot(*q) for q in HOLES_68)
+    out.append((root(N_68) - SEAT_CLR - r68 - M5 / 2 >= WOOD, f"68T: {len(HOLES_68)} M5 on the 20 grid out to r {r68:.1f}; {root(N_68) - SEAT_CLR - r68 - M5 / 2:.2f} to the true seat bottom"))
+    out.append((_plate68 - r68 - 5.0 >= 1.0, f"68T: a D10 washer at the outermost hole is {_plate68 - r68 - 5.0:.2f} from the link plates (r {_plate68:.1f})"))
+    b68 = s68_layer().bounds
+    out.append((b68[2] - b68[0] <= 290 - 6 and b68[3] - b68[1] <= 290 - 6, f"68T as cut {b68[2] - b68[0]:.1f} x {b68[3] - b68[1]:.1f}: fits the 300x290 bed with >= 3 margin"))
+    out.append((all(q in HOLES_68 for q in CAP_HOLES), "68T: the 26T caps/hub (r 35, 8 inner grid holes) fit it as-is"))
     for nm, (g, _, _) in prt.items():
         bad = thin(g, WOOD)
         if "layer" in nm:
-            core = g.intersection(Point(0, 0).buffer(root(N_BIG if nm.startswith("s26") else N_ID) - 0.01, 256))
+            core = g.intersection(Point(0, 0).buffer(root(N_BIG if nm.startswith("s26") else (N_68 if nm.startswith("s68") else N_ID)) - 0.01, 256))
             bad = thin(core, WOOD)
         out.append((g.geom_type == "Polygon" and not bad, f"{nm}: one piece, no wood under {WOOD} inside the roots ({len(bad)} thin)"))
     return out
@@ -159,14 +176,14 @@ def checks(prt):
 def draw(prt, path):
     import matplotlib; matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    fig, axs = plt.subplots(2, 3, figsize=(14, 9))
+    fig, axs = plt.subplots(3, 3, figsize=(14, 13))
     for ax, (nm, (g, n, note)) in zip(axs.flat, prt.items()):
         ax.fill(*g.exterior.xy, fc="#d4a373", ec="k", lw=.5)
         for ri in g.interiors:
             ax.fill(*ri.xy, fc="w", ec="k", lw=.4)
         b = g.bounds
         ax.set_title(f"{nm} x{n}: {note}\n{b[2] - b[0]:.1f} x {b[3] - b[1]:.1f}", fontsize=8)
-        nn = N_BIG if nm.startswith("s26") else N_ID
+        nn = N_BIG if nm.startswith("s26") else (N_68 if nm.startswith("s68") else N_ID)
         ax.add_patch(plt.Circle((0, 0), pr(nn), fill=False, ec="b", ls=":", lw=.6))
         ax.add_patch(plt.Circle((0, 0), pr(nn) - PLATE_H2, fill=False, ec="r", ls="--", lw=.6))
         ax.set_aspect("equal")

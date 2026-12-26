@@ -81,17 +81,18 @@ def layout(rho_l, h, da, anchor_deg):
     return S, cs, anchors
 
 
-def path(th, S, cs, anchors):
+def path(th, S, cs, anchors, rs=None):
     """chain geometry with the pendulum at th (anchors fixed in the world, rotated into F)"""
+    rs = rs or RS
     AL, AR = rot(anchors[0], -th), rot(anchors[1], -th)
     C1, C2 = cs
     t1 = tangent_pt_circle(AL, C1, RI, True)
-    p1a, ps_in = tangent_circles(C1, RI, True, S, RS, False)
-    ps_out, p2a = tangent_circles(S, RS, False, C2, RI, True)
+    p1a, ps_in = tangent_circles(C1, RI, True, S, rs, False)
+    ps_out, p2a = tangent_circles(S, rs, False, C2, RI, True)
     # last span: from idler 2 to the right anchor (reverse: from AR to idler 2 wrapping ccw when walked backwards)
     t2 = tangent_pt_circle(AR, C2, RI, False)
     a1, w1 = arc(C1, RI, t1, p1a, True)
-    a_s, ws = arc(S, RS, ps_in, ps_out, False)
+    a_s, ws = arc(S, rs, ps_in, ps_out, False)
     a2, w2 = arc(C2, RI, p2a, t2, True)
     s_entry = np.hypot(*(t1 - AL)) + a1 + np.hypot(*(ps_in - p1a))
     total = s_entry + a_s + np.hypot(*(p2a - ps_out)) + a2 + np.hypot(*(AR - t2))
@@ -99,13 +100,14 @@ def path(th, S, cs, anchors):
     return s_entry, beta, total, (w1, ws, w2)
 
 
-def turn(th_list, rho_l, h, da=20.0, anchor_deg=60.0):
+def turn(th_list, rho_l, h, da=20.0, anchor_deg=60.0, rs=None):
     S, cs, anchors = layout(rho_l, h, da, anchor_deg)
-    s0, b0, L0, _ = path(0.0, S, cs, anchors)
+    rs = rs or RS
+    s0, b0, L0, _ = path(0.0, S, cs, anchors, rs)
     out = []
     for th in th_list:
-        s, b, L, w = path(th, S, cs, anchors)
-        phi = (b - b0) - (s - s0) / RS            # CCW-positive turn of the 26T in F's frame (rad)
+        s, b, L, w = path(th, S, cs, anchors, rs)
+        phi = (b - b0) - (s - s0) / rs            # CCW-positive turn of the sprocket in F's frame (rad)
         out.append((th, math.degrees(phi), L - L0, w))
     return out
 

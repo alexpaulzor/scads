@@ -21,24 +21,24 @@ t = T;
 TH = 20;                                  // pendulum amplitude
 th = TH * sin(360 * t);
 thdot = cos(360 * t);
-R = 269.2; XP = 30; PITCH = 517.3;          // REV 3: KP08 shimmed to 29 off the 2020 centreline (sprocket mounting chord)
+R = 266.0; XP = 30; PITCH = 510.7;          // REV 5: 3 arms, cup 266 from each arm's pivot
 ZS_STRIP = R * sin(180 - acos(49.5 / R));      // strip height above an arm's pivot
-D_TOP = 292.8;
-Z_CATCH = -D_TOP + ZS_STRIP - 12;               // the top drop (ball centre) on the frame catch, ~-40                                  // REV 3: top arm pivot = the 26T drive sprocket (chain_drive_layout.py)
+D_TOP = 149.4;                                  // REV 5: top arm pivot; its drop lands ~100 ABOVE the pendulum pivot on a frame catch
+Z_CATCH = -D_TOP + ZS_STRIP - 12;               // the top drop (ball centre) on the frame catch, ~+100 above the pivot
 PSI_BOT = 259.4; PSI_TOP = 93.6; PSI_MID = (PSI_BOT + PSI_TOP) / 2;
-GAIN = 4.35;                              // REV 4: taut chain (chain_kin.py) gives +89.9/-84.0 over -+20: ~4.35 average, drawn linear here
+GAIN = 4.35;                              // REV 5: 68T + chain line 640 (chain_kin): span 166 by +-19.1; drawn linear here
 CR = 60; CRK = norm([60, 5]); AX = -226;                     // crank 60 (on the beam), anchor 226 off the pivot: stops by +-15.3
 RB = 19.05 / 2;
-N = 2;
+N = 3;                                    // arms: k 0 bottom (y-), 1 middle (y+, on the chain), 2 top (y-)
 function clamp(v, a, b) = min(max(v, a), b);
 function psi_a(x) = PSI_MID - GAIN * x;                              // y- arms: top at +TH (rigid: ends move with the swing)
-function depth(k) = D_TOP + (N - 1 - k) * PITCH;                     // k 0 = bottom arm; the top arm's pivot is 205.8 below the pendulum pivot
+function depth(k) = D_TOP + (N - 1 - k) * PITCH;                     // k 0 = bottom arm
 function side(k) = (k % 2 == 0) ? -1 : 1;
 function psi(k) = psi_a(side(k) < 0 ? th : -th);
 function up(k) = (side(k) < 0 ? thdot : -thdot) > 0;                 // arm k moving bottom -> top
 function cupang(k) = side(k) < 0 ? -CUP_ANG : CUP_ANG;                // the y- arm is the same part turned over (mirrored in this view)
 function crank(k) = psi(k) - cupang(k) + (side(k) < 0 ? atan2(-1, -60) : atan2(1, 60));   // the SK8 stub's angle
-CUP_ANG = atan2(11, 269);                 // cup (s 350, n 40) from the pivot (s 81, n 29: KP08 on ~4 mm of washers)
+CUP_ANG = atan2(11, 265.8);                 // cup (s 350, n 40) from the pivot (s 81, n 29: KP08 on ~4 mm of washers)
 
 module beam(l, w = 15) { cube([l, w, w]); }
 module ball() { color("SteelBlue") sphere(r = RB, $fn = 24); }
@@ -53,8 +53,8 @@ module arm(s, crank_out) {
     color("DimGray") translate([cx - 21, s > 0 ? 20 : -40, -19]) cube([42, 20, 14]);
     color("Gainsboro") translate([cx, 0, 1]) rotate([90, 0, 0]) cylinder(d = 8, h = 90, center = true, $fn = 12);
     // magnet holder 100 x 100 at the far end, bottom edge flush with the beam's far edge, cup on the KP08 side
-    color("BurlyWood", .9) translate([319 - 100, s > 0 ? 14.74 : -20, -49]) cube([100, 5.26, 100]);
-    color("Black") translate([269, s > 0 ? 14.6 : -14.6, 11]) rotate([90, 0, 0]) cylinder(r = 6, h = 1, center = true, $fn = 24);
+    color("BurlyWood", .9) translate([265.8 - 50, s > 0 ? 14.74 : -20, -49]) cube([100, 5.26, 100]);
+    color("Black") translate([265.8, s > 0 ? 14.6 : -14.6, 11]) rotate([90, 0, 0]) cylinder(r = 6, h = 1, center = true, $fn = 24);
 }
 
 module shelf(z, deliver_side) {
@@ -67,22 +67,23 @@ module shelf(z, deliver_side) {
 
 // ---------------- fixed frame
 color("DarkSlateGray") {
-    translate([-260, 40, 180]) cube([520, 20, 20]);                                    // top beam (y+ side)
-    translate([-10, 40, -20]) cube([20, 20, 200]);                                     // post down to the pivot
+    translate([-300, 40, 330]) cube([600, 20, 20]);                                    // top beam (y+ side), above the top arm's sweep
+    translate([-10, 40, -20]) cube([20, 20, 350]);                                     // post down to the pivot
     translate([0, 10, 0]) rotate([-90, 0, 0]) cylinder(d = 8, h = 40, $fn = 16);       // pendulum pivot, from the y+ side
     // frame-fixed catch at the pivot + downhill chute (the start of the track / clock)
     translate([-50, -12.6, Z_CATCH - RB - 3]) cube([40, 25.2, 3]);                       // wide: F's face moves +-15 here
     translate([-50, -12.6, Z_CATCH - RB - 3]) rotate([0, 6, 0]) translate([-300, 0, 0]) cube([300, 25.2, 3]);
     translate([-52.6, -12.6, Z_CATCH - RB - 3]) cube([2.6, 25.2, 3]);
+    translate([-10, -12.6, Z_CATCH - RB - 3]) cube([3, 25.2, 40]);                       // stop wall: strips the top arm's ball (F isn't up here)
     translate([AX, 0, 0]) rotate([90, 0, 0]) cylinder(d = 8, h = 120, center = true, $fn = 16);   // drive anchor stub
-    translate([AX - 10, -70, -10]) cube([20, 20, 210]);
+    translate([AX - 10, -70, 330]) cube([20, 20, 20]);
 }
 // fabric catch funnel (fixed), under the hopper
 color("Khaki", .15) translate([0, 0, -depth(0) - 260]) cylinder(r1 = 40, r2 = 300, h = 160, $fn = 32);
 
 // ---------------- pendulum
 rotate([0, th, 0]) {
-    color("LightSlateGray") translate([-10, -10, -depth(0) - 230]) cube([20, 20, depth(0) + 330]);   // F (runs ~100 above the pivot)
+    color("LightSlateGray") translate([-10, -10, -depth(0) - 290]) cube([20, 20, depth(0) + 300]);   // F: from the pivot down (NOT above it)
     // hopper at the bottom arm's pickup point
     color("Gold", .6) translate([-80, -22, -depth(0) - 217.8 - 25]) cube([70, 44, 30]);
     for (k = [0 : N - 1]) {
@@ -114,26 +115,26 @@ module rod(a, b, y, c) {
 }
 for (k = [0 : N - 2]) rod(pin(k + 1), pin(k), (k % 2 == 0) ? 45 : -45, "RoyalBlue");
 // ---------------- chain drive (REV 4: taut, idlers on r RHO_L + RI at +-20 deg, ends: left rigid, right spring)
-RS = 52.68; RI = 30.54; RHO_L = 246; YC = 51;          // chain plane on the TOP arm's side (y+), outboard of it
-AS = atan2(XP, D_TOP);                                                     // the 26T's radial line from the down-vertical
+RS = 137.5; RI = 30.54; RHO_L = 640; YC = 51; KC = 1; DA = 16;    // REV 5: 68T on the MIDDLE arm (y+), chain line r 640, idlers +-16;          // chain plane on the TOP arm's side (y+), outboard of it
+AS = atan2(XP, depth(KC));                                                     // the 26T's radial line from the down-vertical
 function onr(r, a) = [r * sin(a), -r * cos(a)];
-IDL = [onr(RHO_L + RI, AS - 20), onr(RHO_L + RI, AS + 20)];
+IDL = [onr(RHO_L + RI, AS - DA), onr(RHO_L + RI, AS + DA)];
 function w(p) = [p[0] * cos(th) + p[1] * sin(th), -p[0] * sin(th) + p[1] * cos(th)];      // F frame -> world
 rotate([0, th, 0]) {
-    translate([XP, YC, -depth(N - 1)]) rotate([0, -(psi(N - 1)), 0]) rotate([90, 0, 0]) {
-        color("Peru") cylinder(r = RS + 2.6, h = 7.9, center = true, $fn = 26);
+    translate([XP, YC, -depth(KC)]) rotate([0, -(psi(KC)), 0]) rotate([90, 0, 0]) {
+        color("Peru") cylinder(r = RS + 2.6, h = 7.9, center = true, $fn = 68);
         color("SaddleBrown") cylinder(r = 30, h = 13.2, center = true, $fn = 32);                  // caps
         color("Black") translate([RS - 4, 0, 0]) cylinder(r = 3, h = 9, center = true, $fn = 8);   // mark (shows rotation)
     }
     for (c = IDL) translate([c[0], YC, c[1]]) rotate([90, 0, 0]) { color("Peru") cylinder(r = RI + 2.4, h = 7.9, center = true, $fn = 15); color("SaddleBrown") cylinder(r = 23.5, h = 13.2, center = true, $fn = 24); }
     // the U (moves with F): legs from the idlers down to the 26T, wrap under it
-    color("DimGray") for (k = [0, 1]) hull() { translate([XP + (k == 0 ? -RS : RS), YC, -depth(N - 1)]) cube([4, 8, 1], center = true); translate([IDL[k][0] + (k == 0 ? RI : -RI) * 0.7, YC, IDL[k][1] - RI * 0.5]) cube([4, 8, 1], center = true); }
-    color("DimGray") translate([XP, YC, -depth(N - 1)]) rotate([90, 0, 0]) difference() { cylinder(r = RS + 2, h = 8, center = true, $fn = 48); cylinder(r = RS - 2, h = 9, center = true, $fn = 48); translate([-RS - 5, 0, -5]) cube([2 * RS + 10, RS + 5, 10]); }
+    color("DimGray") for (k = [0, 1]) hull() { translate([XP + (k == 0 ? -RS : RS), YC, -depth(KC)]) cube([4, 8, 1], center = true); translate([IDL[k][0] + (k == 0 ? RI : -RI) * 0.7, YC, IDL[k][1] - RI * 0.5]) cube([4, 8, 1], center = true); }
+    color("DimGray") translate([XP, YC, -depth(KC)]) rotate([90, 0, 0]) difference() { cylinder(r = RS + 2, h = 8, center = true, $fn = 48); cylinder(r = RS - 2, h = 9, center = true, $fn = 48); translate([-RS - 5, 0, -5]) cube([2 * RS + 10, RS + 5, 10]); }
 }
 // free spans (frame): anchors on r RHO_L at +-60 deg from the 26T's line, to the idler tops (world); left rigid, right spring
 for (k = [0, 1]) {
-    a = onr(RHO_L, AS + (k == 0 ? -60 : 60));
-    t = w(onr(RHO_L, AS + (k == 0 ? -20 : 20)));
+    a = onr(RHO_L, AS + (k == 0 ? -(DA + 40) : DA + 40));
+    t = w(onr(RHO_L, AS + (k == 0 ? -DA : DA)));
     v = t - a; L = norm(v); ang = atan2(v[1], v[0]);
     color("DimGray") translate([a[0], YC, a[1]]) rotate([0, -ang, 0]) translate([0, -4, -2]) cube([L, 8, 4]);
     color(k == 0 ? "Black" : "Red") translate([a[0] - 8, YC - 8, a[1] - 8]) cube([16, 16, 16]);      // black = rigid bolt, red = spring

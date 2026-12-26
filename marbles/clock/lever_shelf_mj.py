@@ -65,17 +65,22 @@ def xml():
 {lev("A", 0, 1)}{lev("B", PITCH, -1)}{balls}</worldbody></mujoco>'''
 
 MID_PSI = 176.5
+CHAIN = os.environ.get("CHAIN", "B")      # which arm of the pair the chain drives (A = the lower one)
+TPH = E("TPH", 0.0)                        # phase offset (half periods): 1 = the pair runs half a swing later
 if os.environ.get("PROF") == "table":
     import chain_kin as CK
     _ths = list(np.linspace(-30, 30, 121))
-    _res = CK.turn(_ths, E("RHO", 250.0), E("RHO", 250.0) + CK.RI + 30.0)
+    _h = E("CHAIN_H", E("RHO", 250.0) + CK.RI + 30.0)
+    _rs = E("CHAIN_RS", 0) or None
+    _res = CK.turn(_ths, E("RHO", 250.0), _h, E("CHAIN_DA", 20.0), E("CHAIN_DA", 20.0) + 40.0, _rs)
     TB_TH = np.array(_ths); TB_PHI = np.array([r[1] for r in _res]); TB_DPHI = np.gradient(TB_PHI, TB_TH)
 T0 = math.acos((PHI - math.radians(2)) / A0) / math.pi      # A on its way up, 2 deg past the pickup crossing (hopper); sin profile
 if os.environ.get("PROF") == "table":
     _tt = np.linspace(0, 1, 2001)
     def _qa(t):
-        th = E("SW", 20) * math.cos(math.pi * t)
-        return -(np.interp(th, TB_TH, TB_PHI) + E("Q0", -3.5)) + 2 * (MID_PSI - 180)
+        th = E("SW", 20) * math.cos(math.pi * (t + TPH))
+        qc = np.interp(th, TB_TH, TB_PHI) + E("Q0", -3.5)
+        return qc if CHAIN == "A" else -qc + 2 * (MID_PSI - 180)
     T0 = next(t for t in _tt if math.radians(_qa(t)) < PHI - math.radians(2))
 if os.environ.get("PROF", "sin") == "lin":   # sprocket: A passes the pickup crossing on the way up when GAIN*theta = PHI - 2deg
     T0 = math.acos(min(1.0, (PHI - math.radians(2)) / (E("GAIN", 5.9) * math.radians(E("SW", 20))))) / math.pi
@@ -96,12 +101,14 @@ def run():
         if PROF == "sin":
             return s * A0 * math.cos(math.pi * t), -s * A0 * math.pi * math.sin(math.pi * t)
         if PROF == "table":      # chain drive (chain_kin.py): B (top arm) on the chain, A follows as its mirror (rigid link, ends exact)
-            th = SW * math.cos(math.pi * t); thd = -SW * math.pi * math.sin(math.pi * t)
+            ph_ = math.pi * (t + TPH)
+            th = SW * math.cos(ph_); thd = -SW * math.pi * math.sin(ph_)
             phi = np.interp(th, TB_TH, TB_PHI); dphi = np.interp(th, TB_TH, TB_DPHI)
-            qb = math.radians(phi + E("Q0", -3.5)); qbd = math.radians(dphi * thd)
-            if s < 0:
-                return qb, qbd
-            return -qb + math.radians(2 * (MID_PSI - 180)), -qbd
+            qc = math.radians(phi + E("Q0", -3.5)); qcd = math.radians(dphi * thd)       # the chain-driven arm
+            qm, qmd = -qc + math.radians(2 * (MID_PSI - 180)), -qcd                    # its neighbour (crossed link, mirror)
+            if CHAIN == "B":
+                return (qc, qcd) if s < 0 else (qm, qmd)
+            return (qc, qcd) if s > 0 else (qm, qmd)
         th = math.radians(SW) * math.cos(math.pi * t); thd = -math.radians(SW) * math.pi * math.sin(math.pi * t)
         q = s * GAIN * th + math.radians(E("Q0", 0)); qd = s * GAIN * thd     # Q0: mid-stroke offset (deg)
         qc = min(max(q, -A0), lo)
@@ -125,7 +132,7 @@ def run():
         d.xfrc_applied[:] = 0
         PEND = int(E("PEND", 0)); DPIV = E("DPIV", 517.3 + E("RHO", 246.0) + 30.54 + 30.0) * MM     # lower arm depth: pitch + the top arm's
         if PEND:
-            thp = -math.radians(SWP) * math.cos(math.pi * t); w_ = math.radians(SWP) * math.pi * math.sin(math.pi * t)   # red team 2 M1: same swing sense as chain_kin
+            thp = -math.radians(SWP) * math.cos(math.pi * (t + TPH)); w_ = math.radians(SWP) * math.pi * math.sin(math.pi * (t + TPH))   # red team 2 M1: same swing sense as chain_kin
             al_ = -math.pi ** 2 * thp
             m.opt.gravity[:] = [9.81 * math.sin(thp), 0, -9.81 * math.cos(thp)]
         for i, b in enumerate(bid):
@@ -162,7 +169,7 @@ def run():
                 g = m.geom(nm).id
                 if g in (con.geom1, con.geom2):
                     fr6 = np.zeros(6); mujoco.mj_contactForce(m, d, k, fr6); peak[nm] = max(peak[nm], abs(fr6[0]))
-    keys = ("PROF", "SW", "GAIN", "Q0", "RHO", "BOT_OVER", "KA", "KB", "FLOORW", "TILT", "LIP", "DROP", "PEND", "DPIV", "NB", "T", "F0", "R", "A0")
+    keys = ("PROF", "CHAIN", "TPH", "CHAIN_RS", "CHAIN_H", "CHAIN_DA", "SW", "GAIN", "Q0", "RHO", "BOT_OVER", "KA", "KB", "FLOORW", "TILT", "LIP", "DROP", "PEND", "DPIV", "NB", "T", "F0", "R", "A0")
     print("inputs: " + " ".join(f"{k}={os.environ[k]}" for k in keys if k in os.environ))
     print(f"R {R*1e3:.0f} A0 {math.degrees(A0):.1f} F0 {F0} drop {DROP*1e3:.0f} tilt {math.degrees(TILT):.0f} lip {LIP*1e3:.0f} "
           f"pitch {PITCH*1e3:.0f}: {state} peaks " + " ".join(f"{k} {v:.1f}" for k, v in peak.items()) + f" {log}")
