@@ -1,0 +1,57 @@
+# /makeit: 3-arm lever lift, 68T on the middle arm (2026-12-26)
+
+## Verdict
+**Don't cut the links yet.** The chain drive, the 68T, the layout and the hand-offs all check out. But the rigid crossed
+2020 links between the arms **pass dead centre above ±19.1° of swing** (red team 3, reproduced). Pick one of the two
+fixes below. Both have been checked in the sim; neither has been checked mechanically in detail.
+
+## What's made and checked
+| Item | Numbers | Check |
+|---|---|---|
+| Layout | R 266, pitch 510.7, arm pivots 149.4 / 660.1 / 1170.8 below the pendulum pivot | red team reproduced |
+| Lift | pickup z −1432.2 → top drop z +100 = **1532 mm** | red team (I had claimed ~1544) |
+| Chain | #40, frame chain line r 640, 15T idlers ±16° on F, 68T r 137.5 on the middle arm, left end rigid, right end spring ≥ 25 N | `chain_kin.py`: span 166.0° at ±19.1, 173.8 at ±20, 190.9 at ±22, 208 at ±24; idler wrap ≥ 22.8° (≥ 22.3 at ±24, under 1 tooth); 68T wrap 139.9°; spring take-up ≤ 18 mm |
+| 68T part `s68_layer` (f118) | 279.6 square, 120 × M5.0 grid out to r 121.7, 608 seat; caps/hub = the 26T ones (r 35) | all `checks()` pass; G-code X/Y −0.04 … 279.64, inside 300 × 290 |
+| Hand-off sims (mirror followers) | 4 N: clean at 19–22°; 8 N: 19–24°; 2 N: 19–20°; all lost at 17–18° | `three_arm_sweep.txt` (inputs: PROF=table RHO 640 CHAIN_H 660.1 DA 16 RS 137.5 Q0 −6.1 PEND=1, pair1 CHAIN=B TPH 0 DPIV 1170.8, pair2 CHAIN=A TPH 1 DPIV 660.1) |
+| Fix sims | stops + clutch on the middle arm, followers on the REAL 4-bar: 3/3 at 19.1, 20 and 22 in both pairs; peak F contact 99.9 N (vs 70 mirror) | `redteam3_fix_sims.txt` |
+
+## BLOCKER: the follower drive. Pick one.
+| | **A. Crossed cord drums** (recommended) | **B. Stops + elastic clutch on the middle arm** |
+|---|---|---|
+| How | a ply drum (r 40) on each arm axle, 2 cords per pair crossing → follower = exact mirror of the middle arm | stops on F at 93.6 / 259.4 for the middle arm; 68T free on its 608, bungee loops 68T↔arm; keep the 2020 links |
+| Swing window | the sims as they stand: 19–22 (4 N), 19–24 (8 N) | 19.1–22 checked at 4 N; overswing only winds the clutch (~21° per end at ±24) |
+| Parts | 4 drums (2 on the middle axle), cord, 2 tensioners; follower axles pass through F to the y+ side | 2 stops, bungees, a crank pin that must get from the arm, PAST the free-turning 68T, out to the link planes (arc slot in the 68T, or a crank outside r 150) |
+| Risks | cord stretch/backlash; ~17 N per cord at r 40; each cord needs ≥ 228° of wind | the crank pin is a ~52 mm cantilever M5 (weak); the 68T becomes a custom part; abrupt stop at each end |
+| Kills | M1 (the link collisions) | nothing extra |
+
+## Other red-team findings
+**Fixed**
+- The model header was stale, and the old anchor stub was still drawn.
+- The hopper was drawn 43 mm too high (it is now at the pickup, z −1432).
+- The caps were drawn r 30 (now r 35).
+- The chain plane moves to YC 53, so the tooth face is 9 off the arm and clears it by the rule.
+- The catch was drawn on the wrong side of F (see below).
+
+**Open, for you to decide**
+1. **Your top catch**: the stripper must be near **world x +12, z +101, inside y ±10**. The top cup crosses there at swing −17.6° and overtravels to x +69 at ±20. The holder face is at y −14.7. In the model, the orange box marks that zone.
+2. **Pendulum load (not simulated)**:
+   - The chain path shortens 13.6 mm at ±20°. With a 25 N spring that is 1.95 Nm of *destabilising* torque, about the same as a light F's restoring torque.
+   - An unbalanced arm reflects ~1.5 Nm onto the pendulum (gain ~4.4). Reflected inertia is ~0.56 kg·m².
+   - → **Counterweight the arms**, and weigh F before trusting the 2 s period.
+   - Moving the frame anchors off r 640 may null the path-length change (not searched).
+3. **Bearings**: the middle arm, the 68T, the chain pull (~47 N) and the drive forces all hang on one 608 and one cantilevered SK8. → Add a second bearing (KP08 on the arm's other face).
+4. **Idler brackets and axial stack are not designed**:
+   - The left idler sits inside the arm's sweep.
+   - Its bracket must come from y > 63, from the +x side beyond r ~95.
+5. **Top arm passes over the pendulum pivot** each stroke. Pendulum pivot hardware must stay at y > −18 or y < −45.
+6. **Fit tests**:
+   - 68T tooth stack 7.89 vs chain inner width 7.92.
+   - #40 plate height is my estimate (12.0).
+   - The 15T idler is a deviation from your 13T.
+7. **Magnets**: use 4 N or stronger. At 2 N the window is only 19–20°.
+
+## Files
+- `marbles/clock/lever_lift.scad` (REV 6), `chain_kin.py`, `lever_shelf_mj.py`, `sprocket_parts.py`
+- `marbles/views/still_rev6_overall.png`, `lever_lift_*.gif`, `still_*.png`
+- Reports: `marbles/validate/reports/disc_lift/three_arm_sweep.txt`, `redteam3_fix_sims.txt`
+- G-code (gitignored, sent): f118 s68_layer (14.6 min), f115/f116/f117 (26T layer/cap/hub, used as 68T caps/hub), f111/f112/f114 (15T idler)

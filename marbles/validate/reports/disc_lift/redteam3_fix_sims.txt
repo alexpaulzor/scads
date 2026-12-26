@@ -1,0 +1,62 @@
+# Red team 3 fix sims (patched lever_shelf_mj.py copies: mj_clip.py = arms clipped at stops 93.6/259.4; mj_fol.py = followers on the real rigid 4-bar table). F0 4 N.
+== fol_p1_19.1.txt
+inputs: PROF=table CHAIN=B TPH=0 CHAIN_RS=137.5 CHAIN_H=660.1 CHAIN_DA=16 SW=19.1 Q0=-6.1 RHO=640 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 DPIV=1170.8 T=7 F0=4 R=266 A0=170
+R 266 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 511: ['done', 'done', 'done'] peaks F 34.9 floor 5.9 lip 8.0 keepA 0.0 keepB 0.0 [(1.76, 0, 'done', (-82, 6, 752)), (3.76, 1, 'done', (-82, 6, 752)), (5.76, 2, 'done', (-82, 6, 752))]
+== fol_p1_20.txt
+inputs: PROF=table CHAIN=B TPH=0 CHAIN_RS=137.5 CHAIN_H=660.1 CHAIN_DA=16 SW=20 Q0=-6.1 RHO=640 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 DPIV=1170.8 T=7 F0=4 R=266 A0=170
+R 266 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 511: ['done', 'done', 'done'] peaks F 64.5 floor 10.7 lip 11.7 keepA 0.0 keepB 0.0 [(1.74, 0, 'done', (-82, 6, 752)), (3.74, 1, 'done', (-82, 6, 752)), (5.74, 2, 'done', (-82, 6, 752))]
+== fol_p1_22.txt
+inputs: PROF=table CHAIN=B TPH=0 CHAIN_RS=137.5 CHAIN_H=660.1 CHAIN_DA=16 SW=22 Q0=-6.1 RHO=640 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 DPIV=1170.8 T=7 F0=4 R=266 A0=170
+R 266 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 511: ['done', 'done', 'done'] peaks F 99.9 floor 8.9 lip 13.1 keepA 0.0 keepB 0.0 [(1.72, 0, 'done', (-82, 6, 752)), (3.72, 1, 'done', (-82, 6, 752)), (5.72, 2, 'done', (-82, 6, 752))]
+== fol_p2_19.1.txt
+inputs: PROF=table CHAIN=A TPH=1 CHAIN_RS=137.5 CHAIN_H=660.1 CHAIN_DA=16 SW=19.1 Q0=-6.1 RHO=640 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 DPIV=660.1 T=7 F0=4 R=266 A0=170
+R 266 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 511: ['done', 'done', 'done'] peaks F 38.9 floor 6.7 lip 6.9 keepA 0.0 keepB 0.0 [(1.76, 0, 'done', (-82, 6, 752)), (3.76, 1, 'done', (-82, 6, 752)), (5.76, 2, 'done', (-82, 6, 752))]
+== fol_p2_20.txt
+inputs: PROF=table CHAIN=A TPH=1 CHAIN_RS=137.5 CHAIN_H=660.1 CHAIN_DA=16 SW=20 Q0=-6.1 RHO=640 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 DPIV=660.1 T=7 F0=4 R=266 A0=170
+R 266 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 511: ['done', 'done', 'done'] peaks F 45.4 floor 7.9 lip 9.4 keepA 0.0 keepB 0.0 [(1.74, 0, 'done', (-82, 6, 752)), (3.74, 1, 'done', (-82, 6, 752)), (5.74, 2, 'done', (-82, 6, 752))]
+== fol_p2_22.txt
+inputs: PROF=table CHAIN=A TPH=1 CHAIN_RS=137.5 CHAIN_H=660.1 CHAIN_DA=16 SW=22 Q0=-6.1 RHO=640 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 DPIV=660.1 T=7 F0=4 R=266 A0=170
+R 266 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 511: ['done', 'done', 'done'] peaks F 65.2 floor 9.7 lip 12.7 keepA 0.0 keepB 0.0 [(1.72, 0, 'done', (-82, 6, 752)), (3.72, 1, 'done', (-82, 6, 752)), (5.72, 2, 'done', (-82, 6, 752))]
+== clip_sw20_CHAIN_A_TPH_1_DPIV_660.1_CLIP_MID_1.txt
+inputs: PROF=table CHAIN=A TPH=1 CHAIN_RS=137.5 CHAIN_H=660.1 CHAIN_DA=16 SW=20 Q0=-6.1 RHO=640 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 DPIV=660.1 T=7 F0=4 R=266 A0=170
+R 266 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 511: ['done', 'done', 'done'] peaks F 45.4 floor 7.8 lip 11.0 keepA 0.0 keepB 0.0 [(1.76, 0, 'done', (-82, 6, 752)), (3.76, 1, 'done', (-82, 6, 752)), (5.76, 2, 'done', (-82, 6, 752))]
+== clip_sw20_CHAIN_B_TPH_0_DPIV_1170.8_CLIP_MID_1.txt
+inputs: PROF=table CHAIN=B TPH=0 CHAIN_RS=137.5 CHAIN_H=660.1 CHAIN_DA=16 SW=20 Q0=-6.1 RHO=640 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 DPIV=1170.8 T=7 F0=4 R=266 A0=170
+R 266 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 511: ['done', 'done', 'done'] peaks F 50.2 floor 8.3 lip 11.7 keepA 0.0 keepB 0.0 [(1.74, 0, 'done', (-82, 6, 752)), (3.74, 1, 'done', (-82, 6, 752)), (5.74, 2, 'done', (-82, 6, 752))]
+== clip_sw22_CHAIN_A_TPH_1_DPIV_660.1_CLIP_MID_1.txt
+inputs: PROF=table CHAIN=A TPH=1 CHAIN_RS=137.5 CHAIN_H=660.1 CHAIN_DA=16 SW=22 Q0=-6.1 RHO=640 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 DPIV=660.1 T=7 F0=4 R=266 A0=170
+R 266 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 511: ['done', 'done', 'done'] peaks F 65.2 floor 9.3 lip 17.8 keepA 0.0 keepB 0.0 [(1.73, 0, 'done', (-82, 6, 752)), (3.73, 1, 'done', (-82, 6, 752)), (5.73, 2, 'done', (-82, 6, 752))]
+== clip_sw22_CHAIN_B_TPH_0_DPIV_1170.8_CLIP_MID_1.txt
+inputs: PROF=table CHAIN=B TPH=0 CHAIN_RS=137.5 CHAIN_H=660.1 CHAIN_DA=16 SW=22 Q0=-6.1 RHO=640 BOT_OVER=90 KA=4 KB=0 FLOORW=10 TILT=0 LIP=3 PEND=1 DPIV=1170.8 T=7 F0=4 R=266 A0=170
+R 266 A0 170.0 F0 4.0 drop 12 tilt 0 lip 3 pitch 511: ['done', 'done', 'done'] peaks F 70.3 floor 10.0 lip 11.9 keepA 0.0 keepB 0.0 [(1.72, 0, 'done', (-82, 6, 752)), (3.72, 1, 'done', (-82, 6, 752)), (5.72, 2, 'done', (-82, 6, 752))]
+
+# rigid 4-bar closure (link.py)
+---- rigid link: follower psi vs middle psi
+follower 2: L at bottom-stop 510.2, at top-stop 510.4
+  mid   73.9: mirror  279.1 rigid sols [247.9 290. ]  min|f| 0.00
+  mid   81.9: mirror  271.1 rigid sols [255.  280.9]  min|f| 0.00
+  mid   89.8: mirror  263.2 rigid sols [259.4 274.3]  min|f| 0.00
+  mid   93.6: mirror  259.4 rigid sols [258.7 274. ]  min|f| 0.00
+  mid  120.0: mirror  233.0 rigid sols [230.1]  min|f| 0.00
+  mid  150.0: mirror  203.0 rigid sols [195.4]  min|f| 0.00
+  mid  176.5: mirror  176.5 rigid sols [167.7]  min|f| 0.01
+  mid  200.0: mirror  153.0 rigid sols [145.4]  min|f| 0.00
+  mid  230.0: mirror  123.0 rigid sols [119.3]  min|f| 0.00
+  mid  259.4: mirror   93.6 rigid sols [76.8 94. ]  min|f| 0.00
+  mid  263.6: mirror   89.4 rigid sols [83.1 88.7]  min|f| 0.00
+  mid  272.8: mirror   80.2 rigid sols []  min|f| 0.40
+  mid  282.0: mirror   71.0 rigid sols [80.8 94.7]  min|f| 0.00
+follower 0: L at bottom-stop 512.0, at top-stop 511.2
+  mid   73.9: mirror  279.1 rigid sols [246.5 283.2]  min|f| 0.00
+  mid   81.9: mirror  271.1 rigid sols [253.  278.4]  min|f| 0.00
+  mid   89.8: mirror  263.2 rigid sols [257. 276.]  min|f| 0.00
+  mid   93.6: mirror  259.4 rigid sols [257.3 276.5]  min|f| 0.00
+  mid  120.0: mirror  233.0 rigid sols [242.2]  min|f| 0.00
+  mid  150.0: mirror  203.0 rigid sols [217.9]  min|f| 0.00
+  mid  176.5: mirror  176.5 rigid sols [194.]  min|f| 0.00
+  mid  200.0: mirror  153.0 rigid sols [170.4]  min|f| 0.00
+  mid  230.0: mirror  123.0 rigid sols [136.5]  min|f| 0.00
+  mid  259.4: mirror   93.6 rigid sols [79.7 96.8]  min|f| 0.00
+  mid  263.6: mirror   89.4 rigid sols []  min|f| 0.27
+  mid  272.8: mirror   80.2 rigid sols []  min|f| 0.88
+  mid  282.0: mirror   71.0 rigid sols [79.6 90.9]  min|f| 0.00

@@ -1,20 +1,11 @@
-// Lever lift on the pendulum, "as we have it now" (2026-12-25). Animate with $t (one pendulum period).
-// World: pendulum pivot at the origin, x across, y along the rods, z up. Units mm.
-// F (2020) hangs from the pivot and swings +-TH in the x-z plane (the disc/lever plane).
-// REV 2 (Alex): arms = 2020 x 400 (the y- arms are the same part turned over), M5 hardware, no cantilever plate. One arm build for both sides:
-//   KP08 on one edge face, bore 81 from the beam's short end (on ~5 mm of washers so its bore lines up with the SK8's);
-//   crank pin = an 8 mm stub in an SK8 on the SAME edge, 60 from the KP08: toward the short end on the y- arms
-//   (flush with the end), toward the magnet on the y+ arms; magnet holder (f106-f108, 100x100, M5) at the far end,
-//   flag on the KP08 side, so the cup is 275 from the pivot.
-// 2 arms on alternating sides of F, 529 apart: lift 1058 (add an arm: +529).
-// Stops: psi 259.6 (bottom: the cup at F, ready at the shelf) and 93.5 (top: the cup 33 past F, F strips the ball).
-// REV 3 drive (chain_drive_layout.py): #40 chain held by the frame along r 232.3; on F, two 15T idlers + the 26T on
-// the top arm's axle (U wrap, plane y -51). Gain 4.41, rigid (no stops). The lower arm follows by a rigid crossed link.
-// (old) Drive: a frame stub 150 to the -x side of the pivot; ONE 8 mm rod (P08 pivots, springs at the anchor) to the top
-// arm's crank pin (40 from its pivot). Each arm drives the one below by a crossed link (crank pins on opposite sides
-// of the fulcrums, links in the outer planes y +-45), each with a spring for the ~7 mm mismatch + overtravel.
-// Top: the top arm strips the ball onto a FRAME-FIXED catch + chute at the pendulum pivot (it moves only +-7 there):
-// the start of the downhill track and the clock. The pivot axle is held from the y+ side only (clear of the top arm).
+// Lever lift on the pendulum. REV 6 (2026-12-26, after red team 3). Animate with -D T=... (one pendulum period).
+// World: pendulum pivot at the origin, x across, y along the axles, z up. Units mm.
+// F (2020) hangs from the pivot only (nothing above it) and swings +-TH in the x-z plane.
+// 3 arms (2020 x 400, M5, KP08 81 from the short end), cup R 266, pitch 510.7: pivots 149.4 / 660.1 / 1170.8 below the pivot.
+// Lift 1532: pickup z -1432.2 (hopper) to the top drop z +100 onto Alex's FRAME catch (zone drawn at x +12, see report).
+// Drive: #40 chain on a 68T (r 137.5) on the MIDDLE arm (y+), chain line r 640 on the frame, 15T idlers +-16 on F, plane YC 53.
+// Followers (top, bottom; y- side): drawn as an exact mirror of the middle arm. NOTE: the rigid crossed links drawn here
+// CANNOT do that above +-19.1 deg (dead centre, red team 3 B1). See MAKEIT_3ARM.md for the two fixes (cord drums / stops+clutch).
 // Shelves (2020 stub + side plates) 12 below each strip point; hopper at the bottom; fabric catch funnel below.
 T = $t;            // override with -D T=... for frames
 t = T;
@@ -27,7 +18,7 @@ D_TOP = 149.4;                                  // REV 5: top arm pivot; its dro
 Z_CATCH = -D_TOP + ZS_STRIP - 12;               // the top drop (ball centre) on the frame catch, ~+100 above the pivot
 PSI_BOT = 259.4; PSI_TOP = 93.6; PSI_MID = (PSI_BOT + PSI_TOP) / 2;
 GAIN = 4.35;                              // REV 5: 68T + chain line 640 (chain_kin): span 166 by +-19.1; drawn linear here
-CR = 60; CRK = norm([60, 5]); AX = -226;                     // crank 60 (on the beam), anchor 226 off the pivot: stops by +-15.3
+CR = 60; CRK = norm([60, 5]);                                // crank 60 (on the beam)
 RB = 19.05 / 2;
 N = 3;                                    // arms: k 0 bottom (y-), 1 middle (y+, on the chain), 2 top (y-)
 function clamp(v, a, b) = min(max(v, a), b);
@@ -70,22 +61,18 @@ color("DarkSlateGray") {
     translate([-300, 40, 330]) cube([600, 20, 20]);                                    // top beam (y+ side), above the top arm's sweep
     translate([-10, 40, -20]) cube([20, 20, 350]);                                     // post down to the pivot
     translate([0, 10, 0]) rotate([-90, 0, 0]) cylinder(d = 8, h = 40, $fn = 16);       // pendulum pivot, from the y+ side
-    // frame-fixed catch at the pivot + downhill chute (the start of the track / clock)
-    translate([-50, -12.6, Z_CATCH - RB - 3]) cube([40, 25.2, 3]);                       // wide: F's face moves +-15 here
-    translate([-50, -12.6, Z_CATCH - RB - 3]) rotate([0, 6, 0]) translate([-300, 0, 0]) cube([300, 25.2, 3]);
-    translate([-52.6, -12.6, Z_CATCH - RB - 3]) cube([2.6, 25.2, 3]);
-    translate([-10, -12.6, Z_CATCH - RB - 3]) cube([3, 25.2, 40]);                       // stop wall: strips the top arm's ball (F isn't up here)
-    translate([AX, 0, 0]) rotate([90, 0, 0]) cylinder(d = 8, h = 120, center = true, $fn = 16);   // drive anchor stub
-    translate([AX - 10, -70, 330]) cube([20, 20, 20]);
 }
+// Alex's frame-fixed catch: only its ZONE is drawn. The top cup crosses the strip point near world x +12, z +101, and
+// overtravels to about x +69 at +-20 swing; the stripper must sit near x +12 and inside y +-10 (holder face at y -14.7).
+color("Orange", .25) translate([2, -10, Z_CATCH - 20]) cube([20, 20, 40]);
 // fabric catch funnel (fixed), under the hopper
-color("Khaki", .15) translate([0, 0, -depth(0) - 260]) cylinder(r1 = 40, r2 = 300, h = 160, $fn = 32);
+color("Khaki", .15) translate([0, 0, -depth(0) - ZS_STRIP - 45]) cylinder(r1 = 40, r2 = 300, h = 160, $fn = 32);
 
 // ---------------- pendulum
 rotate([0, th, 0]) {
     color("LightSlateGray") translate([-10, -10, -depth(0) - 290]) cube([20, 20, depth(0) + 300]);   // F: from the pivot down (NOT above it)
     // hopper at the bottom arm's pickup point
-    color("Gold", .6) translate([-80, -22, -depth(0) - 217.8 - 25]) cube([70, 44, 30]);
+    color("Gold", .6) translate([-80, -22, -depth(0) - ZS_STRIP - 25]) cube([70, 44, 30]);
     for (k = [0 : N - 1]) {
         z0 = -depth(k); s = side(k);
         color("DimGray") translate([10, -7, z0 - 21]) cube([33.5, 14, 42]);                       // SK8
@@ -101,7 +88,7 @@ rotate([0, th, 0]) {
         if (k < N - 1) shelf(zs - RB, s);
         if (k < N - 1 && psi(k) <= PSI_TOP + 0.5) translate([-19.5, -s * 6.2, zs]) ball();     // hand-off moment: this arm at its top stop, the next at its bottom
     }
-    translate([-19.5, -6.2, -depth(0) - 217.8]) ball();       // waiting in the hopper
+    translate([-19.5, -6.2, -depth(0) - ZS_STRIP]) ball();       // waiting in the hopper
 }
 
 // ---------------- drive: anchor rod to the top arm, crossed links down the chain (world coords)
@@ -115,7 +102,7 @@ module rod(a, b, y, c) {
 }
 for (k = [0 : N - 2]) rod(pin(k + 1), pin(k), (k % 2 == 0) ? 45 : -45, "RoyalBlue");
 // ---------------- chain drive (REV 4: taut, idlers on r RHO_L + RI at +-20 deg, ends: left rigid, right spring)
-RS = 137.5; RI = 30.54; RHO_L = 640; YC = 51; KC = 1; DA = 16;    // REV 5: 68T on the MIDDLE arm (y+), chain line r 640, idlers +-16;          // chain plane on the TOP arm's side (y+), outboard of it
+RS = 137.5; RI = 30.54; RHO_L = 640; YC = 53; KC = 1; DA = 16;    // 68T on the MIDDLE arm (y+), chain line r 640, idlers +-16, plane 53 (tooth face 9 off the arm)
 AS = atan2(XP, depth(KC));                                                     // the 26T's radial line from the down-vertical
 function onr(r, a) = [r * sin(a), -r * cos(a)];
 IDL = [onr(RHO_L + RI, AS - DA), onr(RHO_L + RI, AS + DA)];
@@ -123,7 +110,7 @@ function w(p) = [p[0] * cos(th) + p[1] * sin(th), -p[0] * sin(th) + p[1] * cos(t
 rotate([0, th, 0]) {
     translate([XP, YC, -depth(KC)]) rotate([0, -(psi(KC)), 0]) rotate([90, 0, 0]) {
         color("Peru") cylinder(r = RS + 2.6, h = 7.9, center = true, $fn = 68);
-        color("SaddleBrown") cylinder(r = 30, h = 13.2, center = true, $fn = 32);                  // caps
+        color("SaddleBrown") cylinder(r = 35, h = 13.2, center = true, $fn = 32);                  // caps r 35 (s26_cap)
         color("Black") translate([RS - 4, 0, 0]) cylinder(r = 3, h = 9, center = true, $fn = 8);   // mark (shows rotation)
     }
     for (c = IDL) translate([c[0], YC, c[1]]) rotate([90, 0, 0]) { color("Peru") cylinder(r = RI + 2.4, h = 7.9, center = true, $fn = 15); color("SaddleBrown") cylinder(r = 23.5, h = 13.2, center = true, $fn = 24); }
@@ -140,4 +127,4 @@ for (k = [0, 1]) {
     color(k == 0 ? "Black" : "Red") translate([a[0] - 8, YC - 8, a[1] - 8]) cube([16, 16, 16]);      // black = rigid bolt, red = spring
 }
 // ball on the frame catch while the top arm is at its top stop
-if (psi(N - 1) <= PSI_TOP + 0.5) translate([-19.5, 0, Z_CATCH]) ball();
+if (psi(N - 1) <= PSI_TOP + 0.5) translate([12, 0, Z_CATCH]) ball();
