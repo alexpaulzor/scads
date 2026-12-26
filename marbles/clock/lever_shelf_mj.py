@@ -123,9 +123,9 @@ def run():
             d.qpos[bq[i]:bq[i] + 3] = c; d.qpos[bq[i] + 3:bq[i] + 7] = [1, 0, 0, 0]; d.qvel[bv[i]:bv[i] + 6] = 0
             mujoco.mj_forward(m, d)
         d.xfrc_applied[:] = 0
-        PEND = int(E("PEND", 0)); DPIV = E("DPIV", 810.1) * MM
+        PEND = int(E("PEND", 0)); DPIV = E("DPIV", 517.3 + E("RHO", 246.0) + 30.54 + 30.0) * MM     # lower arm depth: pitch + the top arm's
         if PEND:
-            thp = math.radians(SWP) * math.cos(math.pi * t); w_ = -math.radians(SWP) * math.pi * math.sin(math.pi * t)
+            thp = -math.radians(SWP) * math.cos(math.pi * t); w_ = math.radians(SWP) * math.pi * math.sin(math.pi * t)   # red team 2 M1: same swing sense as chain_kin
             al_ = -math.pi ** 2 * thp
             m.opt.gravity[:] = [9.81 * math.sin(thp), 0, -9.81 * math.cos(thp)]
         for i, b in enumerate(bid):
@@ -162,7 +162,7 @@ def run():
                 g = m.geom(nm).id
                 if g in (con.geom1, con.geom2):
                     fr6 = np.zeros(6); mujoco.mj_contactForce(m, d, k, fr6); peak[nm] = max(peak[nm], abs(fr6[0]))
-    keys = ("PROF", "SW", "GAIN", "Q0", "RHO", "BOT_OVER", "KA", "KB", "FLOORW", "TILT", "LIP", "DROP", "PEND", "F0", "R", "A0")
+    keys = ("PROF", "SW", "GAIN", "Q0", "RHO", "BOT_OVER", "KA", "KB", "FLOORW", "TILT", "LIP", "DROP", "PEND", "DPIV", "NB", "T", "F0", "R", "A0")
     print("inputs: " + " ".join(f"{k}={os.environ[k]}" for k in keys if k in os.environ))
     print(f"R {R*1e3:.0f} A0 {math.degrees(A0):.1f} F0 {F0} drop {DROP*1e3:.0f} tilt {math.degrees(TILT):.0f} lip {LIP*1e3:.0f} "
           f"pitch {PITCH*1e3:.0f}: {state} peaks " + " ".join(f"{k} {v:.1f}" for k, v in peak.items()) + f" {log}")

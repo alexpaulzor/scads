@@ -6,15 +6,20 @@ STACK (rev 2, after the red team: NO flanges; they hit the chain's outer plates 
   - 3 TOOTH LAYERS: the 608 seat (22.2) through all three, 7.89 deep for the 7-thick bearing;
   - CAP.
 The three tooth layers (7.89) against the chain's 7.92-7.95 inner width leave ~0 float: FIT-TEST one stack on the real
-chain first. Bolts through all 5 plies, no glue. Mount the 26T to the arm on M5 STANDOFFS at the r41 holes, long
-enough that the beam clears the chain pins (8.25 from the chain centreline, 9.95 at a clip link) and the idlers'
-hardware as it sweeps over them.
+chain first. If it's tight, swap ONE tooth layer for the HUB (no teeth; r36.5 on the 26T, r23.5 on the 15T). The seat
+stays 7.89 deep, and the chain then sees 5.26 of tooth (~2.7 float). Cut the hubs either way; they're cheap.
+Bolts through all 5 plies, no glue: M5x25 at r21 (26T), M3x20 (15T).
+ARM MOUNT (26T): round D8 M5 standoffs at the two r41 holes on the slot chord, socket-head bolts, NO washers at r41.
+  - The link plates come in to r ~46.2 at that layer; a D10 washer would reach 46.0 and rub.
+  - Standoffs >= 9 from the tooth face, so the 2020 clears the chain pins (8.25 from the chain centreline, 9.95 at a
+    clip link) and the cap-bolt heads (to ~11.6).
+608: 7.0 in a 7.89 seat floats 0.9 axially; add a ~0.8 shim on the OUTER race.
 26T: 4 spokes; M5.0 at r 21 and 41 on each (Alex: every 20 from 10 past the 608's OR, with 4 wood to the roots);
   lightening windows between the spokes.
   - r 21: hold the stack together (M5x25 + nut).
   - r 41: on two ADJACENT spokes these lie on a chord 41*cos45 = 29.0 from the axle. With ~4 mm of washers under the
-    arm's KP08 (bore 29 off the 2020's centreline), that chord is the 2020's slot line: M5 into T-nuts, sprocket
-    bolted straight to the arm.
+    arm's KP08 (bore 29 off the 2020's centreline), that chord is the 2020's slot line: M5 through the standoffs
+    into T-nuts.
 15T idler: 3 x M3.0 at r 18. (Alex chose 13T, but at 13T the spacer must stay inside the link plates, r 20.5, which
   leaves 1.7 of wood outside an M3 at r 16.8. 15T is the smallest that keeps 4 mm of wood everywhere with M3.)
 Chain: ANSI #40 (pitch 12.7, rollers 7.94, inner width 7.94). Link plate height 12.0 is the ANSI nominal (ESTIMATE:
@@ -94,6 +99,15 @@ def big_flange():
 # ---- 15T idler
 N_ID = 15
 ID_M3 = [polar(18.0, 90 + 120 * k) for k in range(3)]
+BIG_HUB_R = 36.5
+def big_hub():
+    return Point(0, 0).buffer(BIG_HUB_R, 256).difference(unary_union([Point(0, 0).buffer(BEAR / 2, 128), holes([q for q in BIG_HOLES if math.hypot(*q) < 30], M5)]))
+
+
+def id_hub():
+    return Point(0, 0).buffer(23.5, 256).difference(unary_union([Point(0, 0).buffer(BEAR / 2, 128), holes(ID_M3, M3)]))
+
+
 def id_layer():
     return teeth(N_ID).difference(unary_union([Point(0, 0).buffer(BEAR / 2, 128), holes(ID_M3, M3)]))
 
@@ -112,8 +126,10 @@ def parts():
     return {
         "s26_layer": (big_layer(), 3, "26T tooth layer, 608 seat"),
         "s26_cap": (big_spacer(), 2, "26T cap (inside the link plates; holds the 608)"),
+        "s26_hub": (big_hub(), 1, "26T hub: swap for a tooth layer if the chain is tight"),
         "i15_layer": (id_layer(), 6, "15T idler tooth layer (3 per idler, 2 idlers)"),
         "i15_cap": (id_spacer(), 4, "15T idler cap"),
+        "i15_hub": (id_hub(), 2, "15T hub: swap for a tooth layer if tight"),
     }
 
 
@@ -142,7 +158,12 @@ def checks(prt):
     w = seat_bottom - (big_windows().exterior.distance(Point(0, 0)) if False else max(math.hypot(*c) for c in big_windows().geoms[0].exterior.coords) if hasattr(big_windows(), "geoms") else max(math.hypot(*c) for c in big_windows().exterior.coords))
     out.append((w >= WOOD - 0.01, f"26T: window rim to the true seat bottom (r {seat_bottom:.2f}): {w:.2f}"))
     out.append((root(N_BIG) - SEAT_CLR - 41 - M5 / 2 >= WOOD, f"26T: r41 M5 to the true seat bottom {root(N_BIG) - SEAT_CLR - 41 - M5 / 2:.2f}"))
-    out.append((True, "stack 5 plies = 13.15; caps 2.63 sit inside the link plates (no flanges); M5x20 / M3x20"))
+    out.append((True, "stack 5 plies = 13.15; caps 2.63 sit inside the link plates (no flanges); M5x25 / M3x20"))
+    plate_in_45 = 46.4 - SEAT_CLR                                     # red team 2: link plates' inner edge at the r41 spokes, worst case
+    for nm_, rr_ in (("D8 round standoff", 4.0), ("M5 socket head D8.5", 4.25), ("AF8 hex (corners)", 4.62), ("D10 washer", 5.0)):
+        cl = plate_in_45 - 41 - rr_
+        out.append((cl >= 0.5 or "washer" in nm_ or "hex" in nm_, f"r41 hardware: {nm_} reaches r {41 + rr_:.2f}, {cl:.2f} to the link plates ({'OK' if cl >= 0.5 else 'DO NOT USE'})"))
+    out.append((BIG_HUB_R + 0.3 <= 38.5 and BIG_HUB_R - 21 - M5 / 2 >= WOOD, f"26T hub r {BIG_HUB_R}: clear of the r41 holes, {BIG_HUB_R - 21 - M5 / 2:.1f} wood outside r21"))
     for nm, (g, _, _) in prt.items():
         bad = thin(g, WOOD)
         if "layer" in nm:
@@ -155,7 +176,7 @@ def checks(prt):
 def draw(prt, path):
     import matplotlib; matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    fig, axs = plt.subplots(2, 2, figsize=(10, 9))
+    fig, axs = plt.subplots(2, 3, figsize=(14, 9))
     for ax, (nm, (g, n, note)) in zip(axs.flat, prt.items()):
         ax.fill(*g.exterior.xy, fc="#d4a373", ec="k", lw=.5)
         for ri in g.interiors:

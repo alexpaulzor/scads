@@ -13,8 +13,9 @@ REV 2 (red team M5): the chain is TAUT, so the spans are straight, not on the ar
   - The idlers sit on the circle RHO_L + r_i, +-20 deg either side of the 26T's radial line.
   - chain_kin.py gives the real turn vs swing: RHO_L 250 -> +91.4 / -85.4 deg at -+20 (176.8 total; gain ~4.3, slightly
     non-linear).
-  - The sim with that table + the pendulum-frame accelerations (chain_table.txt) is clean for swings of 18..22 deg
-    and loses balls at 23.
+  - Sim with that table + pendulum-frame accelerations (red team 2 fixed the swing sign; chain_grid_signfix.txt):
+    - rho 238-254 grid: rho 246 is clean for swings of 18..23 deg (17 and 24 lost);
+    - F0 8 N also 18..23 (chain_f0_signfix.txt), F0 2 N only 20: the magnets need >= ~4 N.
     python3 marbles/clock/chain_drive_layout.py"""
 import math
 import sprocket_parts as S
@@ -24,7 +25,7 @@ SW_NOM = 20.0
 WIN = (19.5, 23.0); G_SIM = 4.15                     # sim window at gain 4.15
 GAIN = G_SIM * (sum(WIN) / 2) / SW_NOM
 RS, RI = S.pr(S.N_BIG), S.pr(S.N_ID)
-RHO_L = 246.0                                         # tuned: sim window 18..21 deg at F0 4 (chain_table_246.txt)
+RHO_L = 246.0                                         # tuned: sim window 18..23 deg at F0 4-8 (chain_grid_signfix.txt)
 LEG = 30.0                                           # idler centres above the 26T's centre... (see below)
 XP = 30.0
 DA = 20.0                                            # idler centres +- this many deg from the 26T's radial line, on r RHO_L + r_i
