@@ -39,7 +39,7 @@ fixes below. Both have been checked in the sim; neither has been checked mechani
    - An unbalanced arm reflects ~1.5 Nm onto the pendulum (gain ~4.4). Reflected inertia is ~0.56 kg·m².
    - → **Counterweight the arms**, and weigh F before trusting the 2 s period.
    - Moving the frame anchors off r 640 may null the path-length change (not searched).
-3. **Bearings**: the middle arm, the 68T, the chain pull (~47 N) and the drive forces all hang on one 608 and one cantilevered SK8. → Add a second bearing (KP08 on the arm's other face).
+3. **Bearings**: RESOLVED by Alex (2026-12-27). F is a sistered 2040, with 2 P08 side by side carrying a 100 × 8 rod, and the arm clamps the rod with one SK8. Consequence: the 68T must now bolt to the arm, because its 608 seat only centres it. The grid rows are at 0 / 20 / 40 from the axis, and the arm's slot line must sit on one of them.
 4. **Idler brackets and axial stack are not designed**:
    - The left idler sits inside the arm's sweep.
    - Its bracket must come from y > 63, from the +x side beyond r ~95.
