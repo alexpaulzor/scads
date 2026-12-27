@@ -59,7 +59,10 @@ fixes below. Both have been checked in the sim; neither has been checked mechani
 ## Middle-arm bearing (Alex, 2026-12-27)
 The SK8 on F's +x face holds a fixed rod at x 30. The arm turns on two 608s, with the rod passing beside the arm.
 - The arm's slot line sits on grid row 20. Three M5s go into the slot: (0,20) and (±20,20).
-- Stack, starting from F: cap · 3 × s26_hub (608) · cap · ARM · 4 × cap (spacer, 10.5) · 3 × s68_layer (608) · cap.
-  - The spacer is there because the pins of a #40 clip link reach 9.95 from the chain's centreplane.
-- Cut list for the middle arm: f118 × 3 (~44 min), f117 × 3, f116 × 7. Rod use is about 70 of the 100.
+- Stack, starting from F (Alex: 2 hubs + caps, the caps flex to clamp the 608; 3 hubs is too loose):
+  cap · 2 × s26_hub (608) · cap · ARM · cap · 2 × s26_hub (608) · cap · 3 × s68_layer.
+  - The second bearing stack (4 plies, 10.5) doubles as the spacer the chain needs: a #40 clip link's pins reach 9.95 from the chain's centreplane.
+  - The 68T's own 22.2 seat stays empty, with the rod passing through it.
+  - Bolts: M5 × 16 on the F side, M5 × 25 through the 68T into the arm slot.
+- Cut list for the middle arm: f118 × 3 (~44 min), f117 × 4, f116 × 4. Rod use is about 70 of the 100.
 - Top and bottom arms: 2 P08 on F. The P08 bore is 15 off its base, which puts the rod at x 25, so shim the P08s 5 mm (2 plies) to reach the design's x 30.
