@@ -55,3 +55,11 @@ fixes below. Both have been checked in the sim; neither has been checked mechani
 - `marbles/views/still_rev6_overall.png`, `lever_lift_*.gif`, `still_*.png`
 - Reports: `marbles/validate/reports/disc_lift/three_arm_sweep.txt`, `redteam3_fix_sims.txt`
 - G-code (gitignored, sent): f118 s68_layer (14.6 min), f115/f116/f117 (26T layer/cap/hub, used as 68T caps/hub), f111/f112/f114 (15T idler)
+
+## Middle-arm bearing (Alex, 2026-12-27)
+The SK8 on F's +x face holds a fixed rod at x 30. The arm turns on two 608s, with the rod passing beside the arm.
+- The arm's slot line sits on grid row 20. Three M5s go into the slot: (0,20) and (±20,20).
+- Stack, starting from F: cap · 3 × s26_hub (608) · cap · ARM · 4 × cap (spacer, 10.5) · 3 × s68_layer (608) · cap.
+  - The spacer is there because the pins of a #40 clip link reach 9.95 from the chain's centreplane.
+- Cut list for the middle arm: f118 × 3 (~44 min), f117 × 3, f116 × 7. Rod use is about 70 of the 100.
+- Top and bottom arms: 2 P08 on F. The P08 bore is 15 off its base, which puts the rod at x 25, so shim the P08s 5 mm (2 plies) to reach the design's x 30.
