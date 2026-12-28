@@ -79,3 +79,9 @@ The SK8 on F's +x face holds a fixed rod at x 30. The arm turns on two 608s, wit
   - Each side is a triangle, 48" legs on a 48" base: the top is ~1056 above the floor, so the pivot is ~990.
   - Lift = N × pitch = (pickup depth below the pivot) + 100, whatever N is. So the floor caps the lift at about the drop to the hopper + 100: **~1000 mm** with this frame, vs the 1532 drawn now.
   - Shorter base bars raise it: 900 → pivot ~1080; 600 → ~1110. A post raising the pivot above the bar adds 1:1.
+- **CORRECTION (Alex, 2026-12-28): the frame is a triangular prism, 48" long.**
+  - Its two sloped sides are 48" × 48" rectangular panels: 2 legs plus a bottom bar parallel to the top bar.
+  - The panels are hinged to each other along the top bar. The floor is the open third side, and its width (the spread) is set by the hinge angle.
+  - Height = √(1219² − (spread/2)²): spread 1219 → 1056, 900 → 1133, 600 → 1182 (pivot ~70 lower).
+  - So the lift cap is ~1.0–1.1 m, set by the spread.
+- **Stiffness:** across the prism (swing plane ⟂ the top bar) the triangle braces itself. Along the bar the rectangular panels can rack unless braced diagonally.
