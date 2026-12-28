@@ -66,3 +66,16 @@ The SK8 on F's +x face holds a fixed rod at x 30. The arm turns on two 608s, wit
   - Bolts: M5 × 16 on the F side, M5 × 25 through the 68T into the arm slot.
 - Cut list for the middle arm: f118 × 3 (~44 min), f117 × 4, f116 × 4. Rod use is about 70 of the 100.
 - Top and bottom arms: 2 P08 on F. The P08 bore is 15 off its base, which puts the rod at x 25, so shim the P08s 5 mm (2 plies) to reach the design's x 30.
+
+## As built + new direction (Alex, 2026-12-28)
+- **Middle axle as built:** cap · 2 × hub · cap · 400 × 2020 lever · cap · **2** × 68T layer · cap. The 68T's 2 layers are its own 608 seat (2 plies + flexing caps). Chain float on 5.26 of tooth is ~2.7.
+- **Top/bottom arms (next):** a wooden pillow block that holds a FIXED 608 (cap/2 hub/cap, no swivel) in place of the P08. Then F can be 1 m × 2020 instead of 2040, and both magnets reach the overlap region, so the ball doesn't have to roll 20 mm across.
+- **Frame (self-standing, folding):**
+  - Top bar: 48" × 2040, horizontal.
+  - Legs: 4 × 48" 2020, on off-the-shelf 2020 hinges at its corners (an M5 is the axle).
+  - Base: a 48" 2020 under each side's pair of legs, with inside-corner brackets.
+  - The pendulum hangs below the centre of the top bar. Vertical posts (~40 cm) for the chain line are TBD.
+- **Height budget (computed):**
+  - Each side is a triangle, 48" legs on a 48" base: the top is ~1056 above the floor, so the pivot is ~990.
+  - Lift = N × pitch = (pickup depth below the pivot) + 100, whatever N is. So the floor caps the lift at about the drop to the hopper + 100: **~1000 mm** with this frame, vs the 1532 drawn now.
+  - Shorter base bars raise it: 900 → pivot ~1080; 600 → ~1110. A post raising the pivot above the bar adds 1:1.
