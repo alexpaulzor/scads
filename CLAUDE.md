@@ -18,5 +18,4 @@ designing or cutting anything. It holds Alex's part rules:
 - **Work zero: the front button now sets it at machine X1 Y1** (Alex, 2026-12-25; it was X21 Y8). The laser is now
   mounted in the spindle cuff with a 3D-printed holder. By arithmetic, X0 Y0 then has 400 - 1 = 399 mm of X and
   300 - 1 = 299 mm of Y ahead of it, and only about 1 mm behind it: no negative coordinates from the button's zero.
-- **Keep cuts within 290 mm in Y until the far end is re-tested.** With the old mount the Y limit switch tripped at
-  machine Y 294.453 and 298.219 (jigsawzall notes); whether it still does is not known.
+- **A full 300 x 300 cut is fine** (Alex, 2026-12-28); the old 290 mm Y limit is gone.

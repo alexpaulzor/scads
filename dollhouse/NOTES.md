@@ -4,8 +4,31 @@ Aesthetic project for Alex's daughter (3.5) and the family's heirloom furniture.
 (Alex, 2026-12-28): no beams, no 50 mm sizes, glue is OK if it isn't messy. It must look like a house, not a box.
 
 - Built from scratch; joining the store-bought house was dropped. Victorian style (Alex's choice).
-- ply3, measured 2.63 mm. Panels stay within 290 x 290 mm. 1:12 confirmed by a 1.5" chair seat.
+- ply3, measured 2.63 mm. Sheets are 300 x 300 mm, 1 mm border. 1:12 confirmed by a 1.5" chair seat.
 - Etching gives a finished look quickly (siding, shingles, brick, door panels); paint and layered trim come later.
 - Grows in stages: unglued joints with hidden screws, seams under corner boards and floor bands.
-- Status: concept, awaiting Alex's approval. No cut files yet. `python3 concept.py OUTDIR` prints the panel list and draws the SVGs.
-- Open: tallest heirloom (room height is 237 mm clear), old lamp voltages (Alex is bench testing).
+- Alex likes the look (2026-12-28); tallest furniture is about 6" (152 mm). Wants to start small, not 25 sheets.
+- `concept.py` = the big-picture drawings. `house.py check OUT` = 3D checks + renders; `house.py plate OUT` = cut files.
+- Open: old lamp voltages (Alex is bench testing); ply3 slot fit (0.10 mm clearance, untested).
+
+## Cut sets (ply3; copies of the G-code in `gcode/`, gitignored)
+
+| Set | Files | What |
+|---|---|---|
+| dh_mini | f131, f132 | whole stage-1 house at 1:48, glued. Small parts: not for a 3-year-old |
+| dh_room | f133-f137 | 1:12 parlour = ground floor of the big house's tower |
+| dh_roof | f138-f141 | gabled roof cap for the room; stays loose so it lifts off |
+
+**Fit test:** cut f132 first and push the tab of B_floor3 into a slot of A_front (every mini tab is 7 x 2.63, every slot 7.1 x 2.73).
+
+**Mini order:** A_left + A_floor1-3 + middle_stairs; A_front; B_floor1-3 into middle_stairs; B_front; B_right; A_back_frame;
+A roofs; B_roof_rib flat against the middle wall; B roofs; crestings in the ridge gaps; A_barge; porch_base, porch_floor, porch_screen,
+porch_roof; chimney (3 layers).
+
+**Room order:** left + floor + right_stairs (stairs face inside); front; ceiling drops in from above; band on the front, its upper edge
+standing 5 mm proud (it holds the roof in place). The door leaf is loose: tape or fabric hinge, or glue it ajar.
+
+**Roof order:** gable + back_frame into both roof plates; cresting in the ridge gap; barge strips on the front edge. Do not glue to the room.
+
+**Growing it:** the front wall's top edge has two notches behind the band. The next level's front wall (or the gable) drops into them.
+The right wall's outside is bare because etching is one-sided and that wall ends up inside the big house.
