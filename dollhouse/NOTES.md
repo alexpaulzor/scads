@@ -9,9 +9,30 @@ Aesthetic project for Alex's daughter (3.5) and the family's heirloom furniture.
 - Grows in stages: unglued joints with hidden screws, seams under corner boards and floor bands.
 - Alex likes the look (2026-12-28); tallest furniture is about 6" (152 mm). Wants to start small, not 25 sheets.
 - `concept.py` = the big-picture drawings. `house.py check OUT` = 3D checks + renders; `house.py plate OUT` = cut files.
-- Open: old lamp voltages (Alex is bench testing); ply3 slot fit (0.10 mm clearance, untested).
+- Open: old lamp voltages (Alex is bench testing); ply3 fit at kerf 0.15 with no added clearance (f142 tests it).
 
-## Cut sets (ply3; copies of the G-code in `gcode/`, gitignored)
+## Nano house (f142, `nano.py`): the construction test
+
+Alex cut the mini (2026-12-28): tabs a bit loose (kerf 0.10 plus 0.10 mm clearance), and too many parts had nothing to hold them.
+**So: no glue on major seams, M3 screws + captive nuts, must come apart and pack flat.** Glue only for small trim and laminating.
+f131-f141 use the old fit and glue; **do not cut f133-f141**, they get redone once the nano's rules are proven.
+
+Rules under test:
+- Slots are drawn at the true ply thickness (2.63), kerf 0.15, no clearance. Not in the material profile until the fit strip confirms it.
+- Screw goes through a 3.00 mm hole into a nut slot in the other part's edge: nut pocket 5.6 x 2.5 mm, 3.2 mm in; screw slot 14 mm deep.
+- A wall's top edge has a tongue. The floor above rests on it and screws down into it; the next wall is notched to drop over both.
+- Front/side corners interlock with fingers, no screws. The wing screws to the tower wall. The roof is just another level.
+
+Build order (24 M3 screws and nuts):
+1. wing_front and wing_pier onto T1_right (screw heads inside the tower). Then T1_floor to T1_right, while the wing's side is still open.
+2. T1_left to T1_floor, then T1_front.
+3. wing_floor, wing_right, then wing_roof screwed down.
+4. T2_floor screwed down into the T1 walls, then T2_left, T2_right, T2_front.
+5. attic_floor screwed down into T2_front, gables to the attic floor, roof plates to the gables.
+
+Fit strip: tab slots 2.53 / 2.58 / 2.63 / 2.68 (1-4 marks), nut pockets 5.5 / 5.6 / 5.7 (1-3 marks). The house uses 2.63 and 5.6.
+
+## Cut sets (first round, superseded; ply3; copies of the G-code in `gcode/`, gitignored)
 
 | Set | Files | What |
 |---|---|---|
