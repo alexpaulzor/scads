@@ -15,7 +15,7 @@ a = ax[0]; a.set_title(f"END VIEW (along the bar)\nspread {SPREAD:.0f} -> top {H
 for s in (-1, 1):
     a.plot([0, s * SPREAD / 2], [H, 0], color="slategray", lw=6, solid_capstyle="butt")
     a.text(s * SPREAD / 4 + s * 170, H / 2, '48" x 48" panel\n(2 legs + bottom bar\n+ diagonal brace)', ha="center", fontsize=8, rotation=-s * math.degrees(math.atan2(H, SPREAD / 2)) + s * 90 - s * 90)
-a.add_patch(Rectangle((-20, H - 20), 40, 20, color="dimgray")); a.text(-330, H - 10, "2040 top bar (end on,\nflat? 40 wide x 20 tall)", fontsize=8)
+a.add_patch(Rectangle((-20, H - 20), 40, 20, color="dimgray")); a.text(-330, H - 10, "2040 top bar (flat,\n40 wide x 20 tall)", fontsize=8)
 for s in (-1, 1): a.add_patch(Circle((s * 22, H + 3), 6, color="red"))
 a.text(-330, H + 60, "hinge axes (M5), along the bar", color="red", fontsize=8)
 a.plot([0, 0], [PIV, PIV - 1000], color="steelblue", lw=4); a.text(10, PIV - 600, "F (1 m 2020)\nseen edge-on:\nswings in/out\nof the page", fontsize=8, color="steelblue")
@@ -42,19 +42,20 @@ a.text(320, PIV - 660, "lever arms (3-arm layout:\nthe bottom one is below the f
 a.text(380, PIV - 1000, "±20° swing: bottom moves ±342", fontsize=7, color="steelblue")
 a.set_aspect("equal"); a.set_xlim(-L / 2 - 60, L / 2 + 60); a.set_ylim(-120, H + 120); a.axis("off")
 
-# ---- hinge detail (my guess)
-a = ax[2]; a.set_title("HINGE DETAIL (my guess, end view)\nleaf on the leg's FACE, flush with the leg's end", fontsize=10)
-a.add_patch(Rectangle((-20, -20), 40, 20, fc="dimgray")); a.text(-12, -14, "2040", color="w", fontsize=8)
-for s in (-1, 1):
-    hx = s * 20; a.add_patch(Circle((hx, 3), 3, color="red"))
-    ang = math.radians(-90 - s * math.degrees(half)) if False else None
-    # leg hanging from the hinge, tilted outward by the half-angle
-    dx, dy = s * math.sin(half), -math.cos(half)
-    nx, ny = -dy * s, dx * s
-    p0 = (hx + nx * 3, 3 + ny * 3)
-    corners = [p0, (p0[0] + dx * 140, p0[1] + dy * 140), (p0[0] + dx * 140 + nx * 20, p0[1] + dy * 140 + ny * 20), (p0[0] + nx * 20, p0[1] + ny * 20)]
-    a.add_patch(Polygon(corners, fc="slategray", alpha=.8))
-    a.plot([hx, p0[0] + dx * 30], [3, p0[1] + dy * 30], color="gold", lw=3)
-a.text(-60, -120, "gold = hinge leaf\nred = M5 axle\n(each leg's end flush\nwith the bar's top face)", fontsize=8)
-a.set_aspect("equal"); a.set_xlim(-90, 90); a.set_ylim(-170, 40); a.axis("off")
+# ---- hinge detail (Alex's 2020 pivot joint: base 19.9 sq, M5 axis 14.1 off each base face, knuckle r 9.5)
+a = ax[2]; a.set_title("HINGE DETAIL (end view, to scale)\n2 joints per end, side by side on the 2040's top face", fontsize=10)
+a.add_patch(Rectangle((-20, 0), 40, 20, fc="dimgray")); a.text(-12, 7, "2040", color="w", fontsize=8)
+for s_ in (-1, 1):
+    ax_ = (s_ * 10, 20 + 14.1)
+    a.add_patch(Rectangle((s_ * 10 - 9.95, 20), 19.9, 14.1, fc="khaki", ec="k", lw=.5))       # tongue base + body on the bar
+    a.add_patch(Circle(ax_, 9.5, fc="khaki", ec="k", lw=.5))
+    dx, dy = s_ * math.sin(half), -math.cos(half)            # down the leg
+    nx, ny = (math.cos(half) * s_, math.sin(half))            # leg side (outward-up) normal
+    def P(t, n): return (ax_[0] + dx * t + nx * n, ax_[1] + dy * t + ny * n)
+    a.add_patch(Polygon([P(-10, 14.1), P(140, 14.1), P(140, 34.1), P(-10, 34.1)], fc="slategray", alpha=.85))   # leg, end flush with the base
+    a.add_patch(Polygon([P(-10, 0), P(10, 0), P(10, 14.1), P(-10, 14.1)], fc="gold", ec="k", lw=.5))         # fork base on the leg's underside face
+    a.add_patch(Circle(ax_, 2.5, color="red"))
+    c = (s_ * 20 - ax_[0], 20 - ax_[1]); gap = c[0] * nx + c[1] * ny
+a.text(-75, -40, f"red = M5 axis, 14.1 above the bar and 14.1 under the leg\nbar corner stays {14.1 - gap:.0f} clear of the leg at spread {SPREAD:.0f}\n(10 clear when folded flat; legs 48 apart)", fontsize=7)
+a.set_aspect("equal"); a.set_xlim(-80, 80); a.set_ylim(-60, 120); a.axis("off")
 fig.subplots_adjust(top=0.86, left=0.01, right=0.99, wspace=0.05); fig.savefig("/home/user/scads/marbles/views/frame_sketch.png", dpi=110)
