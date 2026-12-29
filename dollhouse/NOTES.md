@@ -9,31 +9,30 @@ Aesthetic project for Alex's daughter (3.5) and the family's heirloom furniture.
 - Grows in stages: unglued joints with hidden screws, seams under corner boards and floor bands.
 - Alex likes the look (2026-12-28); tallest furniture is about 6" (152 mm). Wants to start small, not 25 sheets.
 - `concept.py` = the big-picture drawings. `house.py check OUT` = 3D checks + renders; `house.py plate OUT` = cut files.
-- Open: old lamp voltages (Alex is bench testing); ply3 fit: slots 2.58 at kerf 0.15 (f143 tests it).
+- Open: old lamp voltages (Alex is bench testing); ply3 fit: slots 2.58 at kerf 0.15 (f144 tests it).
 
-## Nano house 2 (f143, `nano2.py`): tabs carry the screws, turret
+## Nano house 2 (f144, `nano2.py`): tabs carry the screws, turret, table as the floor
 
-Alex built nano 1 (f142, 2026-12-29). Findings:
+f143 was the same house for M3 x 10 with floor plates; superseded, don't cut it. Alex on nano 1 (f142, 2026-12-29):
 - Fit is good at slot 2.63, kerf 0.15, "if anything a hair too loose". Every fit-strip slot (2.53-2.68) took the tab. **Now slots 2.58 x 8.95 for a 2.63 x 9 tab.**
-- **Screws are M3 x 10; the screw slot ends at the nut.** Ending it at the old pocket (3.2-5.7) would stop the screw 1.67 mm early
-  (10 - 2.63 = 7.37), so the pocket is now 4.87-7.67 past the shoulder.
+- **Screws are M3 x 8** (not 10). They end flush with the nut at nano 1's depth, so **keep the pocket at 3.2-5.7 mm past the shoulder, and end the slot there.**
 - **Put the screw through the tab.** A nut slot only holds along the screw, not sideways. The attic, on one corner screw, wobbled.
-- **No half walls: the back stays open** in every version.
+- **No half walls: the back stays open** in every version. **No bottom floor: the table is the floor.**
 - Shingles burned through: each etched line's first 15 mm is etched three times, so short strokes burn. Use few long strokes.
 
 Rules under test:
-- One joint everywhere: tab in a closed slot, M3 x 10 down its middle, head spans the slot.
-- Walls join floors only; corners just butt, so any corner angle works (turret).
+- One joint everywhere: tab in a closed slot, M3 x 8 down its middle, head spans the slot.
+- Walls hang on the floor above. The house's front corners get one low screw each; turret walls only meet floors, so any corner angle works.
 - A seam between levels steps across the floor's edge, so each floor is screwed to the level below and the level above.
-- The turret bolts on from inside: screw through house wall + turret panel into the turret floor. Its floors are offset from the house's.
+- The turret bolts on from inside the house with two screws: one into its middle floor, one through the gable into a plain nut.
 
-Build order (34 M3 x 10 + 34 nuts):
-1. house_front, house_left, house_right onto house_floor, then attic_floor.
-2. gable_left, gable_right, then roof_front (before the turret: its right screw is hard to reach later).
-3. Turret roof: cap_rib_C onto turret_floor3 from below (2 screws). Drop on rib B, then rib A (spire). Put nuts in turret_floor3's four edge pockets
-   before the ribs go on. Then the six cap faces.
-4. turret_180 (doorway), 240, 300, 0 onto turret_floor3, turret_floor1 and 2. Leave out turret_180's two lower screws.
-5. Those two go in from inside the house, through house_right.
+Build order (29 M3 x 8 + 29 nuts):
+1. house_front onto attic_floor, then house_left and house_right (attic screws + one corner screw each).
+2. gable_left, gable_right, then roof_front (before the turret, which blocks its right screw).
+3. Turret roof: nuts into turret_floor_top's four edge pockets first (the ribs cover them). cap_rib_C from below (2 screws),
+   drop on rib B, then rib A (spire), then the six cap faces.
+4. turret_180 (doorway), 240, 300, 0 onto turret_floor_top and turret_floor_mid. Leave out turret_180's lower screw.
+5. That screw, and the one through gable_right, go in from inside the house.
 
 ## Nano house (f142, `nano.py`): the construction test
 
