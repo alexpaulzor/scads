@@ -83,7 +83,10 @@ if os.environ.get("PROF") == "table":
         return qc if CHAIN == "A" else -qc + 2 * (MID_PSI - 180)
     T0 = next(t for t in _tt if math.radians(_qa(t)) < PHI - math.radians(2))
 if os.environ.get("PROF", "sin") == "lin":   # sprocket: A passes the pickup crossing on the way up when GAIN*theta = PHI - 2deg
-    T0 = math.acos(min(1.0, (PHI - math.radians(2)) / (E("GAIN", 5.9) * math.radians(E("SW", 20))))) / math.pi
+    # first time A (q = G*theta + Q0) is 2 deg past the pickup crossing on its way up; honours Q0 and TPH (rev 2026-12-29)
+    _tt = np.linspace(0, 2, 4001)
+    _q = [E("GAIN", 5.9) * math.radians(E("SW", 20)) * math.cos(math.pi * (t + TPH)) + math.radians(E("Q0", 0)) for t in _tt]
+    T0 = next(t for t, a, b in zip(_tt[1:], _q[:-1], _q[1:]) if b < PHI - math.radians(2) <= a)
 
 
 def run():
@@ -109,7 +112,7 @@ def run():
             if CHAIN == "B":
                 return (qc, qcd) if s < 0 else (qm, qmd)
             return (qc, qcd) if s > 0 else (qm, qmd)
-        th = math.radians(SW) * math.cos(math.pi * t); thd = -math.radians(SW) * math.pi * math.sin(math.pi * t)
+        th = math.radians(SW) * math.cos(math.pi * (t + TPH)); thd = -math.radians(SW) * math.pi * math.sin(math.pi * (t + TPH))   # TPH: phase in half periods (0 default)
         q = s * GAIN * th + math.radians(E("Q0", 0)); qd = s * GAIN * thd     # Q0: mid-stroke offset (deg)
         qc = min(max(q, -A0), lo)
         return qc, (qd if qc == q else 0.0)

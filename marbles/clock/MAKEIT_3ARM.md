@@ -85,3 +85,28 @@ The SK8 on F's +x face holds a fixed rod at x 30. The arm turns on two 608s, wit
   - Height = √(1219² − (spread/2)²): spread 1219 → 1056, 900 → 1133, 600 → 1182 (pivot ~70 lower).
   - So the lift cap is ~1.0–1.1 m, set by the spread.
 - **Stiffness:** across the prism (swing plane ⟂ the top bar) the triangle braces itself. Along the bar the rectangular panels can rack unless braced diagonally.
+
+## New drive idea (Alex, 2026-12-29): a 68T fixed to the frame on the pendulum axle, a 15T on each arm, one chain loop
+Relative to F, the frame 68T turns −θ. A chain loop carried by F (68T + three arm 15Ts + idlers) therefore drives
+every arm by exactly G = 68/15 = **4.53** × θ.
+- **Exact mirror, no links, no dead centre.** The chain wraps consecutive arm sprockets on opposite sides (serpentine), so neighbours turn in opposite directions. This kills the B1 blocker and M1.
+- **No chain path-length change with swing.** Every sprocket centre is fixed in F's frame, and the 68T centre IS the pivot. So there is no tension torque on the pendulum, which kills the 1.95 Nm term in M3, and no spring take-up beyond a plain tensioner.
+- **Sim** (`frame_sprocket_sweep.txt`; PROF=lin GAIN 4.53, PEND=1, both phase senses, both pairs):
+
+  | Magnet pull | Swing range where all 3 balls arrive |
+  |---|---|
+  | 2 N | 18–19° |
+  | 4 N | 18–22° |
+  | 8 N | 18–24° |
+
+  Below 18° every run lost all 3 balls. The span is 163° at ±18 and 199° at ±22, so 68/15 centres the window on ±20.
+- **Costs and open points:**
+  - The 68T (r 137.5, tips ~141) and the top arm's 15T (tips ~34) share one plane, so the top pivot must be ≥ ~185 below the pendulum pivot (was 149.4). The top drop then lands at ~+64 above the pivot, still above it.
+  - The chain plane (y ~+50…60) runs beside the 2040 bar and through the open middle of a panel. The diagonal braces cross x 0 around half height, below the 68T.
+  - Each arm's 15T must be FIXED to its arm/rod, and the y− arms reach it through the rod.
+  - A serpentine of in-line sprockets wraps them only ~15° unless 15T idlers on F force the wrap. Plan ≥ 120° per arm sprocket.
+  - Chain needed: ~2 × (depth of the bottom arm) + wraps ≈ 2.6–3 m of #40.
+  - The middle arm as built carries the 68T. It would swap to a 15T, and the 68T moves to the frame.
+  - Arm unbalance still reflects ×4.5 onto the pendulum: counterweights stay.
+  - Height: the depths now exceed the ~1.0–1.1 m under the frame pivot, so the layout must be redone for the frame anyway.
+- **Sim fix:** the PROF=lin pickup time ignored TPH and Q0. Fixed; the sin/table runs are unchanged.

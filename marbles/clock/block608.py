@@ -44,6 +44,14 @@ def plate(v, bore, hole_bore=None):
     return box(x0, -ZH, x1, ZH).difference(unary_union([Point(ax, 0).buffer(bore / 2, 128)] + [Point(p).buffer(M5 / 2, 64) for p in hs]))
 
 
+def with_washer(g, v):
+    """Alex: the 22.2 dropout becomes a free 22.2/8 washer (cut before the bore: middle-out order). The bore circle is
+    and the washer edge are 2 cuts 0.3 apart (21.6/8 washer): ~2 s more."""
+    from shapely.geometry import MultiPolygon
+    ax = PL[v][2]
+    return MultiPolygon([g, Point(ax, 0).buffer(BEAR / 2 - 0.3, 128).difference(Point(ax, 0).buffer(ROD / 2, 64))])   # 0.3 gap: closer and the plater merges it into the plate (filled bore!)
+
+
 def ring():
     return Point(0, 0).buffer(BEAR_OD / 2, 128).difference(Point(0, 0).buffer(RACE / 2, 96))
 
@@ -55,10 +63,9 @@ def cradle():
 
 
 def parts():
-    return {"b608f_seat": (plate("flush", BEAR), 4, "FLUSH seat ply (2 per face)"),
+    return {"b608f_seat": (with_washer(plate("flush", BEAR), "flush"), 4, "FLUSH seat ply (2 per face)"),
             "b608f_cap": (plate("flush", RACE, BEAR), 2, "FLUSH outer cap (1 per face)"),
             "b608p_cap": (plate("pack", RACE), 2, "PACKED plate = cap (1-2 per face)"),
-            "b608p_ring": (ring(), N_RING, "PACKED ring spacer between the 608s (outer race)"),
             "b608p_cradle": (cradle()[0], N_CRADLE, "PACKED cradle beside F, optional (holds the 608s on the side away from F)")}
 
 
@@ -85,11 +92,12 @@ def checks():
     ax = AX_PACK
     out.append((abs(ax - BEAR_OD / 2 - F_HALF) < 1e-9, f"pack: 608 rim on F's +x face (axis {ax:.1f})"))
     st = 2 * 7.0 + N_RING * T
-    out.append((0 < st - 2 * F_HALF < 2.5, f"pack: 2 x 608 + {N_RING} rings = {st:.2f} in F's 20 -> caps flex {(st - 20) / 2:.2f} each"))
+    out.append((0 < st - 2 * F_HALF < 2.5, f"pack: (rings not cut, Alex) 2 x 608 + {N_RING} rings = {st:.2f} in F's 20 -> caps flex {(st - 20) / 2:.2f} each"))
     out.append((BEAR_OD / 2 - RACE / 2 >= WOOD, f"pack: ring {RACE:.0f}/{BEAR_OD:.1f}, wall {BEAR_OD / 2 - RACE / 2:.1f}"))
     cr, chs = cradle()
     out.append((N_CRADLE * T <= 2 * F_HALF, f"pack: {N_CRADLE} cradles {N_CRADLE * T:.2f} (optional), {len(chs)} through-bolts {chs}; open toward F"))
     out.append((PL["pack"][1] - ax - BEAR / 2 >= WOOD, f"pack: cradle bore-to-edge wood {PL['pack'][1] - ax - BEAR / 2:.1f}"))
+    out.append((True, "flush seat: the 22.2 dropout is a free 21.6/8 washer. It touches BOTH races of a 608, so don't put it against a bearing (drag); use it as a rod spacer elsewhere"))
     return out
 
 
@@ -99,14 +107,15 @@ def draw(path):
     import matplotlib.pyplot as plt
     prt = parts()
     fig, axs = plt.subplots(2, 3, figsize=(15, 10))
-    order = ["b608f_seat", "b608f_cap", None, "b608p_cap", "b608p_ring", "b608p_cradle"]
+    order = ["b608f_seat", "b608f_cap", None, "b608p_cap", None, "b608p_cradle"]
     for a, nm in zip(axs.flat, order):
         if nm is None:
             continue
         g, k, d = prt[nm]
-        a.fill(*g.exterior.xy, fc="burlywood", ec="k")
-        for i in g.interiors: a.fill(*i.xy, fc="w", ec="k")
-        if nm != "b608p_ring":
+        for gg in getattr(g, "geoms", [g]):
+            a.fill(*gg.exterior.xy, fc="burlywood", ec="k")
+            for i in gg.interiors: a.fill(*i.xy, fc="w", ec="k")
+        if True:
             a.axvspan(-10, 10, color="lightsteelblue", alpha=.4, zorder=0); a.text(-9, -29, "F (2020)", fontsize=7)
             a.set_xlim(-15, 45); a.set_ylim(-35, 35)
         else:
