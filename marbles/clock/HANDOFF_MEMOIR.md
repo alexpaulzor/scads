@@ -54,7 +54,7 @@ What I learned that is true, what is only assumed, and where I went wrong. Numbe
 - Simple and modular beats clever. Use 2020/1515 extrusion, plates with M3/M5 slots and stock hardware. Build
   nondestructively so every piece can be moved and re-tried.
 - One part at a time. Before laying anything out, say in a sentence what it bolts to, then sketch.
-- mm only. M3 holes and slots 3.0, M5 5.0. Ply3 (2.63). Laser bed 300 × 290. G-code names ≤ 40 characters.
+- mm only. M3 holes and slots 3.0, M5 5.0. Ply3 (2.63). Laser area 400 × 300, stock 300 × 300. G-code names ≤ 40 characters.
   `marbles/gcode` is gitignored, so send `.nc` files to Alex directly.
 - Visuals over prose. Short status every ≤ 5 minutes on long tasks.
 - Never ask about magnet strength. Ball size (19.05, 200 bought) and the D20 ring are fixed.

@@ -46,7 +46,7 @@ bolt pattern.
 ## 3. Status changes recorded 2026-11-04
 
 - L1–L4 marked done by the user (including L4, the V-slot faces check).
-- The front-button reset works (home X/Y, go to the bed origin X21 Y8). The file is in cnc_vibes.
+- The front-button reset works (home X/Y, go to the bed origin X21 Y8; X1 Y1 since 2026-12-25). The file is in cnc_vibes.
 
 ## 4. Still pending from before
 
