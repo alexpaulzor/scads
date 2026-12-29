@@ -110,3 +110,31 @@ every arm by exactly G = 68/15 = **4.53** × θ.
   - Arm unbalance still reflects ×4.5 onto the pendulum: counterweights stay.
   - Height: the depths now exceed the ~1.0–1.1 m under the frame pivot, so the layout must be redone for the frame anyway.
 - **Sim fix:** the PROF=lin pickup time ignored TPH and Q0. Fixed; the sin/table runs are unchanged.
+
+## Frame layout, 2 arms (2026-12-29): `frame_lift_layout.py`, `chain_loop.py`, `views/frame_lift_layout.png`
+- **Why 2 arms:** lift = N × pitch, and pickup depth = D_TOP + (N − ½) × pitch + 6. Under a ~1.06 m pivot, with D_TOP ≥ 185 forced by the 68T, two arms of R 266 give the MOST lift. Three arms would have to shrink to zs ≤ 156, which is 900 of lift with the drop below the pivot.
+- **Geometry, at XP 15.5 (flush 608 block):**
+  - Pitch 515.4; arms 185 and 700.4 below the pivot.
+  - Top drop +67 (frame catch); pickup −964. **Lift 1031.**
+  - The pivot must be ≥ ~1024 above the floor, so the spread must be ≤ ~1076.
+- **Chain loop** (in F's frame): 68T CW over its top → right strand down to the bottom 15T (CW, round its bottom) → idler I (−60, −260) → top 15T (CCW = the opposite sense) → back to the 68T's left side.
+  - Wraps: 68T 257°, bottom 163°, idler 90°, top 150°.
+  - 2137 mm ≈ 168 pitches. Slot the idler to tension it.
+- **Sim** (`frame_layout_2arm_sweep.txt`, R 266, G 4.53, PEND, both phase senses). Swing ranges where all 3 balls arrive:
+
+  | Pivot offset | 2 N | 4 N | 8 N |
+  |---|---|---|---|
+  | XP 15.5 (flush) | 19–20 | 19–23 | 19–26 |
+  | XP 21 (packed) | 19–20 | 19–23 | 19–24 |
+  | XP 30 | — | 18–23 | — |
+
+  So the flush block's pivot needs ±19° minimum: run the pendulum at ~±21.
+- **Planes:**
+  - Top arm y−, bottom arm y+, chain + 68T + idler at y ~+60. That leaves 9 clear of the bottom arm's outer face, past the clip-link pins.
+  - The top arm's rod crosses beside F to its 15T at y +60: ~115–120 mm of rod (more than the 100s).
+  - The idler hangs on F's y+ face, so it is outside the top arm's plane.
+- **Open:**
+  - How the 68T fixes to the frame (it sits beside the bar, its top ~70 above the bar top).
+  - The pendulum's own pivot bearing.
+  - Counterweights.
+  - Your catch at ~(+12, +67).

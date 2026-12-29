@@ -16,7 +16,7 @@ MM = 1e-3
 RB = 19.05 / 2 * MM; MB = 7850 * 4 / 3 * math.pi * RB ** 3
 R, F0, DROP = E("R", 150) * MM, E("F0", 4), E("DROP", 12) * MM
 TILT, LIP, SHD = math.radians(E("TILT", 10)), E("LIP", 6) * MM, E("SHD", 24) * MM
-XP, XB = 30 * MM, -10 * MM - RB
+XP, XB = E("XP", 30) * MM, -10 * MM - RB          # XP: arm pivot from F's centreline (flush block 15.5, packed 21)
 CUPF = 13.6 * MM; SINK = math.sqrt(RB ** 2 - (6 * MM) ** 2)       # ball centre off the cup face
 YB = CUPF - SINK                                                   # |ball centre y| in a cup
 D0 = SINK + 0.5 * MM + 2.63 * MM + 1 * MM                          # ball centre to the magnet point
@@ -172,7 +172,7 @@ def run():
                 g = m.geom(nm).id
                 if g in (con.geom1, con.geom2):
                     fr6 = np.zeros(6); mujoco.mj_contactForce(m, d, k, fr6); peak[nm] = max(peak[nm], abs(fr6[0]))
-    keys = ("PROF", "CHAIN", "TPH", "CHAIN_RS", "CHAIN_H", "CHAIN_DA", "SW", "GAIN", "Q0", "RHO", "BOT_OVER", "KA", "KB", "FLOORW", "TILT", "LIP", "DROP", "PEND", "DPIV", "NB", "T", "F0", "R", "A0")
+    keys = ("XP", "PROF", "CHAIN", "TPH", "CHAIN_RS", "CHAIN_H", "CHAIN_DA", "SW", "GAIN", "Q0", "RHO", "BOT_OVER", "KA", "KB", "FLOORW", "TILT", "LIP", "DROP", "PEND", "DPIV", "NB", "T", "F0", "R", "A0")
     print("inputs: " + " ".join(f"{k}={os.environ[k]}" for k in keys if k in os.environ))
     print(f"R {R*1e3:.0f} A0 {math.degrees(A0):.1f} F0 {F0} drop {DROP*1e3:.0f} tilt {math.degrees(TILT):.0f} lip {LIP*1e3:.0f} "
           f"pitch {PITCH*1e3:.0f}: {state} peaks " + " ".join(f"{k} {v:.1f}" for k, v in peak.items()) + f" {log}")
