@@ -116,6 +116,19 @@ def id_spacer():
     return Point(0, 0).buffer(ID_SPACER_R, 256).difference(unary_union([Point(0, 0).buffer(RACE / 2, 96), holes(ID_M3, M3)]))
 
 
+# ---- 15T arm sprocket (2026-12-29, Alex): bolts to a 2020 lever arm whose slot line is 15.5 off the axle (the flush
+# 608 block on the arm's other face). 4 x M5.0 at (+-15.5, +-8.34) = r 17.6: one pair on the slot line, the other pair
+# for mounting it the other way round. Seat 22.2 in 2 tooth layers (Alex's 2-ply seat; caps flex). Stack on the arm:
+# arm | 4 x s15m_cap (10.5 spacer: #40 clip-link pins reach 9.95 off the chain centre) | 2 x s15m_layer | s15m_cap.
+ARM_OFF = 15.5
+M15_R = 17.6
+M15 = [(sx * ARM_OFF, sz * math.sqrt(M15_R ** 2 - ARM_OFF ** 2)) for sx in (-1, 1) for sz in (-1, 1)]
+def s15m_layer():
+    return teeth(N_ID).difference(unary_union([Point(0, 0).buffer(BEAR / 2, 128), holes(M15, M5)]))
+def s15m_cap():
+    return Point(0, 0).buffer(ID_SPACER_R, 256).difference(unary_union([Point(0, 0).buffer(RACE / 2, 96), holes(M15, M5)]))
+
+
 def parts():
     return {
         "s26_layer": (big_layer(), 3, "26T tooth layer, 608 seat"),
@@ -125,6 +138,8 @@ def parts():
         "i15_layer": (id_layer(), 6, "15T idler tooth layer (3 per idler, 2 idlers)"),
         "i15_cap": (id_spacer(), 4, "15T idler cap"),
         "i15_hub": (id_hub(), 2, "15T hub: swap for a tooth layer if tight"),
+        "s15m_layer": (s15m_layer(), 2, "15T ARM sprocket tooth layer, 4 x M5 (slot line 15.5 off)"),
+        "s15m_cap": (s15m_cap(), 5, "15T arm cap: 4 as the 10.5 spacer + 1 outer"),
     }
 
 
@@ -164,8 +179,15 @@ def checks(prt):
     b68 = s68_layer().bounds
     out.append((b68[2] - b68[0] <= 290 - 6 and b68[3] - b68[1] <= 290 - 6, f"68T as cut {b68[2] - b68[0]:.1f} x {b68[3] - b68[1]:.1f}: fits the 300x290 bed with >= 3 margin"))
     out.append((all(q in HOLES_68 for q in CAP_HOLES), "68T: the 26T caps/hub (r 35, 8 inner grid holes) fit it as-is"))
+    out.append((M15_R - M5 / 2 - BEAR / 2 >= WOOD, f"15T arm: M5 at r {M15_R} {M15_R - M5 / 2 - BEAR / 2:.2f} to the 608 seat, {root(N_ID) - SEAT_CLR - M15_R - M5 / 2:.2f} to the true seat bottoms"))
+    out.append((ID_SPACER_R - M15_R - M5 / 2 >= 3.0, f"15T arm cap r {ID_SPACER_R}: {ID_SPACER_R - M15_R - M5 / 2:.2f} wood outside the M5 (UNDER the 4 used elsewhere; the cap is clamped, not pulled)"))
+    out.append((min(math.dist(a, b) for a in M15 for b in M15 if a != b) - M5 >= WOOD, f"15T arm: wood between M5s {min(math.dist(a, b) for a in M15 for b in M15 if a != b) - M5:.1f}"))
+    pl15 = pr(N_ID) * math.cos(math.pi / N_ID) - PLATE_H2
+    for nm_, rr_ in (("M5 socket head D8.5", 4.25), ("D10 washer", 5.0)):
+        out.append((pl15 - M15_R - rr_ >= 0.5, f"15T arm: {nm_} reaches r {M15_R + rr_:.2f}, {pl15 - M15_R - rr_:.2f} to the link plates"))
+    out.append((True, f"15T arm: slot-line pair at x {-ARM_OFF} (z +-{M15[0][1]:.2f}, {2 * abs(M15[0][1]):.1f} apart); a PACKED (21 off) arm block would need r > 21: doesn't fit a 15T"))
     for nm, (g, _, _) in prt.items():
-        bad = thin(g, WOOD)
+        bad = thin(g, WOOD) if nm != "s15m_cap" else thin(g, 3.0)
         if "layer" in nm:
             core = g.intersection(Point(0, 0).buffer(root(N_BIG if nm.startswith("s26") else (N_68 if nm.startswith("s68") else N_ID)) - 0.01, 256))
             bad = thin(core, WOOD)
@@ -184,6 +206,7 @@ def draw(prt, path):
         b = g.bounds
         ax.set_title(f"{nm} x{n}: {note}\n{b[2] - b[0]:.1f} x {b[3] - b[1]:.1f}", fontsize=8)
         nn = N_BIG if nm.startswith("s26") else (N_68 if nm.startswith("s68") else N_ID)
+        if nm.startswith("s15m"): ax.axhline(0, color="none"); ax.axvspan(-ARM_OFF - 10, -ARM_OFF + 10, color="lightsteelblue", alpha=.35, zorder=0); ax.text(-ARM_OFF - 9, -30, "arm\n(2020)", fontsize=6)
         ax.add_patch(plt.Circle((0, 0), pr(nn), fill=False, ec="b", ls=":", lw=.6))
         ax.add_patch(plt.Circle((0, 0), pr(nn) - PLATE_H2, fill=False, ec="r", ls="--", lw=.6))
         ax.set_aspect("equal")
