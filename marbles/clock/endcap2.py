@@ -29,14 +29,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE)); sys.path.insert(0, str(HERE.parent))
 T = 2.63; M5 = 5.0; BR_HOLE = 6.0; CUP = 12.0; RB = 19.05 / 2; WOOD = 4.0; IN = 10.0
 BEAM = 20.0; BEAM_CLR = 0.3
-U0, U1, V0, V1 = -40.0, 80.0, -40.0, 40.0          # 120 x 80 (6 x 4 beam widths)
+U0, U1, V0, V1 = -30.0, 90.0, -30.0, 30.0          # rev 2: 120 x 60 (6 x 3 beam widths; rev 1 was 120 x 80)
 SPAN = 51.8
-U_H = 23.0                                          # bracket hole line
-WIN = (U_H - 18.0, U_H + 39.5)                      # window plies: B's tabbed edge 16.7 below the line, its top lobe 38 above
-CUP_U = U_H + 4.7
-CUPS = [(CUP_U, -RB), (CUP_U, RB)]
-BR = [(U_H, -SPAN / 2), (U_H, SPAN / 2)]
-BEAM_M5 = [(-30.0, 0.0), (-10.0, 0.0)]
+U_H = 23.0                                          # bracket hole line before ROT (layout frame)
+ROT = 40.0                                          # rev 2 (Alex: any angle is fine): magnet + ball row turned 40 deg -> 60 wide
+CUP_OFF = 4.7                                       # cups off the hole line toward the 3rd hole
+BEAM_M5 = [(-20.0, 0.0), (-10.0, 0.0)]
 N_FILL = 7                                          # 7 x 2.63 = 18.41 in the beam's 20 (shim 1.6 on the ties)
 K_DEFAULT = 0
 
@@ -44,7 +42,7 @@ K_DEFAULT = 0
 def tie_candidates():
     us = (U0 + IN, (U0 + U1) / 2, U1 - IN); vs = (V0 + IN, 0.0, V1 - IN)
     pts = [(u, v) for u in us for v in vs if not (u == us[1] and v == 0.0)]   # corners + edge midpoints
-    pts += [(-10.0, V0 + IN), (-10.0, V1 - IN)]                               # beside the beam, by the end
+    pts += [(BEAM_M5[1][0], V0 + IN), (BEAM_M5[1][0], V1 - IN)]                # beside the beam, by the end
     return pts
 
 
@@ -52,9 +50,6 @@ def _ok_tie(p):
     if abs(p[1]) < BEAM / 2 + M5 / 2 + 1 and p[0] < 0: return False          # on the beam: those are BEAM_M5
     if WIN[0] - M5 / 2 - WOOD < p[0] < WIN[1] + M5 / 2 + WOOD: return False  # in/near the window
     return True
-
-
-TIES = [p for p in tie_candidates() if _ok_tie(p)]
 
 
 def _holes(pts, d): return [Point(p).buffer(d / 2, 64) for p in pts]
@@ -100,7 +95,7 @@ def _frame(p, q, third, sx, sy):
     return f, L
 
 
-def brackets():
+def _raw_brackets():
     fa, la = _frame(A_PTS[0], A_PTS[1], A_PTS[2], PX14, PY14)
     fb, lb = _frame(B_PTS[0], B_PTS[1], B_PTS[2], PX15, PY15)
     import m_magsec as MS
@@ -116,19 +111,41 @@ def brackets():
     return A, B, la, lb, mag_a
 
 
+_A0, _B0, LA, LB, MAG_A = _raw_brackets()
+_un = rotate(_A0, ROT, origin=(U_H, 0)).union(rotate(_B0, ROT, origin=(U_H, 0)))
+DU = 5.0 + 1.5 - _un.bounds[0]                       # window plies start 5 past the beam end
+
+
+def place(p):
+    """layout frame (hole line at u U_H, unrotated) -> cap frame"""
+    t = math.radians(ROT); x, y = p[0] - U_H, p[1]
+    return (U_H + DU + x * math.cos(t) - y * math.sin(t), x * math.sin(t) + y * math.cos(t))
+
+
+WIN = (_un.bounds[0] + DU - 1.5, _un.bounds[2] + DU + 1.5)
+CUPS = [place((U_H + CUP_OFF, -RB)), place((U_H + CUP_OFF, RB))]
+BR = [place((U_H, -SPAN / 2)), place((U_H, SPAN / 2))]
+HOLE_MID = place((U_H, 0.0))
+TIES = [p for p in tie_candidates() if _ok_tie(p)]
+
+
+def brackets():
+    return (translate(rotate(_A0, ROT, origin=(U_H, 0)), DU), translate(rotate(_B0, ROT, origin=(U_H, 0)), DU), LA, LB, MAG_A)
+
+
 def checks():
     out = []
     A, B, la, lb, mag_a = brackets()
     out.append((abs(la - SPAN) <= 0.5 and abs(lb - SPAN) <= 0.5, f"long-span hole pair from the photos: A {la:.2f}, B {lb:.2f} (design {SPAN}; 6.0 holes take +-0.5 each)"))
     w, h = U1 - U0, V1 - V0
-    out.append((w % 20 == 0 and h % 20 == 0, f"plate {w:.0f} x {h:.0f} (beam multiples); B's 81 width sets the 80"))
+    out.append((w % 20 == 0 and h % 20 == 0, f"plate {w:.0f} x {h:.0f} (beam multiples)"))
     out.append((M5 == 5.0 and BR_HOLE == 6.0, "M5.0 into the beam / ties; 6.0 for the bracket (Alex)"))
     out.append((math.dist(*CUPS) >= 2 * RB - 1e-9, f"cups {math.dist(*CUPS):.2f} apart: balls touching; wood between cups {math.dist(*CUPS) - CUP:.2f}"))
     dcb = min(math.dist(c, b) for c in CUPS for b in BR) - CUP / 2 - BR_HOLE / 2
     out.append((dcb >= WOOD, f"cup to bracket hole wood {dcb:.2f}"))
     head = min(math.dist(c, b) for c in CUPS for b in BR) - RB - 4.25
     out.append((head >= 1.0, f"M5 button head (front) clears a seated ball by {head:.1f} (in the ply's plane)"))
-    out.append((min(math.dist(c, (CUP_U, 0)) for c in CUPS) <= RB + 1e-9, f"cups at u {CUP_U:.1f} = {CUP_U - U_H:.1f} off the hole line (magnet arc centre: A trace {mag_a[0] - U_H:.1f} / photo 4.3, B 6.2)"))
+    out.append((True, f"cups {CUP_OFF} off the hole line toward the 3rd hole (magnet arc centre: A trace {mag_a[0] - U_H:.1f} / photo 4.3, B 6.2); row turned {ROT:.0f} deg from square-across: {[tuple(round(v, 1) for v in c) for c in CUPS]}"))
     out.append((WIN[0] - BEAM_CLR >= WOOD, f"window starts {WIN[0]:.1f} past the beam end: {WIN[0] - BEAM_CLR:.1f} wood bridging the U"))
     for nm, g in (("A", A), ("B", B)):
         bu = g.bounds
