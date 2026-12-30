@@ -1,0 +1,11 @@
+# 2026-12-30 same-side, unison arms (Alex): lever_shelf_mj SAME=1 (B on A's side, same motion), PROF=lin GAIN 4.53,
+# XP 15.5, R 266, KA 4, KB 30 (tall far-side keeper; with KB -1 the stripped ball squirts off the far side), PEND=1, DPIV 700.
+# d = delivered, L = lost, R = re-grabbed by the returning lower arm. Columns: swing (deg).
+KB 30 DROP 12 F0 4: 19:LLL 20:ddd 21:LLL 22:LLL 23:LLL 24:LLL 26:LLL
+KB 30 DROP 12 F0 8: 19:RRR 20:LLL 21:LLL 22:LLL 23:LLL 24:LLL 26:LLL
+KB 30 DROP 16 F0 4: 19:ddd 20:ddd 21:LLL 22:LLL 23:LLL 24:LLL 26:LLL
+KB 30 DROP 16 F0 8: 19:RLR 20:LLL 21:LLL 22:ddd 23:ddd 24:LLL 26:LLL
+KB 30 DROP 20 F0 4: 19:ddd 20:ddd 21:LLL 22:LLL 23:LLL 24:LLL 26:LLL
+KB 30 DROP 20 F0 8: 19:ddd 20:ddd 21:ddd 22:ddd 23:LLL 24:LLL 26:LLL
+# Trace (drop 12, F0 4, swing 22): A strips onto the shelf, the ball SURVIVES A's empty return pass, then B arrives
+# from above moving toward F, grabs it, and its bottom overswing carries it into F, which knocks it off (lost).

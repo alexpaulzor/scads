@@ -62,10 +62,11 @@ def xml():
                     f'condim="6" contype="3" conaffinity="3" {fr}/></body>' for i in range(NB))
     return f'''<mujoco><default><geom solref="0.004 1" contype="1" conaffinity="0" friction="0.4 0.005 0.0003"/></default>
 <option timestep="0.0004" integrator="implicitfast" cone="elliptic"/><worldbody>{beam}{floor_}{lip}
-{lev("A", 0, 1)}{lev("B", PITCH, -1)}{balls}</worldbody></mujoco>'''
+{lev("A", 0, 1)}{lev("B", PITCH, 1 if SAME else -1)}{balls}</worldbody></mujoco>'''
 
 MID_PSI = 176.5
 CHAIN = os.environ.get("CHAIN", "B")      # which arm of the pair the chain drives (A = the lower one)
+SAME = int(E("SAME", 0))                  # 2026-12-30 (Alex): both arms on the SAME side of F, moving in unison
 TPH = E("TPH", 0.0)                        # phase offset (half periods): 1 = the pair runs half a swing later
 if os.environ.get("PROF") == "table":
     import chain_kin as CK
@@ -120,12 +121,12 @@ def run():
     peak.update({k: 0.0 for k in ("keepA", "keepB") if mujoco.mj_name2id(m, mujoco.mjtObj.mjOBJ_GEOM, k) >= 0}); loaded = 0; log = []
     for st in range(int(TEND / m.opt.timestep)):
         t = d.time
-        qa, wa = ang(t, 1); qb, wb = ang(t, -1)
+        qa, wa = ang(t, 1); qb, wb = ang(t, 1 if SAME else -1)
         d.qpos[ja], d.qvel[va], d.qpos[jb], d.qvel[vb] = qa, wa, qb, wb
         # magnets (world): cup at angle 180 + q... computed from the lever geometry
         ca, cb = math.pi + qa, math.pi + qb
         pa = np.array([XP + R * math.cos(ca), -(YB + D0), R * math.sin(ca)])
-        pb = np.array([XP + R * math.cos(cb), (YB + D0), PITCH + R * math.sin(cb)])
+        pb = np.array([XP + R * math.cos(cb), -(YB + D0) if SAME else (YB + D0), PITCH + R * math.sin(cb)])
         # feed: a ball onto A's cup each time A is at the bottom (t = 0, 2, 4 ...)
         if loaded < NB and t >= T0 + 2 * loaded - 1e-9:
             i = loaded; loaded += 1; state[i] = "onA"
@@ -153,13 +154,15 @@ def run():
             d.xfrc_applied[b, :3] = f
             if c[2] < -R - 0.05:
                 state[i] = "lost"
-            elif c[1] > 0 and state[i] in ("onA", "shelf"):
+            elif not SAME and c[1] > 0 and state[i] in ("onA", "shelf"):
                 state[i] = "onB"
+            elif SAME and state[i] == "shelf" and c[2] > ZC + 0.015:       # lifted off the shelf: by B (good) or A again (re-grab)
+                state[i] = "onB" if np.linalg.norm(c - pb) < np.linalg.norm(c - pa) else "regrab"
             elif state[i] == "onA" and abs(c[2] - ZC) < 0.004 and c[0] < -0.01 and np.linalg.norm(d.qvel[bv[i]:bv[i] + 3]) < 0.05:
                 state[i] = "shelf"
             if state[i] == "onB" and c[2] > PITCH + ZS - 0.02:
                 state[i] = "done"
-            if state[i] in ("done", "lost"):
+            if state[i] in ("done", "lost", "regrab"):
                 log.append((round(t, 2), i, state[i], tuple(round(v * 1e3) for v in c)))
                 d.qpos[bq[i]:bq[i] + 3] = [0.5 + 0.05 * i, 0.3, -0.5]; d.qvel[bv[i]:bv[i] + 6] = 0
         if DBG and st % int(0.1 / m.opt.timestep) == 0:
@@ -172,7 +175,7 @@ def run():
                 g = m.geom(nm).id
                 if g in (con.geom1, con.geom2):
                     fr6 = np.zeros(6); mujoco.mj_contactForce(m, d, k, fr6); peak[nm] = max(peak[nm], abs(fr6[0]))
-    keys = ("XP", "PROF", "CHAIN", "TPH", "CHAIN_RS", "CHAIN_H", "CHAIN_DA", "SW", "GAIN", "Q0", "RHO", "BOT_OVER", "KA", "KB", "FLOORW", "TILT", "LIP", "DROP", "PEND", "DPIV", "NB", "T", "F0", "R", "A0")
+    keys = ("SAME", "XP", "PROF", "CHAIN", "TPH", "CHAIN_RS", "CHAIN_H", "CHAIN_DA", "SW", "GAIN", "Q0", "RHO", "BOT_OVER", "KA", "KB", "FLOORW", "TILT", "LIP", "DROP", "PEND", "DPIV", "NB", "T", "F0", "R", "A0")
     print("inputs: " + " ".join(f"{k}={os.environ[k]}" for k in keys if k in os.environ))
     print(f"R {R*1e3:.0f} A0 {math.degrees(A0):.1f} F0 {F0} drop {DROP*1e3:.0f} tilt {math.degrees(TILT):.0f} lip {LIP*1e3:.0f} "
           f"pitch {PITCH*1e3:.0f}: {state} peaks " + " ".join(f"{k} {v:.1f}" for k, v in peak.items()) + f" {log}")
