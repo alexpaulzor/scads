@@ -201,6 +201,8 @@ Alex: ~20 hard-drive magnets, each on a cup adapter screwed to one chain link, c
 
 ## 8. Two-way chain drive (2026-12-31): `double_ratchet.py`, `views/double_ratchet.png`, `.gif`. SKETCH + kinematics
 
+**Updated in `RATCHET.md`:** 1515-edge pawls (metal on wood), 80-tooth ring f155, and pawl B on an arm turning about the wheel's own axle. The 120-tooth ring below is superseded.
+
 Alex: advance the chain on both halves of the swing; err toward more space between cups; no jams; allow concave corners. He owns the magnet carrier.
 - **Ratchet ring** r 125, 120 teeth (6.5 mm), bolted behind the free-turning 68T on the pendulum's axle.
 - **Pawl A** on the frame, on top of the ring (gravity). Drives while the pendulum swings right: the wheel stands still in the room.
