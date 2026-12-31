@@ -186,6 +186,18 @@ Short answer: **No, as long as the chain lies on an ARC centred on the pivot.** 
 
 The arms need ~163 deg in total (MAKEIT_3ARM), so point anchors on the bar are out; an arc is needed.
 
+## 7. C7: magnet cups on the pendulum's chain (Alex, 2026-12-31, relayed): CURRENT DIRECTION
+
+Alex: ~20 hard-drive magnets, each on a cup adapter screwed to one chain link, carrying 1-2 balls; a sewn fabric catch under the whole swing, with the cups slicing through a loose bag of marbles. `magnet_chain.py`, `views/magnet_chain.png`, `.gif`. SKETCH only.
+- **Drive.** The top 68T sits on the pivot, with a pawl to the frame and a holding pawl on F. The chain climbs in one half of the swing. In the other half wheel, chain and F turn together, and each cup passes a frame-fixed stripper: the drop-off point is fixed in the room.
+- **Ball on the plate's face, toward the viewer** (plate parallel to the swing): the plate bolts straight to the chain, slices edge-on, and matches the f77 cup that works.
+- **Size.** 24 cups every 8 pitches: loop 2438, 26T 917 below the pivot, lift ~1035. 20 cups: 26T only 712 below, so a 1 m F would poke through the fabric (cut F, or run 24 positions with 4 empty).
+- **Rate.** 7 teeth per cycle at +-20 (from +-18.6) = 26 cups/min; 6 at +-16 = 22.5.
+- **Plate.** 80 x 40 or 60 x 60 clears its neighbours on both sprockets; 100 x 50 collides.
+- **Load.** 0.35 Nm and 0.22 J per cycle with 1 ball per cup, 0.69 Nm and 0.45 J with 2, before friction.
+- **Main risk: pickup speed.** The cups cross the bottom at ~1.06 m/s. A slow pool at the swing's end doesn't work: the cups cut ~55 lower mid-swing, through any lip that would hold the balls there. Test before building.
+- **Open:** how the 68T, its two pawls and the pendulum bearing share the axle; the stripper; magnet dimensions; a guard against extra balls (MAKEIT_ENDCAP2).
+
 ## Files
 
 `MAKEIT_3ARM.md` (B3 chain work, frame layout), `MAKEIT_ENDCAP2.md` (B3e), `DISC_LIFT.md` (B1), `RING_LIFT.md` (A3), `HANDOFF_MEMOIR.md` (A3 lessons), `PAWL_LIFT.md` (A2), `NOTES.md` §5 (early ideas), `chain_kin.py` / `chain_loop.py` (chain geometry), `lever_shelf_mj.py` (hand-off sim; `SAME=1` for unison).
