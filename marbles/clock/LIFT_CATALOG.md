@@ -1,0 +1,171 @@
+# Pendulum + marble lift: catalog of every concept so far (2026-12-31)
+
+A step back, for choosing what to build next. Status words:
+
+| Status | Meaning |
+|---|---|
+| **BUILT** | Alex built it (and said how it went) |
+| **CUT** | parts cut, not reported as assembled |
+| **DESIGNED** | parts / G-code exist, not cut |
+| **SIM** | simulated only |
+| **IDEA** | talked about only |
+| **DROPPED** | ruled out (the reason is given) |
+
+I only know what Alex told me. "Unknown" means it was never said.
+
+## 0. Do we need the 68T at the top? (Alex's question)
+
+Short answer: **No, as long as the chain lies on an ARC centred on the pivot.** Not a straight bar.
+
+**Why the 68T works:**
+- Relative to F, a frame-fixed sprocket at the pivot turns −θ.
+- So the chain carried by F moves exactly R·θ. That gives a linear gain of R/r_arm.
+- The loop length never changes, because every sprocket centre is fixed in F's frame and the 68T's centre is the pivot.
+
+**The chain only "sees" the curve it lies on:**
+- **Chain anchored at both ends and lying in a curved groove of radius R about the pivot:**
+  - **Same gain.** The F-side U wraps it and unwraps it just as it would a sprocket.
+  - **Constant length.** No teeth are needed, because the chain never slides on the arc. It only peels on and off.
+- **Chain anchored to the straight top bar** (straight runs to idlers on F): this is our earlier "chain line r 640" design (`chain_kin.py`).
+  - **Non-linear gain.** Arm span is 166° at ±19.1°, 174° at ±20°, 191° at ±22° and 208° at ±24°.
+  - **Length changes.** The path shortens 13.6 mm at ±20°, so it needs a spring take-up.
+  - **The spring pushes the pendulum** about 1.95 Nm at 25 N, about as much as a light pendulum's own restoring torque.
+
+**What the arc frees up:**
+- **Size.** It is NOT bed-limited: a ply arc cut in segments can have any radius. Only about the wrap angle + 2 × the swing (~100–150°) of it is needed.
+- **Gain and sprocket size.** A bigger R gives more gain, or lets the arm sprockets be bigger and nicer looking.
+- **Shape.** It can be a sweeping, visible curved rail on the frame: an aesthetic element, not a disc.
+
+## 1. What any lift must do
+
+- **Rate.** Feed the clock **≥ 20 balls/min, evenly spaced**. Earlier target: 30/min = 1 ball per 2 s swing. Extras go to overflow.
+- **Height.** Lift ~1 m or more, topping out above the pendulum pivot onto a frame-fixed catch, inside the folding prism frame. The pivot is ~1.0–1.1 m up depending on the floor spread.
+- **Energy.** One ball (28.4 g) lifted 1.03 m = **0.29 J**.
+  - At 30/min that is 0.29 J per 2 s swing (~0.15 W), plus friction. At 20/min, ~0.1 W.
+  - A 1 kg, 1 m pendulum at ±20° only stores ~0.6 J, so **the drive (12 V actuator + spring) does the work**. The pendulum's momentum just smooths it.
+  - That is fine: the actuator has plenty of power.
+- **Looks.** It must look elegant, not janky.
+
+## 2. Parts Alex has (as told)
+
+**Frame and structure**
+- 2020 (T and V slot), 2040.
+- 48" 2020 / 2040 for the frame. 40 cm 2020 lever arms. A 1 m 2020 for F.
+- 2020 pivot hinges (M5 axle). Corner brackets (they can be skewed).
+
+**Bearings and shafts**
+- 608 bearings (cap / 2-ply hub / cap stacks work great).
+- SK8 and KP08/P08 pillow blocks. 8 mm smooth rod. LM8UU linear bearings. Collars with grub screws.
+- OpenBuilds V-wheels (625 bearings), W-wheels, OpenBuilds plates.
+
+**Fasteners**
+- M5 (lots, long ones too), T-nuts (offset-hole type), M3.
+
+**Chain, belt and drive**
+- #40 roller chain (plenty). An M3 works in place of a chain pin, so a part can bolt to two pins sharing an outer plate.
+- 6 mm GT2 belt and pulleys.
+- Drag chain.
+
+**Magnets and balls**
+- Hard-drive magnets, brackets A and B. They share a 51.8 mm hole pair. One magnet holds about a bag of balls in a chain.
+- 200 × 19.05 steel balls (fixed size).
+
+**Making**
+- Laser: ply3 (2.63), bed 300 × 290.
+- Wire bending with jigs (14ga D20 rings).
+
+**Motors and drive**
+- 12 V linear actuator + Arduino (planned pendulum drive).
+- F150 wiper motor.
+- Microwave turntable motor.
+
+## 3. The catalog
+
+### A. Reciprocating column lifts (the pendulum slides one beam past another)
+
+| # | Concept | Who / when | Status | Result and why |
+|---|---|---|---|---|
+| A1 | **Sieve/keeper column**: F and M beams with 20 mm-hole sieves, balls hop up one 30 pitch per rock; the rig rocks on a cam (r 10) | Alex, 2026-11 | **BUILT** (11-08 photos); then a ply v2 | Worked in part. The entry/bottom loading was the pain (feeders v1–v4, keepers). Superseded by A3 |
+| A2 | **Pawl lift**: gravity pawls carry each ball up 30 per cycle, two lanes | Claude, 12-17 | DESIGNED (`pawl_lift*`) | Not built, replaced by A3 (Alex's simpler rings) |
+| A3 | **Ring lift**: soldered 14ga D20 rings hooked in notched strips in the 2020 slots, M sliding between two Fs, pitch 50, 5 × 200 sections | **Alex**, 12-18 | **BUILT, WORKS** ("ring lift works") | One pitch per cycle in a 100–180 stroke band. Driven by the lift link (stroke = 2·E·sin θ). |
+| A3a | **f77 magnet bottom section** of M (HDD magnet behind 2 ply feeds each lane) | 12-23 | **BUILT, WORKS GREAT** | Solved getting balls into the column |
+| A3b | Dip pit / W hopper on F (f79, f80), gates (f73, f75) | Claude | CUT/DESIGNED, **DROPPED** | Clever but unmountable or finicky. Lesson: say what each part bolts to first |
+| A3c | Feed source onto the pendulum (dip hopper on F, ≥ 8 balls in one layer) | Alex | IDEA (open) | Never finished. This is the missing piece for A3 |
+
+**Verdict on A:**
+- **The only family that has fully worked on the real rig.**
+- Its look: a column of rings is mechanical and repetitive. Fine, but it hides the pendulum's swing in a vertical shuffle.
+- It also needs ±300 mm of link travel.
+
+### B. Rotating magnet carriers on the pendulum
+
+| # | Concept | Who / when | Status | Result and why |
+|---|---|---|---|---|
+| B1 | **Disc lift**: magnet discs on alternate sides of F; F strips the ball onto a shelf; the next disc grabs it through the wall | Alex, 12-24 | SIM (clean at 2–8 N), bench G-code f94–f97 | Unknown if cut or built. Drive by belt/ratchet was the open problem |
+| B2 | Coplanar meshing gear discs + ramp stripper | Claude | SIM, **DROPPED** | Works only in a 15° phase window; magnet in the tooth zone |
+| B3 | **Lever lift**: 2020 arms with magnet cups flip ~170° each half swing, alternating sides; shelf hand-off | **Alex**, 12-25 | Magnet holders f106–f108 cut; tested "tonight" (result unknown) | Hand-off works in the sim. Driving it is the hard part (below) |
+| B3a | Linkages: anchor rod, crossed rigid links, springs, stops, threaded-rod spring anchor | both | SIM | **Dead centres.** A rigid 4-bar can't follow past ~180°, and stops are abrupt |
+| B3b | Chain: 26T on the arm + frame chain line r 640 + idlers on F | Claude, 12-26 | DESIGNED (sprockets cut?) | Works in the sim (19–22° at 4 N). Non-linear, needs a spring, pushes the pendulum |
+| B3c | **Chain: frame 68T at the pivot + 15T on each arm** (linear 4.53) | **Alex**, 12-29 | 68T **CUT** (2 layers); middle axle **BUILT** (cap · 2 hub · cap · lever · cap · 2 × 68T · cap) | Sim 18–22° at 4 N, any phase. Mechanically awkward: the arms are on alternating sides, so it needs yokes/rods across F |
+| B3d | 3 arms, **same side, in unison**; balls wait on shelves on the down-stroke | **Alex**, 12-30 | SIM (just started) | Narrow window: the next arm meets the ball heading toward F and its overswing knocks it into F. Fix ideas: deeper drop, a basket or shelf magnet |
+| B3e | 2-ball end cap (f145–f148, both brackets, guard + comb for basket dip) | 12-30 | DESIGNED + red-teamed | Not cut |
+| B4 | **Ratcheted continuous rotation**: double-ended arms, the swing ratchets the train one way | Claude, 12-30 | IDEA | Amplitude-independent hand-off timing, balanced arms. Throughput 1 ball/period needs G ≥ 5 (half-wave) |
+| B5 | Gear train up the whole pendulum instead of chain | Alex, 12-30 | IDEA | Gears big enough to carry balls exceed the bed. Every mesh adds loss and backlash; chain is better over 1 m |
+
+**Verdict on B:**
+- Every variant gets close after a lot of iteration. The pain is always **timing tied to swing amplitude** (oscillating arms must hit both ends) and **crossing F** (alternate sides).
+- Its look: big flipping arms on a swinging pendulum is dramatic. The chain+yoke bits make it look janky.
+
+### C. Chain as the lift itself (continuous conveyors). New direction, Alex 12-31
+
+| # | Concept | Notes |
+|---|---|---|
+| C1 | **Bucket chain on the pendulum.** A #40 loop runs the length of F (top sprocket near the pivot, bottom sprocket at the basket). Small ply baskets bolt to the chain with an M3 through two pins that share an outer plate. They scoop balls from a basket at the bottom and tip them over the top sprocket onto the frame catch. **The swing advances the chain through a ratchet** (one-way). | **No magnets needed** (scoop pickup). Rate set by spacing. **Amplitude-independent.** The chain is the featured, visible element going up the pendulum. See §4 |
+| C2 | **Frame loop with a pivot transfer.** A coaxial double sprocket ON the pivot axis links a loop on the pendulum to a loop around the frame (up a leg, along the bar). The pivot is the only point whose distance to both is fixed, so the frame loop's length never changes. | Lets the chain + baskets travel around the frame's outline (up a 48" leg, across the bar): showcase. The pendulum only powers it |
+| C3 | **Anchored arc ("virtual sprocket")**, §0. A fixed curved rail on the frame with the chain bolted to it drives the loop on F. | Any radius, any look: a big visible arc on the frame echoes the swing |
+| C4 | Drag chain with a top pulley scoop | Early idea, **abandoned** (reason not recorded) |
+| C5 | GT2 belt with cups (lighter, quieter) | Alex has belt + pulleys. Cups would need clamping; less chunky than #40 |
+
+### D. Wheels, gears and cams (from the early ideas list, all IDEA)
+
+- **Ferris wheel / gear Ferris lift / balls riding inside a gear.**
+  - **One ratcheted wheel** (r ≤ ~140 on the bed, or segmented) lifts only ~2r per stage, so 1 m needs 3–4 stages and the hand-offs between them.
+  - Elegant to look at, but it's B1 again.
+- **Motorised toothed gear / wooden camshaft lift** (microwave motor, 60 × 300 pieces, opposed assemblies): a motor-driven stair lift. Not pendulum-powered.
+- **1:10 centre-driven wooden gear.**
+
+### E. From research / worth considering with these parts
+
+- **E1 Archimedes screw.** A wire or ply helix around an 8 mm rod, ratcheted round by the swing. Balls climb continuously in the thread; very sculptural.
+  - Its load is the balls on it at once (~10–20 balls).
+  - It needs a ratchet and a long rod: lift height = rod length.
+- **E2 Staircase (stepper) lift.** Two interleaved sets of slanted steps, one fixed on the frame and one carried by F. Each swing lifts every ball one step, and it rolls onto the next fixed step.
+  - Classic marble-machine look, very robust.
+  - It is A1/A3 in a more legible, sculptural form: visible steps instead of rings.
+  - It runs on the same lift link (2·E·sin θ).
+- **E3 Pendulum-tipped seesaw ladder.** A zig-zag of short seesaws on the frame, tipped by F as it passes, each handing a ball up. Fragile tuning.
+- **E4 Bob-as-bucket.** The pendulum's bob scoops one ball at the bottom of the swing and drops it at the top, at ±θ, onto a frame ramp.
+  - Lift is tiny (L·(1 − cos θ) ≈ 60 mm at 1 m, ±20°).
+  - Only useful as a first stage or a show piece.
+
+## 4. Lessons across all of it
+
+1. **Things that worked were Alex's simple ideas built modularly:** the ring lift, f77, the 2-ply 608 stacks. Clever multi-part mechanisms (gates, pits, linkages) failed or toiled.
+2. **Coupling hand-off timing to swing amplitude is the recurring trap.** Linkages, stops, the sim windows (18–23°) and overswing knocks all come from it. Things that are **one-way and continuous** (ratchet, conveyor, screw) don't have it.
+3. **Crossing F** (things on alternate sides of the pendulum) costs yokes, long rods and clearance. Designs that live on one side are much cleaner.
+4. **Magnets are great but finicky:** chains of extra balls, pole positions, magnetized screw heads. A **scoop or basket** pickup is gravity-simple.
+5. **The energy is mostly the drive's job.** The actuator pumps the pendulum; the lift's load is ~0.1–0.15 W. A ratchet lets the drive's work go into lifting without timing constraints.
+
+## 5. My shortlist (for the fresh session to develop with Alex)
+
+1. **C1 bucket chain on the pendulum**, ratcheted by the swing. The chain becomes the feature: baskets climbing the pendulum.
+   - **Drive.** The anchored arc on the frame (§0, C3), or a frame 68T, drives the pendulum loop through a one-way clutch or pawl. A holding pawl stops back-drive.
+   - **Rate.** At ±20° the chain advances R·2θ per period: 96 mm with R 137.5, more with a bigger arc. Baskets every ~96 mm give 1 ball per swing = 30/min, with no timing to tune.
+   - **Pickup.** The baskets scoop from a trough at the bottom (no magnets).
+   - **Drop-off.** They tip over the top sprocket onto Alex's frame catch.
+2. **C2**, the same with the pivot transfer to a frame loop, if the chain should travel the frame's outline for show.
+3. **A3/E2 ring or staircase lift**, the proven family, if chain stays out. Finish the one missing piece (feed from a dip hopper) and dress it as visible steps.
+
+## Files
+
+`MAKEIT_3ARM.md` (B3 chain work, frame layout), `MAKEIT_ENDCAP2.md` (B3e), `DISC_LIFT.md` (B1), `RING_LIFT.md` (A3), `HANDOFF_MEMOIR.md` (A3 lessons), `PAWL_LIFT.md` (A2), `NOTES.md` §5 (early ideas), `chain_kin.py` / `chain_loop.py` (chain geometry), `lever_shelf_mj.py` (hand-off sim; `SAME=1` for unison).
