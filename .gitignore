@@ -5,3 +5,4 @@ __pycache__/
 marbles/gcode/
 marbles/validate/reports/**/motion.gif
 marbles/validate/reports/regress/
+marbles/clock/makeitso.log.md

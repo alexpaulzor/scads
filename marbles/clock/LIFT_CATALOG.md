@@ -166,6 +166,26 @@ Short answer: **No, as long as the chain lies on an ARC centred on the pivot.** 
 2. **C2**, the same with the pivot transfer to a frame loop, if the chain should travel the frame's outline for show.
 3. **A3/E2 ring or staircase lift**, the proven family, if chain stays out. Finish the one missing piece (feed from a dip hopper) and dress it as visible steps.
 
+## 6. Fresh-session additions (2026-12-31)
+
+**C6 (new): bucket wheel on the pendulum's axle.** `bucket_wheel.py`, `views/bucket_wheel_options.png`, `views/bucket_wheel.gif`. SKETCH only.
+- The 68T turns freely on the pendulum's own axle. The frame carries it, a chain and a 16T 895 below it. A pawl on F turns it once per cycle; a holding pawl on the frame stops it running back.
+- The chain does not swing, so the hopper and the exit are fixed to the frame. That removes the feed-onto-the-pendulum problem (A3c), which C1 still has.
+- 184 pitches, 23 baskets, one per 8 pitches; the chain runs from ~136 above the floor to 1201.
+- A pawl advances whole teeth, so rate comes in steps: +-14.5 deg = 5 teeth = 18.8 balls/min, +-16 = 6 = 22.5, +-20 = 7 = 26.2 (2 s period).
+- Load on F: 0.40 Nm during the driving half, before friction. 6 teeth of lift = 0.22 J per cycle.
+
+**C1 with the lift link (E 200) and a pawl on the chain:** +-11 deg = 22.5 balls/min, +-17.8 = 33.8. Its hopper rides on F; refilling it is open.
+
+**Section 0 with numbers for POINT anchors** (`chain_anchor.py`, the 2-arm layout, r 137.5, no arc). The 68T gives +-90 deg of arm at +-20:
+
+| Anchors | Bottom arm | Top arm | Chain path change over the swing |
+|---|---|---|---|
+| at pivot height | +86 / -90 | +68 / -55 | 28 mm |
+| 50 above the pivot (at the bar) | +72 / -85 | +54 / -38 | 35 mm |
+
+The arms need ~163 deg in total (MAKEIT_3ARM), so point anchors on the bar are out; an arc is needed.
+
 ## Files
 
 `MAKEIT_3ARM.md` (B3 chain work, frame layout), `MAKEIT_ENDCAP2.md` (B3e), `DISC_LIFT.md` (B1), `RING_LIFT.md` (A3), `HANDOFF_MEMOIR.md` (A3 lessons), `PAWL_LIFT.md` (A2), `NOTES.md` §5 (early ideas), `chain_kin.py` / `chain_loop.py` (chain geometry), `lever_shelf_mj.py` (hand-off sim; `SAME=1` for unison).
