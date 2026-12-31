@@ -199,6 +199,27 @@ Alex: ~20 hard-drive magnets, each on a cup adapter screwed to one chain link, c
 - **Main risk: pickup speed.** The cups cross the bottom at ~1.06 m/s. A slow pool at the swing's end doesn't work: the cups cut ~55 lower mid-swing, through any lip that would hold the balls there. Test before building.
 - **Open:** how the 68T, its two pawls and the pendulum bearing share the axle; the stripper; magnet dimensions; a guard against extra balls (MAKEIT_ENDCAP2).
 
+## 8. Two-way chain drive (2026-12-31): `double_ratchet.py`, `views/double_ratchet.png`, `.gif`. SKETCH + kinematics
+
+Alex: advance the chain on both halves of the swing; err toward more space between cups; no jams; allow concave corners. He owns the magnet carrier.
+- **Ratchet ring** r 125, 120 teeth (6.5 mm), bolted behind the free-turning 68T on the pendulum's axle.
+- **Pawl A** on the frame, on top of the ring (gravity). Drives while the pendulum swings right: the wheel stands still in the room.
+- **Pawl B** on a straight rocker pivoted on F. A fixed frame pin in the rocker's top slot makes its foot move opposite to the frame. Drives while swinging left. Needs a rubber band or tail weight.
+- Below the axle: frame pin 40, rocker pivot 60, pawl B's pivot 160. All on the 20 grid.
+- At +-20: A sweeps 40 deg, B 39.4; the chain advances 78 deg = 187 mm = 14.7 links per cycle (one pawl: 39 deg).
+- One pawl always holds the load; slip back at a reversal is under one tooth (3 deg).
+
+| Swing | Links per cycle | 24 cups every 8 | 16 cups every 12 | 12 cups every 16 (cups/min, 2 s) |
+|---|---|---|---|---|
+| +-10 | 7.9 | 30 | 20 | 15 |
+| +-15 | 11.3 | 43 | 28 | 21 |
+| +-20 | 14.7 | 55 | 37 | 28 |
+
+- Gap between 80 x 40 plates round a 180 deg bend, convex or concave: 26T 7 / 47 / 65 mm, 15T 10 / 21 / 21 mm (every 8 / 12 / 16).
+- Load, 16 cups, 1 ball: 0.23 Nm; pawl 1.8 N; frame pin up to 9 N.
+- The ring must sit further behind the chain than the cup screws' tails (~15.4 from the chain's centreplane).
+- Open: axle, F's bearing and plate stack (needs the rig photo); quasi-static only, no friction, bounce or noise; nothing cut.
+
 ## Files
 
 `MAKEIT_3ARM.md` (B3 chain work, frame layout), `MAKEIT_ENDCAP2.md` (B3e), `DISC_LIFT.md` (B1), `RING_LIFT.md` (A3), `HANDOFF_MEMOIR.md` (A3 lessons), `PAWL_LIFT.md` (A2), `NOTES.md` §5 (early ideas), `chain_kin.py` / `chain_loop.py` (chain geometry), `lever_shelf_mj.py` (hand-off sim; `SAME=1` for unison).
