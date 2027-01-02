@@ -188,6 +188,8 @@ The arms need ~163 deg in total (MAKEIT_3ARM), so point anchors on the bar are o
 
 ## 7. C7: magnet cups on the pendulum's chain (Alex, 2026-12-31, relayed): CURRENT DIRECTION
 
+**BUILT 2027-01-02, "works quite well"** (Alex): pivot above the top bar on 45 deg rails, two 1 m pendulum beams, 68T + ratchet ring, two 1515 pawls on bungee, 2-ball carriers. Period ~1.9 s (from his video). Next: bottom catch (`CATCH_CLOTH.md`), exit scoop, overflow splitter to the clock, a/b flipper cascade.
+
 Alex: ~20 hard-drive magnets, each on a cup adapter screwed to one chain link, carrying 1-2 balls; a sewn fabric catch under the whole swing, with the cups slicing through a loose bag of marbles. `magnet_chain.py`, `views/magnet_chain.png`, `.gif`. SKETCH only.
 - **Drive.** The top 68T sits on the pivot, with a pawl to the frame and a holding pawl on F. The chain climbs in one half of the swing. In the other half wheel, chain and F turn together, and each cup passes a frame-fixed stripper: the drop-off point is fixed in the room.
 - **Ball on the plate's face, toward the viewer** (plate parallel to the swing): the plate bolts straight to the chain, slices edge-on, and matches the f77 cup that works.
