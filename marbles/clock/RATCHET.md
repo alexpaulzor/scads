@@ -22,6 +22,8 @@ Tooth count: 72 to 120 give nearly the same feed. 80 keeps the tooth over 3 mm h
 ## Ring: f155, one layer per run
 250 x 250. 100 x M5.0 on the 20 grid, all shared with the 68T. 22.2 centre. Start with 2 layers, use 3-4 for running. The face that was UP on the laser goes toward the cups, on every layer. Flipping reverses the hand (then mirror both levers). Set the laser zero ~5 mm in from the stock's corner: the teeth reach the very edge of the file's area.
 
+> **Check first (2027-01-02):** Alex's flipped magnet carrier reaches ~19-23 behind the chain if its magnets face the pendulum. #6, #12 and the 17 / 19 figures then need ~4-8 more. See LINK_CUP.md.
+
 ## Pawl-lever constraints
 | # | Constraint | Why |
 |---|---|---|

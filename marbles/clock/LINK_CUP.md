@@ -1,16 +1,23 @@
-# Magnet carrier for one chain link: one shape, cut 3 (Alex, 2027-01-02)
-chain -> link plate -> wood 0 -> magnet on its bracket -> wood 1 -> wood 2. All three woods are the same piece, 63.8 x 37.0: a hull of ~6 mm of wood round the two 12.0 cups and R6 round the two magnet screws, plus the chain tab. `link_cup.py`, `views/link_cup.png`. Replaces `chain_cup.py` (f150-f154) and f162-f169.
+# Magnet carrier for one chain link: one shape, cut 2 (Alex, 2027-01-02)
+**As Alex built it (with the older plates): flipped, 2 layers, no rear layer.** chain -> link plate -> wood A -> wood B -> magnet facing back at the chain. The balls sit on wood A's chain side, straight outside the chain.
+`link_cup.py`, `views/link_cup.png`. Same piece as before: 63.8 x 37.0, a ~6 mm hull round two 12.0 cups and two magnet screws, plus the chain tab. He hasn't tried this trimmed shape yet.
 
 | File | Cuts |
 |---|---|
 | f170 | 1 piece |
-| f171 | 3 pieces = one carrier |
+| f172 | 2 pieces = one carrier |
 
-- Tab = the link plate's outline (R6 round each pin). Inside corners R6.7, centred on the next links' pins: 0.7 clear.
-- Chain screws: 2 x M3 x 25, heads on wood 0 in the gap beside the magnet, nylocs on the far side, snug only. A hex key reaches them through the same holes in woods 2 and 1. The gap (magnet + bracket) must be over 1.65 for button heads, 3.0 for cap heads.
-- Sandwich: 2 x M3 x 20 through the bracket's own 51.8 holes: head, wood 0, bracket, NUT, wood 1, wood 2, nut. Heads clear the chain by 5.5.
-- A ball sits on wood 2's rim, 3.13 from the magnet (as f77).
-- The magnet is on the OUTSIDE of the loop. Smallest sprocket checked 26T. Keep the chain snug: the weight hangs ~19 off the pin line.
-- Cut with the face grain along the SHORT side of the file (from the tab down to the cups).
-- The wood is the grinding gauge: by the photo traces bracket A sticks out by up to 9.4, B by up to 19.3.
-- Open: pickup at speed; magnet thickness not recorded; no red-team pass.
+- Ball centre is 0.1 off the chain's centreplane. Balls clear the link plates by 3.7, straight or on the 68T / 26T.
+- Ball to magnet face 3.13 if the magnet touches wood B (as f77).
+- Chain screws: 2 x M3 x 25 through both woods and the link, nylocs on the far side, snug only. Far tails 12.4 from the centreplane (were 15.1).
+- Magnet screws through the bracket's 51.8 holes: head beside the balls, wood A, wood B, nut (as a standoff), bracket, nut.
+- Cut with the face grain from the tab down to the cups. The wood is the grinding gauge: by the photo traces bracket A sticks out by up to 9.4, B by up to 19.3.
+
+## Effect on the ratchet (RATCHET.md #6, #12)
+The magnet side now reaches ~19-23 from the chain's centreplane (magnet + bracket 4-8 thick). The carriers pass over the frame pawl, whose 1515 starts at 17.
+| Magnet side faces | Pawls and ring |
+|---|---|
+| the pendulum | they'd hit: move the ring and pawls back by ~4-8 |
+| the viewer | room to spare (tails 12.4, balls 9.6), but the wood and magnets hide the balls |
+
+Open: which side Alex's faces; pickup at speed; no red-team pass.
