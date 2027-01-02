@@ -121,4 +121,4 @@ if __name__ == "__main__":
         d = HERE.parent/"parts"/"link_cup"; d.mkdir(parents=True, exist_ok=True)
         f = quickplate.save_part(d/"link_cup.json", PART, name="link_cup", validate=False)
         for n in (1, 3):
-            for p in quickplate.plate([f]*n, (300, 290), "ply3", HERE.parent/"gcode", f"linkcup_x{n}", verbose=False): print(f"{p.name}: ~{ala_carte.cut_time(p):.1f} min")
+            for p in quickplate.plate([f]*n, (300, 290), "ply3", HERE.parent/"gcode", f"linkcup_x{n}", rot_step=180, verbose=False): print(f"{p.name}: ~{ala_carte.cut_time(p):.1f} min")
