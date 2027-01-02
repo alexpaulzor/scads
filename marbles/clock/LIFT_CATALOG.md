@@ -195,7 +195,7 @@ Alex: ~20 hard-drive magnets, each on a cup adapter screwed to one chain link, c
 - **Rate.** 7 teeth per cycle at +-20 (from +-18.6) = 26 cups/min; 6 at +-16 = 22.5.
 - **Plate.** 80 x 40 or 60 x 60 clears its neighbours on both sprockets; 100 x 50 collides.
 - **Load.** 0.35 Nm and 0.22 J per cycle with 1 ball per cup, 0.69 Nm and 0.45 J with 2, before friction.
-- **Cup part:** `LINK_CUP.md` (f166 / f167), one shape x 3 plies, 2 x M3 on the 12.7 pitch. Replaces `MAKEIT_CHAINCUP.md` (f150-f154).
+- **Cup part:** `LINK_CUP.md` (f168 / f169), one shape x 3 plies, 2 x M3 on the 12.7 pitch. Replaces `MAKEIT_CHAINCUP.md` (f150-f154).
 - **Main risk: pickup speed.** The cups cross the bottom at ~1.06 m/s. A slow pool at the swing's end doesn't work: the cups cut ~55 lower mid-swing, through any lip that would hold the balls there. Test before building.
 - **Open:** how the 68T, its two pawls and the pendulum bearing share the axle; the stripper; magnet dimensions; a guard against extra balls (MAKEIT_ENDCAP2).
 
