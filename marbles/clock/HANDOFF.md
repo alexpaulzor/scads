@@ -29,6 +29,7 @@ History and lessons are in `NOTES.md`, the roadmap in `ROADMAP.md`, the pickup c
     go on the thing being mounted TO. A cross-beam slot for rotation adjustment is OK.
   - **No fiddly walls:** tabbed walls only if the end caps' slots are enclosed and the caps hold in tension. Prefer
     beams as the interface between plates over bespoke tab-and-slot parts.
+  - **No layers just to recess screw heads** (2027-01-02). Put heads where nothing passes, or ask.
   - **Cutting from scrap:** when Alex says so, give one G-code file per distinct part (a la carte), not a full sheet.
 - **Wire:** Hillman 14 ga galvanised steel, 2.03 mm; design with 2.05. Balls: 3/4" steel, 19.05 mm, 28.4 g.
 - **Git:** several sessions push to the same branches now. `git pull --rebase` before every push. Push scads to
